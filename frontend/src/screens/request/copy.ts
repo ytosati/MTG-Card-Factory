@@ -16,9 +16,7 @@ const COUNT_FORMAT = new Intl.NumberFormat("en-US");
 
 export const requestCopy = {
   title: "Request",
-  summary:
-    "Describe the card, choose its color identity and power level, then generate it. These three are required; " +
-    "everything else is optional.",
+  summary: "Describe the card, choose its color identity and power level, then generate it.",
   fieldLabels: {
     idea: "Idea or theme",
     color_identity: "Color identity",

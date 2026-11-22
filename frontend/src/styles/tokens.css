@@ -97,8 +97,8 @@
   --font-size-h3: 1.0625rem;
   --font-size-h2: 1.75rem;
   /* The one screen title: large serif on a wide window, smaller on a phone. */
-  --font-size-h1: 4.25rem;
-  --font-size-h1-narrow: 2.75rem;
+  --font-size-h1: 3rem;
+  --font-size-h1-narrow: 2.25rem;
   --font-size-card-name: 1.5rem;
   --font-size-card-text: 1.0625rem;
   --font-size-figure: 2rem;

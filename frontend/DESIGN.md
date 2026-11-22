@@ -130,7 +130,7 @@ Numbers in data use `font-variant-numeric: tabular-nums`.
 
 | Token | Size | Use |
 |---|---|---|
-| `--font-size-h1` | 4.25rem (`--font-size-h1-narrow` 2.75rem on a phone) | the one screen title; serif, regular, `--line-height-title` |
+| `--font-size-h1` | 3rem (`--font-size-h1-narrow` 2.25rem on a phone) | the one screen title; serif, regular, `--line-height-title` |
 | `--font-size-h2` | 1.75rem | sections of a screen; serif, regular |
 | `--font-size-figure` | 2rem | a single large figure; serif |
 | `--font-size-card-name` | 1.5rem | the card name in the card text panel; serif, bold |

@@ -123,3 +123,8 @@ button:disabled:hover {
   color: var(--color-text-muted);
   cursor: not-allowed;
 }
+
+/* Running text avoids a single word alone on its last line where the browser supports it. */
+p {
+  text-wrap: pretty;
+}

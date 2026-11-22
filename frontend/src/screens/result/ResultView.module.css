@@ -1,5 +1,6 @@
-/* Result screen: a card page. The card face is the center, its text in rules format beside it and the verdicts in a
-   side column; the design and the text usage follow in ruled sections (frontend/DESIGN.md, "The card presentation"). */
+/* Result screen: a card page on the card stage. The card face holds the centre, its text in rules format on the left,
+   the verdicts on the right, the design and the text usage along the bottom (frontend/DESIGN.md, "The card
+   presentation"). */
 .revisionFailure {
   max-width: var(--measure-column);
   margin-bottom: var(--space-8);
@@ -18,19 +19,11 @@
   font-weight: var(--font-weight-bold);
 }
 
-.page {
-  max-width: none;
+.side .revisionFailure {
+  margin-bottom: 0;
 }
 
-/* The card, its text and the verdicts in three columns; the card settles in with its light. */
-.top {
-  display: grid;
-  grid-template-columns: 20rem minmax(0, 1fr) 18rem;
-  align-items: start;
-  gap: var(--space-12) var(--space-12);
-  padding-bottom: var(--space-16);
-}
-
+/* The finished card settles into the slot the card to come held on Request. */
 .figure {
   min-width: 0;
   animation: settle calc(var(--motion-duration-screen) * 2) var(--motion-easing-out) both;
@@ -51,15 +44,80 @@
 
 .text {
   min-width: 0;
-  padding-top: var(--space-1);
+}
+
+.facts {
+  margin: 0;
+}
+
+.facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-rule-strong);
+}
+
+.facts dt {
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.capital {
+  text-transform: capitalize;
 }
 
 .side {
   display: grid;
+  align-content: start;
   gap: var(--space-10);
   min-width: 0;
-  padding-left: var(--space-8);
-  border-left: 1px solid var(--color-border);
+}
+
+/* The one action under the card: back to a new request, the filled violet button of the screen. */
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 var(--space-8);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  color: var(--color-accent-text);
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-easing-out),
+    border-color var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+.actionStar {
+  flex: none;
+  transition: transform var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .action:hover {
+    background: var(--color-accent-hover);
+    border-color: var(--color-text);
+    color: var(--color-accent-text);
+  }
+
+  .action:hover .actionStar {
+    transform: rotate(45deg);
+  }
 }
 
 .rubric {
@@ -236,13 +294,9 @@
 
 /* ---- The ruled sections below. ---- */
 
-.sections {
-  display: grid;
-  max-width: var(--measure-wide);
-}
-
 .section {
-  padding: var(--space-10) 0;
+  min-width: 0;
+  padding: var(--space-8) 0 var(--space-10);
   border-top: 1px solid var(--color-rule-strong);
 }
 
@@ -252,8 +306,8 @@
 
 .row {
   display: grid;
-  grid-template-columns: var(--form-label-width) minmax(0, 1fr);
-  gap: var(--space-2) var(--space-10);
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-2) var(--space-6);
   padding: var(--space-5) 0;
   border-top: 1px solid var(--color-border);
 }
@@ -358,37 +412,8 @@
   color: var(--color-danger-text);
 }
 
-/* Narrower windows: the card beside its text, the verdicts below; then everything stacked. */
-@container (max-width: 76rem) {
-  .top {
-    grid-template-columns: 18rem minmax(0, 1fr);
-  }
-
-  .side {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-    gap: var(--space-8) var(--space-10);
-    padding: var(--space-8) 0 0;
-    border-left: 0;
-    border-top: 1px solid var(--color-rule-strong);
-  }
-}
-
-@container (max-width: 48rem) {
-  .top {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-10);
-  }
-
-  .figure {
-    width: min(100%, 18rem);
-    margin: 0 auto;
-  }
-
-  .side {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
+/* A phone: each row of a section stacks its name over its text. */
+@container (max-width: 37.5rem) {
   .row {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -3,6 +3,9 @@ import type { PowerIndicator } from "../../api/types";
 
 export const resultCopy = {
   title: "Result",
+  summary: "The card as generated, with its checks, its power and how it was made.",
+  rarityLabel: "Rarity",
+  newRequest: "New request",
   loading: "Loading the card…",
   tryAgain: "Try again",
   unreadableCard: "Card Factory sent a card that could not be read. Try again.",

@@ -7,6 +7,7 @@ import type { ReactNode, RefObject } from "react";
 
 import type { CardResponse, CardVersion, PowerIndicator, RevisionFailure, TextUsageRecord } from "../../api/types";
 import { ChartCard } from "../../components/card/NightCard";
+import { CardStage } from "../../components/CardStage";
 import { CardText } from "../../components/CardText";
 import { cx } from "../../components/classNames";
 import { StarGlyph } from "../../components/Marks";
@@ -36,20 +37,14 @@ const COUNT_FORMAT = new Intl.NumberFormat("en-US");
 
 /** The Result screen for one state of its read. */
 export function ResultView({ state, revisionFailure, headingRef, onReload }: ResultViewProps) {
+  const notice = revisionFailure !== null ? <RevisionNotice failure={revisionFailure} /> : null;
   return (
     <Screen>
       <h1 ref={headingRef} tabIndex={-1}>
         {copy.title}
       </h1>{" "}
-      {revisionFailure !== null && (
-        <div className={cx(styles.revisionFailure, toneStyles.tone)} role="alert">
-          <StatusIcon tone="notice" />
-          <div className={toneStyles.toneBody}>
-            <p className={styles.revisionFailureTitle}>{copy.revisionFailureTitle}</p>
-            <p>{revisionFailure.message}</p>
-          </div>
-        </div>
-      )}
+      <p className={screenStyles.summary}>{copy.summary}</p>{" "}
+      {state.kind !== "loaded" && notice}
       {state.kind === "loading" && <p role="status">{copy.loading}</p>}
       {state.kind === "failed" && (
         <div className={screenStyles.errorPanel}>
@@ -61,45 +56,80 @@ export function ResultView({ state, revisionFailure, headingRef, onReload }: Res
           </button>
         </div>
       )}
-      {state.kind === "loaded" && <CardResult card={state.card} />}
+      {state.kind === "loaded" && <CardResult card={state.card} notice={notice} />}
     </Screen>
   );
 }
 
-// The spaces between blocks keep words apart when the screen text is copied or read as one string.
-function CardResult({ card }: { card: CardResponse }) {
-  const version = card.current_version;
+/** A failed automatic revision handed over by the generation job (spec RN-15). */
+function RevisionNotice({ failure }: { failure: RevisionFailure }) {
   return (
-    <div className={styles.page}>
-      <div className={styles.top}>
-        {/* The card face repeats the words of the card text beside it, so only the text is read aloud. */}
-        <div className={styles.figure} role="img" aria-label={`${copy.cardLabel}: ${version.name}`}>
-          <ChartCard version={version} image={null} textHidden className={styles.face} />
-        </div>{" "}
-        <div className={styles.text}>
-          <CardText version={version} />
-        </div>{" "}
-        <aside className={styles.side} aria-label={copy.validationHeading}>
-          <Verdict version={version} /> <PowerLine version={version} /> <Comparables version={version} />
-        </aside>
-      </div>{" "}
-      <div className={styles.sections}>
-        <section className={styles.section} aria-labelledby="result-design">
-          <h2 id="result-design" className={styles.sectionHeading}>
-            {copy.designHeading}
-          </h2>{" "}
-          <div className={styles.sectionBody}>
-            <Row title={copy.intentHeading}>
-              <TextOrMissing text={version.design_intent} missing={copy.noIntent} />
-            </Row>{" "}
-            <Row title={copy.rationaleHeading}>
-              <TextOrMissing text={version.rationale} missing={copy.noRationale} />
-            </Row>
-          </div>
-        </section>{" "}
-        <Usage records={card.usage.text} />
+    <div className={cx(styles.revisionFailure, toneStyles.tone)} role="alert">
+      <StatusIcon tone="notice" />
+      <div className={toneStyles.toneBody}>
+        <p className={styles.revisionFailureTitle}>{copy.revisionFailureTitle}</p>
+        <p>{failure.message}</p>
       </div>
     </div>
+  );
+}
+
+// The card holds the place it had on Request: its text on the left, the verdicts on the right, the design and the
+// text usage along the bottom. The spaces between blocks keep words apart when the screen text is copied or read as
+// one string.
+function CardResult({ card, notice }: { card: CardResponse; notice: ReactNode }) {
+  const version = card.current_version;
+  return (
+    <CardStage
+      phase="result"
+      card={
+        // The card face repeats the words of the card text beside it, so only the text is read aloud.
+        <div className={styles.figure} role="img" aria-label={`${copy.cardLabel}: ${version.name}`}>
+          <ChartCard version={version} image={null} textHidden className={styles.face} />
+        </div>
+      }
+      left={
+        <div className={styles.text}>
+          <CardText version={version} />{" "}
+          {version.rarity !== "" && (
+            <dl className={styles.facts}>
+              <div>
+                <dt>{copy.rarityLabel}</dt> <dd className={styles.capital}>{version.rarity}</dd>
+              </div>
+            </dl>
+          )}
+        </div>
+      }
+      right={
+        <aside className={styles.side} aria-label={copy.validationHeading}>
+          {notice} <Verdict version={version} /> <PowerLine version={version} /> <Comparables version={version} />
+        </aside>
+      }
+      bottom={
+        <>
+          <section className={styles.section} aria-labelledby="result-design">
+            <h2 id="result-design" className={styles.sectionHeading}>
+              {copy.designHeading}
+            </h2>{" "}
+            <div className={styles.sectionBody}>
+              <Row title={copy.intentHeading}>
+                <TextOrMissing text={version.design_intent} missing={copy.noIntent} />
+              </Row>{" "}
+              <Row title={copy.rationaleHeading}>
+                <TextOrMissing text={version.rationale} missing={copy.noRationale} />
+              </Row>
+            </div>
+          </section>{" "}
+          <Usage records={card.usage.text} />
+        </>
+      }
+      under={
+        <a className={styles.action} href="#/request">
+          <StarGlyph size={10} className={styles.actionStar} />
+          {copy.newRequest}
+        </a>
+      }
+    />
   );
 }
 

@@ -1,38 +1,49 @@
 /* Design tokens: the single source of colors, type, spacing, shapes, layers, motion and focus styles.
    Details: frontend/DESIGN.md (the direction) and specs/plan.md, section 14 (frontend structure). */
 :root {
-  /* Paper and ink: one light scheme (frontend/DESIGN.md, "Light, on purpose"). */
-  --color-background: #f4f1ea;
-  --color-surface: #fffdf8;
-  --color-sunken: #ece8df;
-  --color-row-hover: #efebe3;
-  --color-text: #1f1b16;
-  --color-text-muted: #57514a;
+  color-scheme: dark;
+
+  /* Night ground: one dark scheme (frontend/DESIGN.md, "One night scheme"). The page is the ground; the
+     raised ground carries controls and the card text; deep indigo marks the row under the pointer. */
+  --color-background: #0e0d16;
+  --color-surface: #15141b;
+  --color-sunken: #1c1b28;
+  --color-row-hover: #1b1c3a;
+  --color-indigo: #1b1c3a;
+  --color-indigo-line: #2c2e5c;
+  --color-text: #e9f1fb;
+  --color-text-muted: #a7a6be;
+  /* Labels in small tracked capitals and the footer: still AA on the ground and on the surface. */
+  --color-text-faint: #8a89a4;
   /* Hairline rules between rows and sections: decoration, never the only sign of a control. */
-  --color-border: #ddd7cc;
-  /* Edges of fields, choices and other controls: at least 3:1 against paper and surface. */
-  --color-border-control: #8b8478;
-  /* The heavy rule that opens a form, a table or the header. */
-  --color-rule-strong: #1f1b16;
+  --color-border: rgb(233 241 251 / 0.12);
+  /* Edges of fields, choices and other controls: at least 3:1 against the ground and the surface. */
+  --color-border-control: #6e6d8a;
+  /* The stronger rule that opens a form, a table or a group of facts. */
+  --color-rule-strong: rgb(233 241 251 / 0.28);
 
-  /* The one accent: actions, focus, the current step and selection. Never decoration. */
-  --color-accent: #5b2a86;
-  --color-accent-hover: #46206a;
+  /* Arcane violet, the one accent: actions, focus, the current step and selection. A solid fill; its text
+     form is lighter, because the fill itself is too dark to read as text on the ground. */
+  --color-accent: #8b3dff;
+  --color-accent-hover: #7a2ee8;
   --color-accent-text: #ffffff;
-  --color-accent-surface: #efe7f6;
+  --color-accent-ink: #b98eff;
+  --color-accent-surface: #2a1f52;
+  /* Starlight cyan: small highlights only (the current place, a moon on the mark, a stage corner). */
+  --color-highlight: #5bd2fe;
 
-  --color-danger-surface: #fbeaea;
-  --color-danger-text: #8a1c1c;
-  --color-danger-border: #b42318;
-  --color-notice-surface: #fdf4dc;
-  --color-notice-text: #5c4300;
+  --color-danger-surface: #2a1418;
+  --color-danger-text: #ffb4b4;
+  --color-danger-border: #e5484d;
+  --color-notice-surface: #2a2210;
+  --color-notice-text: #f5d68a;
   --color-notice-border: #c9a227;
-  --color-success-surface: #e9f4ec;
-  --color-success-text: #1d5b33;
-  --color-success-border: #5c9a72;
+  --color-success-surface: #10261b;
+  --color-success-text: #9fe0b5;
+  --color-success-border: #3f9a63;
 
   /* Mana fills, close to the printed symbols and light enough for the dark symbol text to keep at least 7:1.
-     The edge is drawn only where a fill is too close to the paper: white and generic. */
+     The edge is drawn where a fill is pale: white and generic. */
   --color-mana-text: #1c1b19;
   --color-mana-edge: #8a857a;
   --color-mana-w: #f6f0cf;
@@ -45,54 +56,68 @@
   --color-mana-multi: #e3cf8f;
   /* The inner line of an empty card-shaped area tinted with its colors, like the edge of a card's art box. */
   --color-card-inner-line: rgb(31 27 22 / 0.28);
+  /* The five colors and colorless as thin lines and small marks on the night ground. */
+  --color-tint-w: #f3e7ae;
+  --color-tint-u: #8cc2f0;
+  --color-tint-b: #b9a0d6;
+  --color-tint-r: #f39062;
+  --color-tint-g: #95d27e;
+  --color-tint-c: #c9c4d4;
 
-  /* Rarity marks, as on a set symbol; the rarity is also written in words. Each keeps 3:1 on paper. */
-  --color-rarity-common: #1f1b16;
-  --color-rarity-uncommon: #6f7b86;
-  --color-rarity-rare: #9a7420;
-  --color-rarity-mythic: #c2501f;
+  /* Rarity marks, as on a set symbol; the rarity is also written in words. Each keeps 3:1 on the ground. */
+  --color-rarity-common: #c9c4d4;
+  --color-rarity-uncommon: #9fb0bf;
+  --color-rarity-rare: #d4a640;
+  --color-rarity-mythic: #f0703a;
 
-  /* A violet from the accent: about 3.8:1 against the page and 4.2:1 against a surface. The offset keeps
-     the ring on the page, apart from the accent button. */
-  --focus-ring-color: #9256f5;
-  --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
+  /* The light violet of the accent's text form: 7.7:1 on the ground. The offset keeps the ring on the
+     ground, apart from the accent button it surrounds. */
+  --focus-ring-color: #b98eff;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 3px;
   /* The ring around a chosen mana symbol: a sign of the choice that does not depend on color. */
   --selection-ring-width: 2px;
   --selection-ring-offset: 2px;
 
-  /* Installed fonts only, until a bundled family is approved (frontend/DESIGN.md, "Pending decision"). */
-  --font-ui: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Roboto,
-    "Noto Sans", "Liberation Sans", Arial, sans-serif;
-  /* The card's voice: card names, rules text and the titles of the screens. */
-  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052, Georgia,
+  /* Installed fonts only (frontend/DESIGN.md, "Type"). A high-contrast serif for titles and the card. */
+  --font-display: "Bodoni 72", Didot, "Bodoni MT", Constantia, "Iowan Old Style", "Palatino Linotype", Georgia,
     serif;
   --font-card: var(--font-display);
-  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+  /* A clean sans for the tool: labels, controls, data and help. */
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", "SF Pro Text", -apple-system, BlinkMacSystemFont,
+    "Helvetica Neue", Roboto, "Noto Sans", "Liberation Sans", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
 
   --font-size-caption: 0.75rem;
+  /* The small tracked capitals of a rubric or a label in a group of facts. */
+  --font-size-rubric: 0.6875rem;
   --font-size-small: 0.875rem;
-  --font-size-body: 1rem;
+  --font-size-body: 0.9375rem;
   --font-size-lead: 1.0625rem;
   --font-size-h3: 1.0625rem;
-  --font-size-h2: 1.5rem;
-  --font-size-h1: 2.25rem;
+  --font-size-h2: 1.75rem;
+  /* The one screen title: large serif on a wide window, smaller on a phone. */
+  --font-size-h1: 4.25rem;
+  --font-size-h1-narrow: 2.75rem;
   --font-size-card-name: 1.5rem;
   --font-size-card-text: 1.0625rem;
-  --font-size-figure: 1.75rem;
+  --font-size-figure: 2rem;
   /* The label of a form row: one step above the names of its options. */
   --font-size-label: 1.0625rem;
   /* The name of the application in the header. */
-  --font-size-wordmark: 1.1875rem;
+  --font-size-wordmark: 1.3125rem;
   --font-weight-regular: 400;
   --font-weight-strong: 600;
   --font-weight-bold: 700;
+  --line-height-title: 0.98;
   --line-height-tight: 1.15;
   --line-height-snug: 1.35;
-  --line-height-body: 1.5;
-  /* Rubrics: the small capitals that name a column or a group, as on a printed list. */
-  --letter-spacing-rubric: 0.08em;
-  --letter-spacing-display: -0.01em;
+  --line-height-body: 1.55;
+  /* Rubrics and places: small capitals spaced wide, as on a star chart. */
+  --letter-spacing-rubric: 0.18em;
+  --letter-spacing-place: 0.16em;
+  --letter-spacing-display: -0.015em;
+  --letter-spacing-wordmark: 0.01em;
   /* Tags in caption size open up a little; split mana symbols close up to fit two halves. */
   --letter-spacing-tag: 0.02em;
   --letter-spacing-tight: -0.02em;
@@ -108,9 +133,15 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
   --space-16: 4rem;
+  --space-24: 6rem;
+
+  /* The page gutter: wide on a desktop, tighter on a tablet and a phone (applied by the shell). */
+  --gutter: 4rem;
+  --gutter-medium: 2rem;
+  --gutter-narrow: 1.25rem;
 
   /* Widths: the axis shared by the header and every screen, a reading column, and the ruled form. */
-  --content-width: 72rem;
+  --content-width: 80rem;
   --measure-column: 48rem;
   /* Lists, tables and the ruled form: as wide as the label column, its gap and the controls. */
   --measure-wide: 62rem;
@@ -118,14 +149,14 @@
   --form-label-width: 14rem;
   --form-controls-width: 46rem;
   /* The height of a control and of a row in a list or table; a quiet button in a bar is shorter. */
-  --control-height: 2.5rem;
+  --control-height: 2.75rem;
   --control-height-compact: 2rem;
   --row-height: 2.75rem;
   /* The smallest target for a finger: choices and quiet buttons on a narrow screen, the primary action. */
   --touch-target: 2.75rem;
   /* The header bar, and on a narrow screen. */
-  --header-height: 3.5rem;
-  --header-height-narrow: 3rem;
+  --header-height: 4.75rem;
+  --header-height-narrow: 3.5rem;
   /* Form parts: the text area of an idea, the column of option names beside their meaning, the native box. */
   --textarea-min-height: 7.5rem;
   --option-name-width: 7rem;
@@ -148,8 +179,10 @@
 
   --icon-size: 1.125rem;
   --nav-indicator-width: 2px;
-  --radius: 4px;
+  /* Square-cut controls and messages; drop-down menus are the one rounded box. */
+  --radius: 2px;
   --radius-small: 2px;
+  --radius-menu: 8px;
   /* The corner of a printed card (3 mm on 63 × 88 mm), so a card-shaped area is round like a card at any size. */
   --radius-card: 4.76% / 3.41%;
   /* The card-shaped image area: the proportions of a card and its widest size; a thumbnail in a list. */
@@ -161,6 +194,9 @@
   --card-placeholder-width: 9.5rem;
   /* Where the inner line of an empty card sits: the border of a card in proportion, at any size. */
   --card-inner-inset: 7% 8%;
+  /* The night card: its face, and the one-pixel band of the identity's colors round it. */
+  --color-card-face: #12111d;
+  --color-card-band: rgb(233 241 251 / 0.24);
   /* Mana symbols: the circle, its serif figure, and the room between symbols of one cost. */
   --mana-symbol-size: 1.625rem;
   --mana-symbol-text: 0.9375rem;
@@ -172,32 +208,41 @@
   /* The small ink offset under a printed mana symbol, down and to the left. */
   --mana-symbol-offset: -1px 1px 0 var(--color-mana-text);
 
-  /* Only cards cast a shadow: they are the one physical object on the paper. */
+  /* Depth: only cards and layers above the page cast a shadow; on the night ground it is a deep, soft one. */
   --shadow-none: none;
-  --shadow-card: 0 1px 1px rgb(31 27 22 / 0.14), 0 2px 6px rgb(31 27 22 / 0.1);
-  --shadow-raised: 0 1px 2px rgb(31 27 22 / 0.08), 0 4px 12px rgb(31 27 22 / 0.08);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 32px rgb(0 0 0 / 0.45);
+  --shadow-raised: 0 2px 4px rgb(0 0 0 / 0.4), 0 12px 28px rgb(0 0 0 / 0.5);
+  /* The light a card gives off: the only glow in the interface, with the starfield and the reveal. */
+  --glow-card: 0 0 0 1px rgb(139 61 255 / 0.35), 0 0 48px rgb(139 61 255 / 0.22);
 
+  --z-sky: -1;
   --z-base: 0;
   --z-raised: 1;
   --z-sticky: 10;
   --z-overlay: 100;
 
-  --motion-duration-fast: 120ms;
-  --motion-duration-medium: 200ms;
+  --motion-duration-fast: 160ms;
+  --motion-duration-medium: 260ms;
+  /* A screen settling in after a change of place. */
+  --motion-duration-screen: 320ms;
   /* Decelerates into place with no overshoot. */
-  --motion-easing-out: cubic-bezier(0.2, 0, 0, 1);
+  --motion-easing-out: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-easing-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-  /* How far a pressed button moves down, and how far an appearing message rises into place. */
+  /* How far a pressed button moves down, how far an appearing message rises, how far a new screen rises. */
   --motion-press-offset: 1px;
   --motion-enter-offset: 0.25rem;
+  --motion-screen-offset: 0.5rem;
 }
 
-/* The one reduced-motion rule (spec RN-49): every transition and movement reads these tokens. */
+/* The one reduced-motion rule (spec RN-49): every transition and movement reads these tokens. The starfield
+   reads the same setting and keeps one still frame. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-duration-fast: 0ms;
     --motion-duration-medium: 0ms;
+    --motion-duration-screen: 0ms;
     --motion-press-offset: 0px;
     --motion-enter-offset: 0px;
+    --motion-screen-offset: 0px;
   }
 }

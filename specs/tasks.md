@@ -213,8 +213,8 @@ them.
 ### Milestone 3d — Visual identity
 
 - [x] T251: Visual concepts
-- [ ] T252: Design direction and tokens for the chosen concept
-- [ ] T253: Application shell in the new identity
+- [x] T252: Design direction and tokens for the chosen concept
+- [x] T253: Application shell in the new identity
 - [ ] T254: Existing screens in the new identity
 - [ ] T255: Milestone 3d review
 

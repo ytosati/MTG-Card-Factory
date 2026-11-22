@@ -95,10 +95,18 @@ assembled from a generic template.
 - The application has its own favicon, served locally with the built frontend.
 - No branding from tools or templates (framework logos, "built with" marks,
   starter-template leftovers).
-- The accent color is the purple in `frontend/src/styles/tokens.css`, used as
-  a solid color. No purple or neon gradients, glows, glass effects or
-  decorative blurs. A gradient is allowed only when it draws information
+- One dark scheme: the night ground and starlight text of
+  `frontend/src/styles/tokens.css`; there is no light scheme.
+- The accent is the arcane violet #8b3dff, used as a solid color for actions,
+  focus and selection.
+- Light effects (glow, gradients) are allowed only for the starfield, the
+  card and the card's reveal; elsewhere a gradient only draws information
   (for example the quarter marks on a progress bar).
+- No glass effects, backdrop blur, gradient blobs or panels with a colored
+  left border.
+- The classic mana symbols are images cut from the reference sheet in
+  `frontend/src/assets/mana`; pixel-art effects come from the vendored
+  pixelfx library (MIT).
 - Interface fonts and icons are either installed on the computer (system font
   stacks) or part of the built frontend; images of custom cards come from
   the application, and images of existing printings from the data source's
@@ -111,9 +119,14 @@ assembled from a generic template.
 - Corner radii come from the tokens. No pill-shaped buttons or fields
   (`border-radius: 9999px`) unless a token defines that shape for a specific
   component, such as a tag.
+- Text fields show focus on their own underline, with no box; drop-down menus
+  are rounded boxes.
 - Motion only explains a change of state (progress, an item appearing, a
   pressed button). No scroll-triggered animation, no animation libraries,
   nothing that delays reaching the content.
+- The one ambient motion is a slow starfield behind every screen; it travels
+  faster only while a card is generated, keeps a still frame under reduced
+  motion and pauses while the tab is hidden.
 - Every animation and transition is turned off under
   `prefers-reduced-motion: reduce`.
 

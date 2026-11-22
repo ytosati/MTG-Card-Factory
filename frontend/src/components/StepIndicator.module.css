@@ -55,7 +55,7 @@
 }
 
 .current {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   font-weight: var(--font-weight-strong);
 }
 

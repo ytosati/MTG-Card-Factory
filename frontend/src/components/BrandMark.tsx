@@ -1,12 +1,31 @@
 // The Card Factory symbol shown beside the name in the header.
 import styles from "./BrandMark.module.css";
 
-/** The wordmark symbol of Card Factory: a card outline with a spark, hidden from assistive technology. */
+/** The wordmark symbol: a compass star inside a thin orbit with one cyan moon; hidden from assistive technology. */
 export function BrandMark() {
   return (
-    <svg className={styles.mark} viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
-      <rect x="3.75" y="1.75" width="12.5" height="16.5" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M10 6.25 11.1 8.9 13.75 10 11.1 11.1 10 13.75 8.9 11.1 6.25 10 8.9 8.9Z" fill="currentColor" />
+    <svg className={styles.mark} viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">
+      <circle cx="16" cy="16" r="12.5" fill="none" stroke="currentColor" strokeOpacity="0.4" strokeWidth="0.75" />
+      <ellipse
+        cx="16"
+        cy="16"
+        rx="15"
+        ry="5.2"
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.28"
+        strokeWidth="0.6"
+        transform="rotate(-28 16 16)"
+      />
+      {/* Four long points on the axes, four short ones between them. */}
+      <path d="M16 3.5 L17.6 14.4 L28.5 16 L17.6 17.6 L16 28.5 L14.4 17.6 L3.5 16 L14.4 14.4 Z" fill="currentColor" />
+      <path
+        d="M16 9.6 L17 15 L22.4 16 L17 17 L16 22.4 L15 17 L9.6 16 L15 15 Z"
+        fill="currentColor"
+        opacity="0.55"
+        transform="rotate(45 16 16)"
+      />
+      <circle className={styles.moon} cx="27.6" cy="7.8" r="1.5" />
     </svg>
   );
 }

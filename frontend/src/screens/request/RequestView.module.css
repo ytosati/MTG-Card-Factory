@@ -144,7 +144,7 @@
 }
 
 .choiceRow .choice:has(input:checked) {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 /* A chosen color is ringed in the accent, a second sign beside the check mark. */
@@ -215,7 +215,7 @@
 }
 
 .option:has(input:checked) .choice {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .meaning {
@@ -248,7 +248,7 @@
 
 .fields:disabled .choice:has(input:checked),
 .fields:disabled .option:has(input:checked) .choice {
-  color: color-mix(in srgb, var(--color-accent) 70%, var(--color-text-muted));
+  color: color-mix(in srgb, var(--color-accent-ink) 70%, var(--color-text-muted));
 }
 
 .fields:disabled .choice:has(input:checked) [data-symbol] {
@@ -274,7 +274,7 @@
   margin-left: calc(-1 * var(--space-3));
   background: transparent;
   border-color: transparent;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   font-weight: var(--font-weight-strong);
 }
 
@@ -435,7 +435,7 @@
 .stepNow {
   display: block;
   margin-top: var(--space-1);
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 @keyframes enter {

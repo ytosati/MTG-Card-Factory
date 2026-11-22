@@ -1,4 +1,4 @@
-/* Concept E "Starfield" (tasks.md T251): the generation steps as a vertical constellation. */
+/* The generation steps as a vertical constellation. */
 .wrap {
   position: relative;
   display: grid;
@@ -13,12 +13,12 @@
 
 .line {
   fill: none;
-  stroke: var(--sf-ink);
+  stroke: var(--color-text);
   stroke-opacity: 0.55;
   stroke-width: 1;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  transition: stroke-dashoffset 700ms var(--sf-ease-out);
+  transition: stroke-dashoffset 700ms var(--motion-easing-out);
 }
 
 .line[data-drawn="true"] {
@@ -27,7 +27,7 @@
 
 .halo {
   fill: none;
-  stroke: var(--sf-violet-text);
+  stroke: var(--color-accent-ink);
   stroke-width: 0.8;
   opacity: 0;
   transform-box: fill-box;
@@ -35,17 +35,17 @@
 }
 
 .point {
-  fill: var(--sf-ink);
+  fill: var(--color-text);
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
   transform: scale(0.3);
-  transition: opacity var(--sf-medium) var(--sf-ease-out), transform 420ms var(--sf-ease-out);
+  transition: opacity var(--motion-duration-medium) var(--motion-easing-out), transform 420ms var(--motion-easing-out);
 }
 
 .dot {
-  fill: var(--sf-ink-faint);
-  transition: fill var(--sf-medium) var(--sf-ease-out);
+  fill: var(--color-text-faint);
+  transition: fill var(--motion-duration-medium) var(--motion-easing-out);
 }
 
 .star[data-phase="done"] .point {
@@ -54,15 +54,15 @@
 }
 
 .star[data-phase="done"] .dot {
-  fill: var(--sf-cyan);
+  fill: var(--color-highlight);
 }
 
 .star[data-phase="running"] .dot {
-  fill: var(--sf-violet-text);
+  fill: var(--color-accent-ink);
 }
 
 .star[data-phase="running"] .halo {
-  animation: pulse 1.6s var(--sf-ease-out) infinite;
+  animation: pulse 1.6s var(--motion-easing-out) infinite;
 }
 
 @keyframes pulse {
@@ -88,14 +88,14 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  color: var(--sf-ink-faint);
-  transition: color var(--sf-medium) var(--sf-ease-out);
+  color: var(--color-text-faint);
+  transition: color var(--motion-duration-medium) var(--motion-easing-out);
 }
 
 .number {
-  font-family: var(--sf-mono);
+  font-family: var(--font-mono);
   font-size: 0.75rem;
-  color: var(--sf-ink-faint);
+  color: var(--color-text-faint);
 }
 
 .name {
@@ -103,21 +103,21 @@
 }
 
 .step[data-phase="done"] {
-  color: var(--sf-ink-muted);
+  color: var(--color-text-muted);
 }
 
 .step[data-phase="running"] {
-  color: var(--sf-ink);
+  color: var(--color-text);
 }
 
 .step[data-phase="running"] .name {
-  font-family: var(--sf-serif);
+  font-family: var(--font-display);
   font-size: 1.25rem;
   line-height: 1.15;
 }
 
 .step[data-phase="running"] .number {
-  color: var(--sf-violet-text);
+  color: var(--color-accent-ink);
 }
 
 .srOnly {

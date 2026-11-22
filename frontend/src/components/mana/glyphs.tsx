@@ -1,4 +1,4 @@
-// Concept E "Starfield" (tasks.md T251): the black glyphs of the mana symbols, drawn on a 100-unit square.
+// The black glyphs of the mana symbols, drawn on a 100-unit square.
 import type { ReactElement } from "react";
 
 import { GLYPH_INK, type ManaColor, type SpecialSymbol } from "./manaSymbols";

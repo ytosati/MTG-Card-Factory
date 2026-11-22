@@ -78,6 +78,13 @@ export const requestCopy = {
     { value: "art", name: "Art" },
   ] as { value: GenerationStep; name: string }[],
   editRequest: "Edit the request",
+  observatoryLabel: "The card to come",
+  outlineTitle: "The card to come",
+  forgingTitle: "Forging the card",
+  untitled: "Untitled",
+  ideaPlaceholder: "A lighthouse keeper who trades memories with the tide",
+  noIdea: "The idea is written here as you type it.",
+  generatingRubric: "Generating",
   characterCount: (count: number, max: number): string =>
     `${COUNT_FORMAT.format(count)} / ${COUNT_FORMAT.format(max)} characters`,
   ideaMissing: "Write the idea or theme of the card.",

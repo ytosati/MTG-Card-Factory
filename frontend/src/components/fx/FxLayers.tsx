@@ -1,4 +1,4 @@
-// Concept E "Starfield" (tasks.md T251): several pixelfx effects stacked on one point, played together.
+// Several pixelfx effects stacked on one point, played together.
 import type { CSSProperties } from "react";
 
 import type { FxLayer } from "./effects";

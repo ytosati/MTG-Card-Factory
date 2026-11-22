@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import type { ColorLetter, PowerLevel } from "../api/types";
 import { requestCopy } from "../screens/request/copy";
 import type { CardLanguage, GenerationEffort, GenerationStep } from "../screens/request/copy";
-import { GenerationSteps, NO_ADVANCED_OPTIONS, RequestView } from "../screens/request/RequestView";
+import { GenerationSteps, NO_ADVANCED_OPTIONS, RequestView, stepIndexOf } from "../screens/request/RequestView";
 import type { AdvancedOptions, RequestFieldErrors, RequestProblem } from "../screens/request/RequestView";
 import type { PreviewState } from "./types";
 
@@ -76,6 +76,7 @@ function RequestPreview({ initial }: { initial: RequestFixture }) {
       busy={state.running !== null}
       sending={false}
       progress={progress}
+      forgingStep={state.running !== null ? stepIndexOf(state.running.step) : undefined}
       failure={state.failure}
       controls={{
         effort: state.effort,

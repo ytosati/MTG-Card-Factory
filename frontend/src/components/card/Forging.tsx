@@ -1,10 +1,10 @@
-// Concept E "Starfield" (tasks.md T251): the drawn parts of a card being forged: runes written in starlight and the
+// The drawn parts of a card being forged: runes written in starlight and the
 // constellation figure of its art window. Original drawing; the runes are the arcane library's rune alphabets
 // (vendor/pixelfx/fx/arcane/_lib.js) traced as strokes.
 import type { CSSProperties } from "react";
 
-import { GLYPHS, SIGILS } from "../../../vendor/pixelfx/fx/arcane/_lib.js";
-import type { ManaColor } from "./symbols/manaSymbols";
+import { GLYPHS, SIGILS } from "../../vendor/pixelfx/fx/arcane/_lib.js";
+import type { ManaColor } from "../mana/manaSymbols";
 import styles from "./forging.module.css";
 
 type Vars = CSSProperties & Record<`--${string}`, string>;

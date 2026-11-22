@@ -1,4 +1,4 @@
-/* Concept E "Starfield" (tasks.md T251): mana symbols sit on the dark ground with a thin dark edge. */
+/* Mana symbols sit on the dark ground with a thin dark edge. */
 .symbol {
   display: inline-block;
   flex: none;
@@ -12,4 +12,8 @@
   align-items: center;
   gap: 0.12em;
   vertical-align: middle;
+}
+
+.painted {
+  background: center / contain no-repeat;
 }

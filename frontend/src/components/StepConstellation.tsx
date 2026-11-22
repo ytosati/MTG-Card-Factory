@@ -1,9 +1,9 @@
-// Concept E "Starfield" (tasks.md T251): the generation steps as a vertical constellation: each finished step lights
+// The generation steps as a vertical constellation: each finished step lights
 // its star and draws a line to the next (RN-55).
 import type { ReactNode } from "react";
 
-import { requestCopy } from "../../../screens/request/copy";
-import styles from "./steps.module.css";
+import { requestCopy } from "../screens/request/copy";
+import styles from "./StepConstellation.module.css";
 
 /** The height of one step's row and how far each star sits from the left of its column, in pixels. */
 const ROW = 60;
@@ -20,8 +20,16 @@ export type StepPhase = "done" | "running" | "waiting";
  * The steps with the running one marked; `current` past the last step means every step is finished. A caller may
  * draw each step's words itself through `label`, for example to add a description and a time.
  */
-export function StepConstellation({ current, labelledBy, label }: { current: number; labelledBy: string; label?: (index: number, phase: StepPhase) => ReactNode }) {
-  const steps = requestCopy.steps;
+export function StepConstellation(props: {
+  current: number;
+  /** The steps in order; the generation steps by default. */
+  steps?: readonly { value: string; name: string }[];
+  /** Names the list: the id of a visible heading, or the name itself. */
+  labelledBy?: string;
+  ariaLabel?: string;
+  label?: (index: number, phase: StepPhase) => ReactNode;
+}) {
+  const { current, labelledBy, ariaLabel, label, steps = requestCopy.steps } = props;
   const phaseOf = (index: number): StepPhase => (index < current ? "done" : index === current ? "running" : "waiting");
 
   return (
@@ -55,7 +63,7 @@ export function StepConstellation({ current, labelledBy, label }: { current: num
           );
         })}
       </svg>
-      <ol className={styles.list} aria-labelledby={labelledBy}>
+      <ol className={styles.list} aria-labelledby={labelledBy} aria-label={labelledBy === undefined ? ariaLabel : undefined}>
         {steps.map((step, index) => {
           const phase = phaseOf(index);
           return (

@@ -1,314 +1,577 @@
-/* Request screen: a ruled form (label column beside the controls on a wide screen), the generate action and
-   its progress. Details: frontend/DESIGN.md, "Forms". */
-.panel {
-  max-width: var(--measure-wide);
+/* Request screen: the request in ruled rows beside the observatory, where the card to come takes shape and is forged
+   while the generation runs. Details: frontend/DESIGN.md, "Forms" and "The card presentation". */
+
+/* The form and the observatory side by side on a wide window; the observatory comes first on a narrow one. The
+   label column is narrower than the form token here, because the observatory shares the width. */
+.layout {
+  --row-label: 10.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  align-items: start;
+  gap: 0 var(--space-12);
+  max-width: none;
+}
+
+.form {
+  min-width: 0;
   border-top: 1px solid var(--color-rule-strong);
 }
 
-.fields {
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- The fields, and the generation that takes their place. ---- */
+
+/* The fields and the generation share one place, so the form gives way without the page moving. */
+.stack {
+  display: grid;
+}
+
+.fields,
+.forge {
+  grid-area: 1 / 1;
   min-width: 0;
+}
+
+.fields {
   margin: 0;
   padding: 0;
   border: 0;
+  transition:
+    opacity var(--motion-duration-screen) var(--motion-easing-out),
+    visibility 0s linear 0s;
 }
 
-.section {
+.layout[data-busy="true"] .fields {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--motion-duration-screen) var(--motion-easing-out),
+    visibility 0s linear var(--motion-duration-screen);
+}
+
+/* One row of the form: the label in the margin with its star, the controls beside it, a hairline above. */
+.row {
+  display: grid;
+  grid-template-columns: var(--row-label) minmax(0, 1fr);
+  gap: var(--space-4) var(--space-10);
   min-width: 0;
   margin: 0;
-  padding: var(--space-6) 0;
+  padding: var(--space-8) 0 var(--space-10);
   border: 0;
 }
 
-.section + .section {
+.row + .row {
   border-top: 1px solid var(--color-border);
 }
 
-.sectionInvalid .label {
+.margin {
+  padding-top: var(--space-1);
+}
+
+.body {
+  min-width: 0;
+}
+
+.rubric {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-place);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.rubricStar {
+  flex: none;
+  color: var(--color-accent-ink);
+}
+
+.rowInvalid .rubric {
   color: var(--color-danger-text);
 }
 
-/* Legends float so a fieldset spaces its content like the labelled idea section. The label of a row is one
-   step above the names of its options, so the row reads from its label down. */
-.label {
-  display: block;
-  float: left;
-  width: 100%;
-  margin-bottom: var(--space-2);
-  padding: 0;
-  color: var(--color-text);
-  font-size: var(--font-size-label);
-  font-weight: var(--font-weight-bold);
-  line-height: var(--line-height-snug);
+.rowInvalid .rubricStar {
+  color: var(--color-danger-border);
 }
 
-.label + * {
-  clear: both;
+.hint {
+  max-width: var(--measure-prose);
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-faint);
 }
 
-/* Inside the advanced options the labels name single fields, at the size of the controls. */
-.advancedPanel .label {
-  font-size: var(--font-size-body);
+.fieldError {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-small);
   font-weight: var(--font-weight-strong);
+  color: var(--color-danger-text);
 }
 
+/* The idea: a large serif line on the strong rule, the way a title is written on a plate; focus turns it violet. */
 .idea {
   display: block;
   width: 100%;
-  min-height: var(--textarea-min-height);
-  padding: var(--space-3) var(--space-4);
-  font: inherit;
-  line-height: var(--line-height-body);
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius);
+  min-height: 3.6em;
+  margin: 0;
+  padding: 0 0 var(--space-3);
   resize: vertical;
-  transition: border-color var(--motion-duration-fast) var(--motion-easing-out);
+  field-sizing: content;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--color-rule-strong);
+  border-radius: 0;
+  font-family: var(--font-display);
+  font-size: 1.5625rem;
+  line-height: var(--line-height-snug);
+  color: var(--color-text);
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-easing-out),
+    box-shadow var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+.idea::placeholder {
+  font-style: italic;
+  color: var(--color-text-faint);
+}
+
+.idea:focus,
+.idea:focus-visible {
+  outline: none;
+  border-bottom-color: var(--color-accent);
+  box-shadow: 0 1px 0 var(--color-accent);
 }
 
 .idea[aria-invalid="true"] {
-  border-color: var(--color-danger-border);
+  border-bottom-color: var(--color-danger-border);
 }
 
 .fieldFoot {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-4);
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
   margin-top: var(--space-2);
-}
-
-.count {
-  margin: 0 0 0 auto;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-small);
-  font-variant-numeric: tabular-nums;
-}
-
-.countOver {
-  color: var(--color-danger-text);
-  font-weight: var(--font-weight-bold);
-}
-
-.fieldError {
-  margin: var(--space-2) 0 0;
-  color: var(--color-danger-text);
-  font-size: var(--font-size-small);
-  font-weight: var(--font-weight-strong);
 }
 
 .fieldFoot .fieldError {
   margin: 0;
 }
 
-.hint {
-  margin: 0 0 var(--space-3);
-  max-width: var(--measure-prose);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-small);
+.count {
+  margin: 0 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-faint);
 }
 
-/* Every choice is its native control and its name, on the paper; the whole label is the target. */
-.choice {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  cursor: pointer;
+.countOver {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-danger-text);
 }
 
-.choice input {
-  flex: none;
-  width: var(--native-control-size);
-  height: var(--native-control-size);
-  margin: 0;
-  accent-color: var(--color-accent);
+/* The five colors in one aligned row with no lines between them, and Colorless apart after "or". */
+.colors {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-6);
 }
 
-/* Choices in a row (colors, language, types): no box; the row pulls left so the first control lines up with
-   the field above, and each choice keeps room for its hover tint and focus ring. */
-.choiceRow {
+.five {
+  display: grid;
+  flex: 0 1 26rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  justify-items: center;
+  min-width: 0;
+}
+
+.or {
+  align-self: center;
+  padding-bottom: var(--space-6);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lead);
+  font-style: italic;
+  color: var(--color-text-faint);
+}
+
+/* A choice of one in columns divided by hairlines; the chosen option wears the orbit. */
+.choices {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.choicesInline {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  margin-left: calc(-1 * var(--space-2));
-}
-
-.choiceRow .choice {
-  min-height: var(--control-height);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius);
-  transition:
-    background-color var(--motion-duration-fast) var(--motion-easing-out),
-    color var(--motion-duration-fast) var(--motion-easing-out);
-}
-
-.choiceRow .choice:has(input:checked) {
-  color: var(--color-accent-ink);
-}
-
-/* A chosen color is ringed in the accent, a second sign beside the check mark. */
-.choice [data-symbol] {
-  transition: outline-color var(--motion-duration-fast) var(--motion-easing-out);
-  outline: var(--selection-ring-width) solid transparent;
-  outline-offset: var(--selection-ring-offset);
-}
-
-.choice:has(input:checked) [data-symbol] {
-  outline-color: var(--color-accent);
-}
-
-/* "or Colorless" stays together when the row wraps. */
-.orGroup {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-/* The start padding matches a choice's, so a wrapped "or" lines up with the choices above it. */
-.or {
-  padding: 0 var(--space-1) 0 var(--space-2);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-small);
-  font-style: italic;
-}
-
-/* Choices with a meaning (power level, generation effort): ruled rows, the name in a column and its meaning
-   beside it. The row pulls out by its padding, so the radio lines up with the field above. */
-.optionGrid {
-  display: grid;
-  margin: 0 calc(-1 * var(--space-2));
+  gap: var(--space-1) var(--space-8);
 }
 
 .option {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--option-name-width) minmax(0, 1fr);
-  align-items: baseline;
-  column-gap: var(--space-4);
-  padding: var(--space-3) var(--space-2);
-  border-radius: var(--radius);
-  transition: background-color var(--motion-duration-fast) var(--motion-easing-out);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-6);
 }
 
-/* The hairline between options runs from the first radio to the end of the controls. */
-.option + .option::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: var(--space-2);
-  right: var(--space-2);
-  border-top: 1px solid var(--color-border);
+.option:first-child {
+  padding-left: 0;
 }
 
-.option .choice {
-  justify-self: start;
-  font-weight: var(--font-weight-strong);
+.option + .option {
+  border-left: 1px solid var(--color-border);
 }
 
-/* The label covers the row, so a click on the meaning chooses the option too. */
-.option .choice::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
+.choicesInline .option {
+  padding: 0;
+  border: 0;
 }
 
-.option:has(input:checked) .choice {
-  color: var(--color-accent-ink);
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  align-self: flex-start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.choice:has(input:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius-small);
+}
+
+.fields:disabled .choice {
+  cursor: default;
+}
+
+.choiceName {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  line-height: var(--line-height-tight);
+  color: var(--color-text-muted);
+  transition: color var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+.choicesInline .choiceName {
+  font-size: 1.1875rem;
+}
+
+.option[data-checked="true"] .choiceName {
+  color: var(--color-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .choice:hover .choiceName {
+    color: var(--color-text);
+  }
 }
 
 .meaning {
+  max-width: 30ch;
   margin: 0;
-  color: var(--color-text-muted);
+  padding-left: 2.375rem;
   font-size: var(--font-size-small);
-  line-height: var(--line-height-snug);
-}
-
-/* Keyboard focus rings the whole choice or row the person acts on, not the small native control in it. */
-@supports selector(:has(*)) {
-  .choiceRow .choice:has(input:focus-visible),
-  .option:has(input:focus-visible) {
-    outline: var(--focus-ring-width) solid var(--focus-ring-color);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .choiceRow .choice input:focus-visible,
-  .option input:focus-visible {
-    outline: none;
-  }
-}
-
-/* While the card is generated, the choices stay readable and the chosen ones stay marked, in a quieter accent. */
-.fields:disabled .choice,
-.advancedPanel:disabled .choice {
+  line-height: var(--line-height-body);
   color: var(--color-text-muted);
-  cursor: not-allowed;
 }
 
-.fields:disabled .choice:has(input:checked),
-.fields:disabled .option:has(input:checked) .choice {
-  color: color-mix(in srgb, var(--color-accent-ink) 70%, var(--color-text-muted));
+/* The orbit: a hollow body at rest; the chosen one fills with violet and gains its tilted ring and moon. */
+.orbit {
+  flex: none;
+  overflow: visible;
+  color: var(--color-text-faint);
 }
 
-.fields:disabled .choice:has(input:checked) [data-symbol] {
-  outline-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-background));
+.orbit [data-part="core"] {
+  opacity: 0;
+  transform-origin: 13px 13px;
+  transform: scale(0.3);
+  transition:
+    opacity var(--motion-duration-fast) var(--motion-easing-out),
+    transform var(--motion-duration-medium) var(--motion-easing-out);
 }
 
-.fields:disabled .option .choice::after {
-  cursor: not-allowed;
+.orbit [data-part="ring"] {
+  opacity: 0;
+  transform-origin: 13px 13px;
+  transform: scale(0.55) rotate(-40deg);
+  transition:
+    opacity var(--motion-duration-medium) var(--motion-easing-out),
+    transform var(--motion-duration-medium) var(--motion-easing-out);
 }
 
-/* Advanced options: a quiet disclosure under the main fields, its panel shown only when opened. */
+.orbit[data-checked="true"] {
+  color: var(--color-accent-ink);
+}
+
+.orbit[data-checked="true"] [data-part="core"],
+.orbit[data-checked="true"] [data-part="ring"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* The generation in the place of the fields: the running state, then the request as a quiet readout. */
+.forge {
+  align-self: start;
+  padding: var(--space-8) 0 var(--space-10);
+  animation: rise var(--motion-duration-screen) var(--motion-easing-out) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-screen-offset));
+  }
+}
+
+.forgeRubric {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-place);
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.forgeStar {
+  flex: none;
+  color: var(--color-highlight);
+  animation: twinkle 1.6s var(--motion-easing-in-out) infinite;
+}
+
+@keyframes twinkle {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7) rotate(45deg);
+  }
+}
+
+.sending {
+  margin: 0 0 var(--space-6);
+  font-family: var(--font-display);
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-tight);
+}
+
+.progress {
+  max-width: 34rem;
+  margin-bottom: var(--space-8);
+}
+
+/* The running state reads as the title of the wait. */
+.progressHead {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-tight);
+}
+
+.stepNow {
+  display: block;
+  margin-top: var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+.readout {
+  display: grid;
+  max-width: 40rem;
+  margin: 0;
+  border-top: 1px solid var(--color-rule-strong);
+}
+
+.readout > div {
+  display: grid;
+  grid-template-columns: var(--row-label) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-10);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.readout dt {
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.readout dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.readoutIdea dd {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: var(--font-size-lead);
+  font-style: italic;
+  line-height: var(--line-height-snug);
+  color: var(--color-text-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+
+.readoutColors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.readoutSymbols {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+/* ---- Advanced options (shown only when the screen is given them). ---- */
+
 .advanced {
-  padding: var(--space-5) 0;
   border-top: 1px solid var(--color-border);
 }
 
 .disclosure {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height);
-  padding: var(--space-1) var(--space-3);
-  margin-left: calc(-1 * var(--space-3));
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  padding: 0;
   background: transparent;
-  border-color: transparent;
-  color: var(--color-accent-ink);
-  font-weight: var(--font-weight-strong);
+  border: 0;
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-place);
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--color-text);
 }
 
-.chevron {
-  width: var(--chevron-size);
-  height: var(--chevron-size);
-  border-right: var(--chevron-stroke) solid currentColor;
-  border-bottom: var(--chevron-stroke) solid currentColor;
-  transform: rotate(-45deg);
+@media (hover: hover) and (pointer: fine) {
+  .disclosure:hover {
+    background: transparent;
+    color: var(--color-accent-ink);
+  }
+}
+
+.disclosureStar {
+  flex: none;
+  color: var(--color-accent-ink);
   transition: transform var(--motion-duration-medium) var(--motion-easing-out);
 }
 
-.disclosure[aria-expanded="true"] .chevron {
+.disclosure[aria-expanded="true"] .disclosureStar {
   transform: rotate(45deg);
 }
 
+.collapsed {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-faint);
+}
+
 .advancedPanel {
+  display: grid;
+  gap: var(--space-6);
   min-width: 0;
-  margin: var(--space-4) 0 0;
+  margin: 0;
   padding: 0;
   border: 0;
+  animation: rise var(--motion-duration-medium) var(--motion-easing-out) both;
+}
+
+.advancedPanel > .hint {
+  margin: var(--space-3) 0 0;
 }
 
 .subsection {
   min-width: 0;
-  margin: 0 0 var(--space-5);
+  margin: 0;
   padding: 0;
   border: 0;
 }
 
+.label {
+  display: block;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-place);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* A choice of several: small square chips; a chosen chip turns indigo with a violet edge. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  position: relative;
+  cursor: pointer;
+}
+
+.chipFace {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-compact);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius);
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+  transition:
+    color var(--motion-duration-fast) var(--motion-easing-out),
+    border-color var(--motion-duration-fast) var(--motion-easing-out),
+    background-color var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+.chip input:checked + .chipFace {
+  background: var(--color-indigo);
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.chip input:focus-visible + .chipFace {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover .chipFace {
+    border-color: var(--color-text-muted);
+    color: var(--color-text);
+  }
+}
+
 .inputGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--input-min-width), 1fr));
-  gap: var(--space-4) var(--space-5);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-8);
 }
 
 .wide {
@@ -320,122 +583,93 @@
 }
 
 .inputField .hint {
-  margin: var(--space-1) 0 0;
+  margin-top: var(--space-2);
 }
 
+/* Plain fields: text on a single line that turns violet with focus; no box. */
 .input {
   display: block;
   width: 100%;
   min-height: var(--control-height);
-  padding: var(--space-2) var(--space-3);
-  font: inherit;
+  padding: var(--space-2) 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--color-rule-strong);
+  border-radius: 0;
   color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius);
-  font-variant-numeric: tabular-nums;
-  transition: border-color var(--motion-duration-fast) var(--motion-easing-out);
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-easing-out),
+    box-shadow var(--motion-duration-fast) var(--motion-easing-out);
 }
 
-.input:disabled,
-.idea:disabled {
-  color: var(--color-text-muted);
-  background: var(--color-sunken);
-  border-color: var(--color-border);
-  cursor: not-allowed;
+.input:focus,
+.input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--color-accent);
+  box-shadow: 0 1px 0 var(--color-accent);
 }
 
-/* Hover only where a pointer can hover, so a tap does not leave a tint behind. */
-@media (hover: hover) and (pointer: fine) {
-  .idea:hover:not(:disabled),
-  .input:hover:not(:disabled) {
-    border-color: var(--color-text-muted);
-  }
+/* ---- The action. ---- */
 
-  .choiceRow .choice:has(input:enabled):hover,
-  .option:has(input:enabled):hover {
-    background: var(--color-row-hover);
-  }
-
-  .disclosure:hover {
-    background: var(--color-accent-surface);
-    border-color: transparent;
-  }
-}
-
-/* The action closes the form: the generate button, then the running step or what went wrong. */
 .action {
-  padding: var(--space-6) 0 0;
-  border-top: 1px solid var(--color-rule-strong);
-}
-
-.start {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-4) var(--space-8);
-}
-
-.start p {
-  margin: 0;
-}
-
-.start > button {
-  min-height: var(--touch-target);
-  padding-left: var(--space-6);
-  padding-right: var(--space-6);
-}
-
-.start > [role="status"] {
-  align-self: center;
-}
-
-.start button[aria-disabled="true"] {
-  background: var(--color-sunken);
-  border-color: var(--color-border-control);
-  color: var(--color-text-muted);
-  cursor: progress;
-}
-
-.progress {
-  flex: 1 1 var(--progress-min-width);
-  min-width: 0;
-}
-
-/* The label row keeps its space above the bar, unlike the other texts of the action row. */
-.progress > p {
-  margin: 0 0 var(--space-2);
-}
-
-/* A generation being followed step by step: the card that is coming, its running step under it, and the
-   list of steps beside it. */
-.making {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-4) var(--space-6);
+  padding: var(--space-8) 0 0 calc(var(--row-label) + var(--space-10));
+  border-top: 1px solid var(--color-border);
 }
 
-.coming {
+.generate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.25rem;
+  padding: 0 var(--space-8);
+  letter-spacing: 0.02em;
+}
+
+.generate[aria-disabled="true"] {
+  cursor: progress;
+  background: var(--color-indigo);
+  border-color: var(--color-accent);
+}
+
+.generateStar {
   flex: none;
-  width: var(--card-placeholder-width);
+  transition: transform var(--motion-duration-medium) var(--motion-easing-out);
 }
 
-.comingCard {
-  width: 100%;
+@media (hover: hover) and (pointer: fine) {
+  .generate:hover .generateStar {
+    transform: rotate(45deg);
+  }
+
+  .generate[aria-disabled="true"]:hover {
+    background: var(--color-indigo);
+  }
 }
 
-.start .stepsHead {
-  margin: var(--space-3) 0 0;
-  font-size: var(--font-size-small);
-  font-weight: var(--font-weight-strong);
-  line-height: var(--line-height-snug);
+.generate[aria-disabled="true"] .generateStar {
+  color: var(--color-highlight);
+  animation: turn 2.4s linear infinite;
 }
 
-.stepNow {
-  display: block;
-  margin-top: var(--space-1);
-  color: var(--color-accent-ink);
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.problem {
+  flex: 1 1 100%;
+  max-width: var(--measure-column);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-danger-surface);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-small);
+  color: var(--color-danger-text);
+  animation: enter var(--motion-duration-medium) var(--motion-easing-out) both;
 }
 
 @keyframes enter {
@@ -443,16 +677,6 @@
     opacity: 0;
     transform: translateY(var(--motion-enter-offset));
   }
-}
-
-.problem {
-  margin-top: var(--space-5);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-danger-surface);
-  color: var(--color-danger-text);
-  border: 1px solid var(--color-danger-border);
-  border-radius: var(--radius-small);
-  animation: enter var(--motion-duration-medium) var(--motion-easing-out);
 }
 
 .problem p {
@@ -465,76 +689,213 @@
 }
 
 .inlineAction {
+  min-height: var(--control-height-compact);
   margin-top: var(--space-2);
+  padding: 0 var(--space-4);
+  background: transparent;
+  border-color: var(--color-danger-text);
+  color: var(--color-danger-text);
 }
 
-/* On a narrow screen a finger is the pointer: choices and the disclosure grow to a touch target. */
-@container (max-width: 40rem) {
-  .choiceRow .choice,
-  .disclosure {
-    min-height: var(--touch-target);
+@media (hover: hover) and (pointer: fine) {
+  .inlineAction:hover {
+    background: var(--color-danger-border);
+    border-color: var(--color-danger-border);
+    color: var(--color-text);
   }
 }
 
-/* On a phone the meaning of an option folds under its name. */
-@container (max-width: 32rem) {
-  .option {
+/* ---- The observatory: a stage that holds the card to come. ---- */
+
+.observatory {
+  position: sticky;
+  top: var(--space-8);
+  min-width: 0;
+}
+
+.stage {
+  position: relative;
+  padding: var(--space-5) var(--space-6) var(--space-8);
+  border: 1px solid var(--color-border);
+}
+
+/* Viewfinder ticks in two corners, the top-left one cyan. */
+.stage::before,
+.stage::after {
+  content: "";
+  position: absolute;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-style: solid;
+  pointer-events: none;
+}
+
+.stage::before {
+  top: -1px;
+  left: -1px;
+  border-width: 1px 0 0 1px;
+  border-color: var(--color-highlight);
+}
+
+.stage::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 1px 1px 0;
+  border-color: var(--color-rule-strong);
+}
+
+.stageHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.stageTitle {
+  margin: 0;
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.measure {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-rubric);
+  color: var(--color-text-faint);
+}
+
+/* The card stays in one place; while it is forged it gives off its violet light. */
+.cardWrap {
+  max-width: 17rem;
+  margin: 0 auto;
+  border-radius: var(--radius-card);
+  transition: box-shadow var(--motion-duration-screen) var(--motion-easing-out);
+}
+
+.cardWrap[data-glow="true"] {
+  box-shadow: var(--glow-card);
+}
+
+/* ---- Narrower windows. ---- */
+
+/* One column: the observatory first, as a strip with the card small beside its title. */
+@container (max-width: 70rem) {
+  .layout {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--space-1);
   }
 
-  .meaning {
-    padding-left: calc(var(--native-control-size) + var(--space-2));
+  .observatory {
+    position: static;
+    order: -1;
+    margin-bottom: var(--space-10);
   }
-}
 
-/* On a wide screen each row of the form reads like a printed form: the label and its hint in a column on the
-   left, the controls beside them. The floated legends become grid items, so they take the first column. */
-@container (min-width: 56rem) {
-  .section,
-  .advanced,
-  .action {
+  .stage {
     display: grid;
-    grid-template-columns: var(--form-label-width) minmax(0, var(--form-controls-width));
-    column-gap: var(--space-8);
+    grid-template-columns: 11rem minmax(0, 1fr);
     align-items: start;
+    gap: var(--space-6);
   }
 
-  /* The label lines up with the text inside the first control beside it. */
-  .section > .label {
-    grid-column: 1;
+  .stageHead {
+    grid-column: 2;
     grid-row: 1;
-    margin-bottom: var(--space-1);
-    padding-top: var(--space-2);
-  }
-
-  .section > .hint {
-    grid-column: 1;
-    grid-row: 2;
+    flex-direction: column;
+    gap: var(--space-2);
     margin: 0;
   }
 
-  .section > :not(.label, .hint) {
-    grid-column: 2;
-  }
-
-  .section > .label + :not(.hint),
-  .section > .hint + * {
-    grid-row: 1 / span 2;
-  }
-
-  .advanced > .disclosure {
+  .cardWrap {
     grid-column: 1;
-    justify-self: start;
-  }
-
-  .advanced > .advancedPanel {
-    grid-column: 2;
     grid-row: 1;
-    margin-top: 0;
+    width: 100%;
+    margin: 0;
+  }
+}
+
+/* The label column folds above the controls. */
+@container (max-width: 48rem) {
+  .row,
+  .readout > div {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .action > * {
-    grid-column: 2;
+  .row {
+    padding: var(--space-6) 0 var(--space-8);
+  }
+
+  .action {
+    padding-left: 0;
+  }
+}
+
+/* A phone: the choices stack, the colors wrap under each other, the action spans the width. */
+@container (max-width: 37.5rem) {
+  .stage {
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .idea {
+    font-size: 1.25rem;
+  }
+
+  .colors {
+    flex-wrap: wrap;
+  }
+
+  .five {
+    flex: 1 1 100%;
+  }
+
+  .or {
+    padding: 0;
+  }
+
+  .choices {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .option,
+  .option:first-child {
+    padding: var(--space-3) 0;
+  }
+
+  .option + .option {
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .meaning {
+    max-width: none;
+  }
+
+  .inputGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .generate {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .progressHead,
+  .sending {
+    font-size: 1.375rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forge,
+  .advancedPanel,
+  .problem,
+  .forgeStar,
+  .generate[aria-disabled="true"] .generateStar {
+    animation: none;
   }
 }

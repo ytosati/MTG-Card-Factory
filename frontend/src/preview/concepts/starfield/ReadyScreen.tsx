@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 import type { PowerLevel } from "../../../api/types";
 import type { PreviewCard } from "../../fixtureTypes";
-import { FxLayers } from "./fx/FxLayers";
-import { CardBack, ChartCard } from "./ChartCard";
+import { FxLayers } from "../../../components/fx/FxLayers";
+import { CardBack, ChartCard } from "../../../components/card/NightCard";
 import { StarGlyph } from "./glyphs";
 import { STAR_REVEAL, sceneCopy } from "./scenes";
 import ui from "./screen.module.css";

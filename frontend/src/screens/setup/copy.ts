@@ -2,6 +2,7 @@
 
 export const setupCopy = {
   title: "Setup",
+  firstRun: "First run",
   summary:
     "Card Factory checks every card it designs against a local database of existing Magic cards. Build it once to open the other screens.",
   settingsToFix: "Some settings need fixing. You can still build the database now.",

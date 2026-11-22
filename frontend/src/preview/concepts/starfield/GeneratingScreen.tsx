@@ -3,13 +3,13 @@
 import { useEffect, useId, useState } from "react";
 
 import { requestCopy } from "../../../screens/request/copy";
-import { ManaCostSymbols } from "./symbols/ManaSymbol";
-import { ChartInProgress } from "./ChartCard";
+import { ManaCostSymbols } from "../../../components/mana/ManaSymbol";
+import { ChartInProgress } from "../../../components/card/NightCard";
 import { StarGlyph } from "./glyphs";
 import { sceneCopy } from "./scenes";
 import ui from "./screen.module.css";
 import { Shell } from "./Shell";
-import { StepConstellation } from "./StepConstellation";
+import { StepConstellation } from "../../../components/StepConstellation";
 import styles from "./generating.module.css";
 
 /** Time each step stays on screen in the mockup. */

@@ -3,6 +3,7 @@ import { starfieldStates } from "./concepts/starfield/starfield.states";
 import { directionStates } from "./direction.states";
 import type { PreviewScreen } from "./types";
 import { requestStates } from "./request.states";
+import { setupStates, statusStates } from "./setupStatus.states";
 import { sharedComponentStates } from "./sharedComponents.states";
 
 export const previewScreens: PreviewScreen[] = [
@@ -10,4 +11,6 @@ export const previewScreens: PreviewScreen[] = [
   { id: "direction", name: "Design direction", states: directionStates },
   { id: "components", name: "Shared components", states: sharedComponentStates },
   { id: "request", name: "Request", states: requestStates },
+  { id: "setup", name: "Setup", states: setupStates },
+  { id: "status", name: "Status", states: statusStates },
 ];

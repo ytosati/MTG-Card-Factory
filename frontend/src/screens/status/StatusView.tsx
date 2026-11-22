@@ -1,11 +1,13 @@
 // Status screen view: providers, models, key presence, settings to fix, database readiness and data sources.
-// Details: specs/spec.md, RN-01, RN-08, CA-08, CA-77 and "Screens" (Status).
-import type { RefObject } from "react";
+// Details: specs/spec.md, RN-01, RN-08, CA-08, CA-77 and "Screens" (Status); frontend/DESIGN.md.
+import { useId } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import type { SettingIssue, SourceInfo, StatusResponse } from "../../api/types";
 import { cx } from "../../components/classNames";
+import { StarGlyph } from "../../components/Marks";
 import { Screen, screenStyles } from "../../components/Screen";
-import { StatusIcon, toneStyles } from "../../components/StatusIcon";
+import { StatusIcon } from "../../components/StatusIcon";
 import { statusCopy as copy } from "./copy";
 import styles from "./StatusView.module.css";
 
@@ -44,73 +46,97 @@ function providerName(provider: string | null): string | null {
   return copy.providerNames[provider] ?? provider;
 }
 
-/** The Status screen for one state of its read. */
+/**
+ * The Status screen for one state of its read. The heading keeps its place in every state, so the focus it
+ * holds survives the end of a read; the readouts take the right-hand column once the status is known.
+ */
 export function StatusView({ state, headingRef, onReload }: StatusViewProps) {
+  const ready = state.kind === "ready";
   return (
     <Screen>
-      <h1 ref={headingRef} tabIndex={-1}>
-        {copy.title}
-      </h1>
-      {state.kind === "loading" && <p role="status">{copy.loading}</p>}
-      {state.kind === "error" && (
-        <div className={screenStyles.errorPanel}>
-          <div role="alert">
-            <p>{state.message}</p>
-            {state.setting !== null && (
-              <p>
-                {copy.settingLabel} <code>{state.setting}</code>
-              </p>
-            )}
-          </div>
-          <button type="button" onClick={onReload}>
-            {copy.tryAgain}
-          </button>
+      <div className={cx(styles.layout, ready && styles.layoutSplit)}>
+        <div className={styles.intro}>
+          <h1 ref={headingRef} tabIndex={-1}>
+            {copy.title}
+          </h1>
+          <p className={cx(screenStyles.summary, styles.summary)}>{copy.summary}</p>
+          {state.kind === "loading" && (
+            <p className={styles.loading} role="status">
+              {copy.loading}
+            </p>
+          )}
+          {state.kind === "error" && (
+            <div className={cx(screenStyles.errorPanel, styles.error)}>
+              <div className={styles.alert} role="alert">
+                <StatusIcon tone="danger" />
+                <div className={styles.alertBody}>
+                  <p>{state.message}</p>
+                  {state.setting !== null && (
+                    <p>
+                      {copy.settingLabel} <code>{state.setting}</code>
+                    </p>
+                  )}
+                </div>
+              </div>
+              <button type="button" onClick={onReload}>
+                {copy.tryAgain}
+              </button>
+            </div>
+          )}
+          {state.kind === "ready" && <Verdict status={state.status} onCheckAgain={onReload} />}
         </div>
-      )}
-      {state.kind === "ready" && <Configuration status={state.status} onCheckAgain={onReload} />}
+        {state.kind === "ready" && <Readouts status={state.status} />}
+      </div>
     </Screen>
   );
 }
 
-function Configuration({ status, onCheckAgain }: { status: StatusResponse; onCheckAgain: () => void }) {
-  const toFix = status.settings.filter((item) => item.code === "config_invalid");
+function settingsToFix(status: StatusResponse): SettingIssue[] {
+  return status.settings.filter((item) => item.code === "config_invalid");
+}
+
+/** The count of settings to fix, marked by its tone, and the action that reads the status again. */
+function Verdict({ status, onCheckAgain }: { status: StatusResponse; onCheckAgain: () => void }) {
+  const count = settingsToFix(status).length;
+  return (
+    <>
+      <p className={cx(styles.verdict, count > 0 && styles.verdictToFix)}>
+        {count > 0 ? <StatusIcon tone="danger" /> : <StarGlyph size={10} className={styles.verdictStar} />}
+        <span>{copy.settingsSummary(count)}</span>
+      </p>
+      <div className={styles.actions}>
+        <button type="button" className={styles.primary} onClick={onCheckAgain}>
+          <StarGlyph size={10} className={styles.primaryStar} />
+          {copy.checkAgain}
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** The ruled readouts: settings to fix, configuration, reference database and ignored settings. */
+function Readouts({ status }: { status: StatusResponse }) {
+  const toFix = settingsToFix(status);
   const ignored = status.settings.filter((item) => item.code === "ignored");
   const invalid = new Set(toFix.map((item) => item.setting));
   // An unreadable file leaves every value empty; showing them as unset would point at the wrong fix.
   const fileUnreadable = invalid.has(CONFIGURATION_FILE);
 
   return (
-    <>
-      {toFix.length > 0 ? (
-        <>
-          <p className={screenStyles.summary}>{copy.settingsSummary(toFix.length)}</p>
-          <section aria-labelledby="status-settings-to-fix">
-            <h2 id="status-settings-to-fix">{copy.settingsToFixHeading}</h2>
-            <SettingList items={toFix} variant="to-fix" />
-            <p className={screenStyles.hint}>{copy.settingsToFixHint}</p>
-            <p className={screenStyles.actions}>
-              <button type="button" onClick={onCheckAgain}>
-                {copy.checkAgain}
-              </button>
-            </p>
-          </section>
-        </>
-      ) : (
-        <div className={screenStyles.summaryRow}>
-          <p className={screenStyles.summary}>{copy.settingsSummary(toFix.length)}</p>
-          <button type="button" onClick={onCheckAgain}>
-            {copy.checkAgain}
-          </button>
-        </div>
+    <div className={styles.readouts}>
+      {toFix.length > 0 && (
+        <Section id="status-settings-to-fix" title={copy.settingsToFixHeading} tone="danger">
+          <SettingList items={toFix} variant="to-fix" />
+          <p className={styles.hint}>{copy.settingsToFixHint}</p>
+        </Section>
       )}
 
-      <section aria-labelledby="status-configuration">
-        <h2 id="status-configuration">{copy.configurationHeading}</h2>
+      <Section id="status-configuration" title={copy.configurationHeading}>
         {fileUnreadable ? (
-          <p className={cx(styles.fileUnreadable, toneStyles.tone)}>
-            <StatusIcon tone="danger" className={styles.dangerIcon} />
-            <span className={toneStyles.toneBody}>
-              <code>{CONFIGURATION_FILE}</code>
+          <p className={styles.issue}>
+            <StatusIcon tone="danger" className={styles.issueIcon} />
+            <span className={styles.issueBody}>
+              <code className={styles.setting}>{CONFIGURATION_FILE}</code>
               <span>{copy.fileUnreadable}</span>
             </span>
           </p>
@@ -118,90 +144,121 @@ function Configuration({ status, onCheckAgain }: { status: StatusResponse; onChe
           <>
             <ConfigurationFields status={status} invalid={invalid} />
             {!status.text_key_configured && !invalid.has(TEXT_KEY_SETTING) && (
-              <p className={screenStyles.hint}>
+              <p className={styles.hint}>
                 {copy.noTextKeyBefore} <code>{TEXT_KEY_SETTING}</code> {copy.noTextKeyAfter}
               </p>
             )}
           </>
         )}
-        {status.next_start_port !== null && <p className={styles.notice}>{copy.nextStartPort(status.next_start_port)}</p>}
-      </section>
+        {status.next_start_port !== null && (
+          <p className={cx(styles.issue, styles.issueNotice)}>
+            <StatusIcon tone="notice" className={styles.issueIcon} />
+            <span>{copy.nextStartPort(status.next_start_port)}</span>
+          </p>
+        )}
+      </Section>
 
       <Database ready={status.database_ready} sources={status.sources} />
 
       {ignored.length > 0 && (
-        <section aria-labelledby="status-ignored-settings">
-          <h2 id="status-ignored-settings">{copy.ignoredHeading}</h2>
+        <Section id="status-ignored-settings" title={copy.ignoredHeading}>
           <SettingList items={ignored} variant="ignored" />
-        </section>
+        </Section>
       )}
-    </>
+    </div>
+  );
+}
+
+/** A readout: its name in the margin, in small tracked capitals, and its rows beside it. */
+function Section({ id, title, tone, children }: { id: string; title: string; tone?: "danger"; children: ReactNode }) {
+  return (
+    <section className={cx(styles.section, tone === "danger" && styles.sectionDanger)} aria-labelledby={id}>
+      <h2 id={id} className={styles.sectionHeading}>
+        <StarGlyph size={8} className={styles.sectionStar} />
+        {title}
+      </h2>
+      <div className={styles.sectionBody}>{children}</div>
+    </section>
   );
 }
 
 function ConfigurationFields({ status, invalid }: { status: StatusResponse; invalid: Set<string> }) {
   return (
-    <dl className={styles.fields}>
+    <dl className={styles.facts}>
       <Field label={copy.textProvider} value={providerName(status.text_provider)} invalid={invalid.has("LLM_PROVIDER")} />
-      <Field label={copy.textModel} value={status.text_model} invalid={invalid.has("LLM_MODEL")} />
-      <div className={styles.field}>
+      <Field label={copy.textModel} value={status.text_model} invalid={invalid.has("LLM_MODEL")} mono />
+      <div className={styles.fact}>
         <dt>{copy.textKeyConfigured}</dt>
-        <dd>{status.text_key_configured ? copy.yes : copy.no}</dd>
+        <dd>
+          <span className={styles.answer} data-yes={status.text_key_configured ? "true" : "false"}>
+            {status.text_key_configured ? (
+              <StarGlyph size={10} className={styles.answerStar} />
+            ) : (
+              <span className={styles.answerRing} aria-hidden="true" />
+            )}
+            {status.text_key_configured ? copy.yes : copy.no}
+          </span>
+        </dd>
       </div>
       <Field label={copy.imageProvider} value={providerName(status.image_provider)} invalid={invalid.has("IMAGE_PROVIDER")} />
-      <Field label={copy.imageModel} value={status.image_model} invalid={invalid.has("IMAGE_MODEL")} />
+      <Field label={copy.imageModel} value={status.image_model} invalid={invalid.has("IMAGE_MODEL")} mono />
     </dl>
   );
 }
 
 /** Database readiness and, for each source, its origin, publication date and download date (spec RN-01, CA-08). */
 function Database({ ready, sources }: { ready: boolean; sources: SourceInfo[] }) {
+  const sourcesLabelId = useId();
   return (
-    <section aria-labelledby="status-database">
-      <h2 id="status-database">{copy.databaseHeading}</h2>
+    <Section id="status-database" title={copy.databaseHeading}>
       {ready ? (
-        <p className={cx(styles.readiness, styles.readinessReady, toneStyles.tone)}>
-          <StatusIcon tone="success" />
+        <p className={cx(styles.readiness, styles.readinessReady)}>
+          <StatusIcon tone="success" className={styles.readinessIcon} />
           <span>{copy.databaseReady}</span>
         </p>
       ) : (
-        <p className={cx(styles.readiness, styles.readinessMissing, toneStyles.tone)}>
-          <StatusIcon tone="notice" />
+        <p className={cx(styles.readiness, styles.readinessMissing)}>
+          <StatusIcon tone="notice" className={styles.readinessIcon} />
           <span>
             {copy.databaseMissingBefore} <a href="#/setup">{copy.databaseMissingLink}</a> {copy.databaseMissingAfter}
           </span>
         </p>
       )}
       {sources.length > 0 ? (
-        <ul className={styles.sources} aria-label={copy.dataSources}>
-          {sources.map((source, index) => (
-            <li key={`${source.source}-${index}`} className={styles.source}>
-              <h3 className={styles.sourceName}>{copy.sourceNames[source.source] ?? source.source}</h3>
-              <dl className={styles.sourceDetails}>
-                <div className={styles.sourceDetail}>
-                  <dt>{copy.origin}</dt>
-                  <dd className={styles.sourceUrl}>{source.url}</dd>
-                </div>
-                <div className={styles.sourceDetail}>
-                  <dt>{copy.published}</dt>
-                  <dd>
-                    <DateValue iso={source.published_at} />
-                  </dd>
-                </div>
-                <div className={styles.sourceDetail}>
-                  <dt>{copy.downloaded}</dt>
-                  <dd>
-                    <DateValue iso={source.downloaded_at} />
-                  </dd>
-                </div>
-              </dl>
-            </li>
-          ))}
-        </ul>
+        <>
+          <p id={sourcesLabelId} className={styles.subhead}>
+            {copy.dataSources}
+          </p>
+          <ul className={styles.sources} aria-labelledby={sourcesLabelId}>
+            {sources.map((source, index) => (
+              <li key={`${source.source}-${index}`} className={styles.source}>
+                <h3 className={styles.sourceName}>{copy.sourceNames[source.source] ?? source.source}</h3>
+                <dl className={cx(styles.facts, styles.sourceFacts)}>
+                  <div className={styles.fact}>
+                    <dt>{copy.origin}</dt>
+                    <dd className={styles.url}>{source.url}</dd>
+                  </div>
+                  <div className={styles.fact}>
+                    <dt>{copy.published}</dt>
+                    <dd>
+                      <DateValue iso={source.published_at} />
+                    </dd>
+                  </div>
+                  <div className={styles.fact}>
+                    <dt>{copy.downloaded}</dt>
+                    <dd>
+                      <DateValue iso={source.downloaded_at} />
+                    </dd>
+                  </div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
-        ready && <p className={screenStyles.hint}>{copy.noSources}</p>
+        ready && <p className={styles.hint}>{copy.noSources}</p>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -213,19 +270,19 @@ function DateValue({ iso }: { iso: string }) {
 }
 
 /** A configuration value; a value whose setting must be fixed says so instead of looking merely unset. */
-function Field({ label, value, invalid }: { label: string; value: string | null; invalid: boolean }) {
+function Field({ label, value, invalid, mono = false }: { label: string; value: string | null; invalid: boolean; mono?: boolean }) {
   if (invalid && value === null) {
     return (
-      <div className={styles.field}>
+      <div className={styles.fact}>
         <dt>{label}</dt>
         <dd className={styles.valueDanger}>{copy.invalid}</dd>
       </div>
     );
   }
   return (
-    <div className={styles.field}>
+    <div className={styles.fact}>
       <dt>{label}</dt>
-      <dd>
+      <dd className={cx(value === null && styles.valueUnset, mono && value !== null && styles.mono)}>
         {value ?? copy.notSet}
         {invalid && <span className={styles.valueDanger}> ({copy.invalid})</span>}
       </dd>
@@ -236,12 +293,16 @@ function Field({ label, value, invalid }: { label: string; value: string | null;
 function SettingList({ items, variant }: { items: SettingIssue[]; variant: "to-fix" | "ignored" }) {
   const toFix = variant === "to-fix";
   return (
-    <ul className={cx(styles.settings, toFix ? styles.settingsToFix : styles.settingsIgnored)}>
+    <ul className={cx(styles.settings, !toFix && styles.settingsIgnored)}>
       {items.map((item, index) => (
-        <li key={`${item.setting}-${index}`} className={toFix ? cx(toneStyles.tone, styles.toFixItem) : undefined}>
-          {toFix && <StatusIcon tone="danger" className={styles.dangerIcon} />}
-          <span className={toneStyles.toneBody}>
-            <code>{item.setting}</code> <span>{item.message}</span>
+        <li key={`${item.setting}-${index}`} className={styles.issue}>
+          {toFix ? (
+            <StatusIcon tone="danger" className={styles.issueIcon} />
+          ) : (
+            <span className={styles.ignoredMark} aria-hidden="true" />
+          )}
+          <span className={styles.issueBody}>
+            <code className={styles.setting}>{item.setting}</code> <span>{item.message}</span>
           </span>
         </li>
       ))}

@@ -1,4 +1,4 @@
-// Concept E "Starfield" (tasks.md T251): parsing of mana symbols in brace notation, their colors and spoken names.
+// Parsing of mana symbols in brace notation, their colors and spoken names.
 
 export type ManaColor = "W" | "U" | "B" | "R" | "G" | "C";
 

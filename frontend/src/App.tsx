@@ -12,6 +12,7 @@ import { StatusIcon, toneStyles } from "./components/StatusIcon";
 import type { GenerationResult, RevisionFailure, StatusResponse } from "./api/types";
 import { Screen } from "./components/Screen";
 import { useHeartbeat } from "./hooks/useHeartbeat";
+import { StarfieldWarpContext } from "./hooks/useStarfieldWarp";
 import { RequestScreen } from "./screens/RequestScreen";
 import { ResultScreen } from "./screens/ResultScreen";
 import { SetupScreen } from "./screens/SetupScreen";
@@ -208,6 +209,8 @@ function Shell() {
   }, [readAgain]);
 
   const [generated, setGenerated] = useState<GenerationResult | null>(null);
+  // Set by the screen shown while a card is generated, so the sky travels faster behind it.
+  const [warp, setWarp] = useState(false);
 
   const onGenerated = useCallback((result: GenerationResult) => {
     setGenerated(result);
@@ -254,7 +257,7 @@ function Shell() {
     <div className={styles.app}>
       {/* The night sky behind every screen: decorative, still under reduced motion. */}
       <div className={styles.sky} aria-hidden="true">
-        <Starfield className={styles.stars} />
+        <Starfield className={styles.stars} speed={warp ? "generating" : "rest"} />
       </div>
       <header className={styles.header}>
         <div className={cx(styles.barInner, styles.headerInner)}>
@@ -285,7 +288,9 @@ function Shell() {
             <p role="status">Checking the card database…</p>
           </Screen>
         ) : (
-          current.render({ onReady: readAgain, onGenerated, revisionFailureOf })
+          <StarfieldWarpContext.Provider value={setWarp}>
+            {current.render({ onReady: readAgain, onGenerated, revisionFailureOf })}
+          </StarfieldWarpContext.Provider>
         )}
       </div>
     </div>

@@ -1,13 +1,14 @@
 // Setup screen view: the sizes of the build, its action and its progress.
-// Details: specs/spec.md, RN-28 and "Screens" (First-run setup).
+// Details: specs/spec.md, RN-28 and "Screens" (First-run setup); frontend/DESIGN.md.
 import { useId } from "react";
 import type { RefObject } from "react";
 
 import type { JobResponse, SetupResponse } from "../../api/types";
 import { cx } from "../../components/classNames";
-import { ProgressBar, progressOf, progressStyles } from "../../components/ProgressBar";
+import { StarGlyph } from "../../components/Marks";
+import { progressOf } from "../../components/ProgressBar";
 import { Screen, screenStyles } from "../../components/Screen";
-import { StatusIcon, toneStyles } from "../../components/StatusIcon";
+import { StatusIcon } from "../../components/StatusIcon";
 import { setupCopy as copy } from "./copy";
 import { formatSize } from "./formatSize";
 import styles from "./SetupView.module.css";
@@ -59,33 +60,50 @@ function statusText(action: SetupAction): string {
   }
 }
 
-/** The Setup screen for one state of the build. */
+/** True while the screen waits on the server, so the status line shows the waiting star. */
+function isWaiting(action: SetupAction): boolean {
+  return action.kind === "loading" || action.kind === "starting" || action.kind === "ready";
+}
+
+/** The Setup screen for one state of the build: the title on one side, the card database on the other. */
 export function SetupView({ action, setup, settingsToFix, lacksSpace, actionRef, onStart, onReadAgain }: SetupViewProps) {
+  const panelId = useId();
   return (
     <Screen>
-      <h1 tabIndex={-1}>{copy.title}</h1>
-      <p className={screenStyles.summary}>{copy.summary}</p>
-
-      {settingsToFix && (
-        <div className={cx(styles.notice, toneStyles.tone)}>
-          <StatusIcon tone="notice" />
-          <p>
-            {copy.settingsToFix} <a href="#/status">{copy.settingsToFixLink}</a>
+      <div className={styles.layout}>
+        <div className={styles.intro}>
+          <p className={styles.rubric}>
+            <StarGlyph size={8} className={styles.rubricStar} />
+            {copy.firstRun}
           </p>
-        </div>
-      )}
+          <h1 tabIndex={-1}>{copy.title}</h1>
+          <p className={cx(screenStyles.summary, styles.summary)}>{copy.summary}</p>
 
-      <section className={styles.panel} aria-label={copy.panelLabel}>
-        {setup !== null && <SizeLedger setup={setup} lacksSpace={lacksSpace} />}
-
-        {/* The focus target when the control that was used disappears. */}
-        <div className={styles.action} ref={actionRef} tabIndex={-1}>
-          <ActionContent action={action} onStart={onStart} onReadAgain={onReadAgain} />
-          <p className={cx(screenStyles.hint, styles.status)} role="status">
-            {statusText(action)}
-          </p>
+          {settingsToFix && (
+            <p className={styles.notice}>
+              <StatusIcon tone="notice" className={styles.noticeIcon} />
+              <span>
+                {copy.settingsToFix} <a href="#/status">{copy.settingsToFixLink}</a>
+              </span>
+            </p>
+          )}
         </div>
-      </section>
+
+        <section className={styles.panel} aria-labelledby={panelId}>
+          <h2 id={panelId} className={styles.panelLabel}>
+            {copy.panelLabel}
+          </h2>
+          {setup !== null && <SizeLedger setup={setup} lacksSpace={lacksSpace} />}
+
+          {/* The focus target when the control that was used disappears. */}
+          <div className={styles.action} data-kind={action.kind} ref={actionRef} tabIndex={-1}>
+            <ActionContent action={action} onStart={onStart} onReadAgain={onReadAgain} />
+            <p className={cx(styles.status, isWaiting(action) && styles.statusWaiting)} role="status">
+              {statusText(action)}
+            </p>
+          </div>
+        </section>
+      </div>
     </Screen>
   );
 }
@@ -109,9 +127,7 @@ function ActionContent({ action, onStart, onReadAgain }: ActionContentProps) {
     case "start":
       return action.problem === null ? (
         <div className={styles.start}>
-          <button type="button" onClick={onStart}>
-            {copy.startBuild}
-          </button>
+          <StartButton onStart={onStart} />
         </div>
       ) : (
         <ProblemBlock message={action.problem.message} actionLabel={copy.tryAgain} onAction={onStart} />
@@ -119,7 +135,7 @@ function ActionContent({ action, onStart, onReadAgain }: ActionContentProps) {
     case "short":
       return (
         <div className={styles.start}>
-          <div className={cx(styles.problem, toneStyles.tone)}>
+          <div className={styles.problem}>
             <StatusIcon tone="danger" />
             <p>
               {copy.shortOfSpace} {copy.freeSpace(action.missing)}
@@ -133,9 +149,7 @@ function ActionContent({ action, onStart, onReadAgain }: ActionContentProps) {
     case "starting":
       return (
         <div className={styles.start}>
-          <button type="button" disabled>
-            {copy.startBuild}
-          </button>
+          <StartButton disabled />
         </div>
       );
     case "building":
@@ -143,10 +157,19 @@ function ActionContent({ action, onStart, onReadAgain }: ActionContentProps) {
   }
 }
 
+function StartButton({ onStart, disabled = false }: { onStart?: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" className={styles.primary} onClick={onStart} disabled={disabled}>
+      <StarGlyph size={10} className={styles.primaryStar} />
+      {copy.startBuild}
+    </button>
+  );
+}
+
 function ProblemBlock({ message, actionLabel, onAction }: { message: string; actionLabel: string; onAction: () => void }) {
   return (
     <div className={styles.start}>
-      <div className={cx(styles.problem, toneStyles.tone)} role="alert">
+      <div className={styles.problem} role="alert">
         <StatusIcon tone="danger" />
         <p>{message}</p>
       </div>
@@ -174,32 +197,80 @@ function SizeLedger({ setup, lacksSpace }: { setup: SetupResponse; lacksSpace: b
   );
 }
 
+/** A size as a serif numeral and its unit, for example "300" and "MB". */
 function LedgerItem({ label, size, short = false }: { label: string; size: string; short?: boolean }) {
+  const split = size.lastIndexOf(" ");
+  const value = split < 0 ? size : size.slice(0, split);
+  const unit = split < 0 ? "" : size.slice(split + 1);
   return (
     <div className={cx(styles.ledgerItem, short && styles.ledgerShort)}>
       <dt>{label}</dt>
       {/* The trailing space keeps the size apart from the next label when the text is copied or read as one. */}
       <dd>
-        {size}
+        <span className={styles.figure}>
+          <span className={styles.figureValue}>{value}</span> <span className={styles.figureUnit}>{unit}</span>
+        </span>
         {short && <span className={styles.ledgerNote}> {copy.notEnoughSpace}</span>}{" "}
       </dd>
     </div>
   );
 }
 
+/** Tick marks round the orbit: one every 15 degrees, longer at each quarter. */
+const TICKS = Array.from({ length: 24 }, (_, index) => {
+  const angle = (index / 24) * Math.PI * 2;
+  const inner = index % 6 === 0 ? 54 : 57;
+  return {
+    x1: 90 + Math.cos(angle) * 60,
+    y1: 90 + Math.sin(angle) * 60,
+    x2: 90 + Math.cos(angle) * inner,
+    y2: 90 + Math.sin(angle) * inner,
+  };
+});
+
+/** The build's progress: an orbit closed as the build advances, with a cyan moon at its leading edge. */
 function BuildProgress({ job }: { job: JobResponse }) {
   const labelId = useId();
   const { fraction, percent } = progressOf(job.progress);
 
   return (
-    <div>
-      <div className={progressStyles.head}>
-        <span id={labelId}>{copy.progressLabel}</span>
-        <span className={progressStyles.value} aria-hidden="true">
-          {percent}%
+    <div className={styles.building}>
+      <div
+        className={styles.orbit}
+        role="progressbar"
+        aria-labelledby={labelId}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-valuetext={`${percent}%`}
+      >
+        <svg viewBox="0 0 180 180" aria-hidden="true" focusable="false">
+          <circle cx="90" cy="90" r="84" className={styles.orbitOuter} />
+          <circle cx="90" cy="90" r="72" className={styles.orbitTrack} />
+          {TICKS.map((tick, index) => (
+            <line key={index} {...tick} className={styles.orbitTick} />
+          ))}
+          <circle
+            cx="90"
+            cy="90"
+            r="72"
+            className={styles.orbitDone}
+            pathLength={1}
+            style={{ strokeDashoffset: 1 - fraction }}
+            transform="rotate(-90 90 90)"
+          />
+          <g className={styles.orbitArm} style={{ transform: `rotate(${fraction * 360}deg)` }}>
+            <circle cx="90" cy="18" r="3.4" className={styles.orbitMoon} />
+          </g>
+        </svg>
+        <span className={styles.percent} aria-hidden="true">
+          {percent}
+          <span className={styles.percentSign}>%</span>
         </span>
       </div>
-      <ProgressBar labelId={labelId} fraction={fraction} percent={percent} />
+      <p id={labelId} className={styles.buildLabel}>
+        {copy.progressLabel}
+      </p>
     </div>
   );
 }

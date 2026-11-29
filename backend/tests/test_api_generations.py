@@ -551,6 +551,31 @@ def test_t49_ca70_submit_is_called_with_the_generate_kind(api, fake, rows, monke
     assert kinds == [GENERATE_KIND]
 
 
+def test_t141_rn55_generation_job_reports_its_steps(api, fake, rows, monkeypatch):
+    """RN-55 / CA-85: the generation job hands its report to the pipeline, which names each step in order."""
+    from core import jobs
+
+    script_approved(fake, rows)
+    steps = []
+    original = jobs.submit
+
+    def recording_submit(kind, fn):
+        def run(report):
+            def recording_report(*args, **kwargs):
+                steps.append(kwargs.get("step", args[1] if len(args) > 1 else None))
+                return report(*args, **kwargs)
+
+            return fn(recording_report)
+
+        return original(kind, run)
+
+    monkeypatch.setattr(jobs, "submit", recording_submit)
+
+    _generate(api)
+
+    assert [step for step in steps if step is not None][:4] == ["design", "search", "draft", "validation"]
+
+
 def test_t49_rn50_generation_started_while_another_runs_is_refused(api, fake, rows):
     """RN-50: while a generation is queued or running, starting another answers 409
     `generation_running`; no second job starts and no provider is called for it."""
@@ -666,8 +691,9 @@ def test_t49_rn13_generated_card_is_read_back_with_its_current_version(api, fake
     assert body["id"] == card_id
     version = body[CARD_VERSION_KEY]
     assert CARD_VERSION_FIELDS <= set(version), version
-    for field in ("name", "mana_cost", "mana_value", "type_line", "rules_text", "power", "toughness", "rarity"):
+    for field in ("name", "mana_cost", "type_line", "rules_text", "power", "toughness"):
         assert version[field] == answer[field], field
+    assert (version["mana_value"], version["rarity"]) == (4, "rare")
     assert version["design_intent"] == DESIGN_INTENT
     assert version["rationale"] == answer["rationale"]
     assert version["power_indicator"] == "in_range"
@@ -828,7 +854,10 @@ def test_t140_rn11_unknown_effort_is_refused_and_named(api, fake, effort):
 @pytest.mark.parametrize("effort", ["low", "medium", "high"])
 def test_t140_rn53_effort_is_stored_with_the_card_and_returned(api, fake, rows, effort):
     """RN-11 / RN-53: the chosen effort is stored with the card's request and returned by GET /api/cards/{id}."""
-    script_approved(fake, rows)
+    # Only high effort asks for design notes (RN-53).
+    notes = {"design_notes": "The lanterns are the elves' rallying signal."} if effort == "high" else {}
+    fake.add_response(design_answer(), DESIGN_USAGE)
+    fake.add_response(card_answer(rows, **notes), DRAFT_USAGE)
 
     job = _generate(api, {**GREEN_WHITE_REQUEST, "generation_effort": effort})
 

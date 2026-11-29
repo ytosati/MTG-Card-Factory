@@ -224,15 +224,15 @@ them.
 - [x] T142: Job step while a job runs
 - [x] T143: Planeswalker and Battle checks
 - [x] T161: Remove the name check against existing cards
-- [ ] T162: Rarity from the power level
-- [ ] T141: Generation effort, design notes and steps in the pipeline
-- [ ] T145: Existing characters in the prompts
+- [x] T162: Rarity from the power level
+- [x] T141: Generation effort, design notes and steps in the pipeline
+- [x] T145: Existing characters in the prompts
 - [x] T146: Request and Result screens: effort, steps, design notes and loyalty
 - [x] T156: Cost {0} alone and no leading zero
 - [x] T157: Revision failure saved with the version
 - [x] T158: Power level meanings and a new request from a card
 - [x] T175: Mana value computed by the application
-- [ ] T176: Prompts: shared prefix, lighter candidates, no mana value
+- [x] T176: Prompts: shared prefix, lighter candidates, no mana value
 - [x] T177: Provider calls: effort per step, timeouts and usage details
 - [x] T178: Seconds of each call in the usage
 - [x] T179: Result screen: seconds of each call

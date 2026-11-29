@@ -251,8 +251,9 @@ def test_t177_design_and_revision_ask_for_low_effort_and_the_draft_for_the_defau
         for row in rows.values()
     ]
     fake_text_adapter.add_response(design_answer(), Usage(1, 1))
-    fake_text_adapter.add_response(card_answer(rows), Usage(1, 1))
-    fake_text_adapter.add_response(card_answer(rows), Usage(1, 1))
+    comparables = [{"alias": "c1", "role": "token maker"}]
+    fake_text_adapter.add_response(card_answer(rows, comparables), Usage(1, 1))
+    fake_text_adapter.add_response(card_answer(rows, comparables), Usage(1, 1))
 
     data, usage = text.design_call(GREEN_WHITE_REQUEST, fake_text_adapter)
     design = text.DesignStep(data["design_intent"], data["search_plan"], candidates, usage)

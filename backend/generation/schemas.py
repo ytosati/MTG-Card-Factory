@@ -1,4 +1,4 @@
-"""JSON schemas of the generation calls: design intent, card draft and revision.
+"""JSON schemas of the generation calls: design intent, and the card of the draft and the revision.
 
 Details: specs/plan.md, sections 9.1 and 9.2. Only the keyword subset every
 provider accepts in strict structured output; every property is required.
@@ -8,7 +8,6 @@ from cards.models import CardVersion
 from catalog.ingest import ROLES
 
 POWER_INDICATORS = list(CardVersion.PowerIndicator.values)
-RARITIES = ["common", "uncommon", "rare", "mythic"]
 
 _STRING = {"type": "string"}
 _STRING_LIST = {"type": "array", "items": {"type": "string"}}
@@ -36,25 +35,25 @@ DESIGN_SCHEMA = _object(
 
 # Property order is the order the model writes in: comparables first, so the
 # card is built from them, and the justification before the indicator it supports.
+# No mana value and no rarity: the application sets both (spec RN-17, Concepts).
 _CARD_PROPERTIES = {
-    "comparables": {
-        "type": "array",
-        "items": _object({"oracle_id": _STRING, "name": _STRING, "role": _STRING}),
-    },
+    # The alias of a candidate only; the pipeline maps it back to the card (plan section 9.2).
+    "comparables": {"type": "array", "items": _object({"alias": _STRING, "role": _STRING})},
     "name": _STRING,
     "mana_cost": _STRING,
-    "mana_value": {"type": "integer"},
     "type_line": _STRING,
     "rules_text": _STRING,
     "power": _STRING,
     "toughness": _STRING,
-    "rarity": {"type": "string", "enum": RARITIES},
+    # 0 means none: the schema subset has no null.
+    "starting_loyalty": {"type": "integer"},
     "rationale": _STRING,
     "power_justification": _STRING,
     "power_indicator": {"type": "string", "enum": POWER_INDICATORS},
 }
 
-DRAFT_SCHEMA = _object(_CARD_PROPERTIES)
+# The draft and the revision share one schema per effort, so the revision repeats the draft's request.
+CARD_SCHEMA = _object(_CARD_PROPERTIES)
 
-# The revision returns the whole card again; the design intent stays (spec RN-15).
-REVISION_SCHEMA = _object(_CARD_PROPERTIES)
+# High effort only: the card with its design notes (spec RN-53).
+CARD_WITH_NOTES_SCHEMA = _object({**_CARD_PROPERTIES, "design_notes": _STRING})

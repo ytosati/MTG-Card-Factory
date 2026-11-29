@@ -604,6 +604,10 @@ provider" with the elapsed time.
   word; the comparables output carries the alias only.
 - The mana value is not in the output schema; the application computes it
   (RN-17).
+- The revision's messages are the draft's user message, the draft answer as an
+  assistant message, then the causes and the revision instructions. The card
+  schema has no rarity (the pipeline sets it from the power level) and, having
+  no null, answers a starting loyalty of 0 for a card with none.
 - The fast text model (RN-05, `LLM_MODEL_FAST`) serves the design intent step
   and quick adjustments when set.
 - `Usage` carries the seconds of the call (RN-09) and, when the provider

@@ -443,11 +443,13 @@ function EffortGroup({ controls }: { controls: GenerationControls | undefined })
         ))}
       </div>
       <p className={styles.tokens}>
-        <span className={styles.meter} aria-hidden="true">
-          {EFFORT_ORDER.map((level, index) => (
-            <span key={level} data-on={index <= reached ? "true" : "false"} />
-          ))}
-        </span>
+        {effort !== null && (
+          <span className={styles.meter} aria-hidden="true">
+            {EFFORT_ORDER.map((level, index) => (
+              <span key={level} data-on={index <= reached ? "true" : "false"} />
+            ))}
+          </span>
+        )}
         {effort !== null ? copy.effortTokens[effort] : copy.effortHint}
       </p>
       {chosen !== undefined && (

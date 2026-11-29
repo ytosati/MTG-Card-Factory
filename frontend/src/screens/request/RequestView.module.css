@@ -331,6 +331,19 @@
   opacity: 0.6;
 }
 
+/* A value the person cannot change yet is shown as a plain filled body: violet and the orbit mean their choice. */
+.panel[data-soon="true"] .orbit[data-checked="true"] {
+  color: var(--color-text-muted);
+}
+
+.panel[data-soon="true"] .orbit [data-part="core"] {
+  fill: var(--color-text-muted);
+}
+
+.panel[data-soon="true"] .orbit [data-part="ring"] {
+  display: none;
+}
+
 /* The tokens of the effort: three short bars, lit up to the chosen level. */
 .tokens {
   display: flex;

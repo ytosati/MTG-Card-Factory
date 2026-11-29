@@ -217,6 +217,26 @@ def test_t141_ca83_high_effort_saves_the_design_notes(fake):
     assert version.design_notes == notes
 
 
+def test_t176_aliases_written_into_the_prose_are_removed(fake):
+    """T176: a candidate alias the model writes into the rationale, the justification or the design notes is
+    internal and is removed before saving; the comparables keep their names."""
+    fake.add_response(DESIGN, DESIGN_USAGE)
+    fake.add_response(
+        _card(
+            rationale="One above Lanternwood Sprite 01 (c1).",
+            power_justification="In line with Lanternwood Sprite 01 ( c1 ) for its cost.",
+            design_notes="Lit like Lanternwood Sprite 01 (c12).",
+        ),
+        DRAFT_USAGE,
+    )
+
+    version = _version(_run({**REQUEST, "generation_effort": "high"}))
+
+    assert version.rationale == "One above Lanternwood Sprite 01."
+    assert version.power_justification == "In line with Lanternwood Sprite 01 for its cost."
+    assert version.design_notes == "Lit like Lanternwood Sprite 01."
+
+
 def test_t141_rn15_high_effort_revision_replaces_the_design_notes(fake):
     """RN-15 / RN-53: with high effort, the revision returns design notes that replace those of the draft."""
     fake.add_response(DESIGN, DESIGN_USAGE)

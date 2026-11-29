@@ -5,6 +5,7 @@ Details: specs/plan.md, sections 5, 9.1, 9.2 and 11 (RN-09, RN-10, RN-14, RN-15,
 """
 
 import json
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -184,17 +185,30 @@ def _card_call(
         # No ids or names in the text: they are the provider's output.
         raise InvalidResponse("The provider answer cited no comparable from the search results.", usage=usage)
     answer = {"role": "assistant", "content": json.dumps(data, ensure_ascii=False)}
+    fields = {field: data[field] for field in _ANSWER_FIELDS}
+    for field in _PROSE_FIELDS:
+        fields[field] = without_aliases(fields[field])
     return Draft(
-        **{field: data[field] for field in _ANSWER_FIELDS},
+        **fields,
         starting_loyalty=data["starting_loyalty"] if data["starting_loyalty"] > 0 else None,
         # The model is never asked for the rarity (spec, Concepts).
         rarity=RARITY_BY_POWER_LEVEL[request["power_level"]],
-        design_notes=data.get("design_notes", ""),
+        design_notes=without_aliases(data.get("design_notes", "")),
         comparables=comparables,
         design_intent=design.design_intent,
         usage=usage,
         messages=[*messages, answer],
     )
+
+
+# The prose fields shown to the person; a candidate alias written into them is internal and is removed.
+_PROSE_FIELDS = ("rationale", "power_justification")
+_ALIAS_IN_PROSE = re.compile(r"\s*\(\s*c\d+\s*\)")
+
+
+def without_aliases(text: str) -> str:
+    """The text with every parenthesized candidate alias, such as " (c6)", removed."""
+    return _ALIAS_IN_PROSE.sub("", text)
 
 
 def kept_comparables(cited: list[dict[str, str]], candidates: list[dict[str, Any]]) -> list[dict[str, str]]:

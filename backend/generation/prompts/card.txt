@@ -49,5 +49,6 @@ Assess the power of the finished card for the requested power level by comparing
 - in_range: in line with the comparables for this power level.
 - too_weak: clearly less efficient than the comparables for this power level.
 Aim for in_range, but assess the card honestly: the indicator is an assessment, not a goal to claim. The power_justification is one or two sentences that cite the comparables by name and say how the card compares with them.
+In the rationale, the design notes and the justification, name cards only by their names, never by alias.
 
 Answer only with the JSON object that matches the requested schema.

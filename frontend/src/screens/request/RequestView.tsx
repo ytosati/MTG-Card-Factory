@@ -500,41 +500,47 @@ function KindGroup() {
   );
 }
 
-/** The art of the card: none, generated with added instructions and a reference image, or uploaded. */
+/**
+ * The art of the card: none, generated with added instructions and a reference image, or uploaded. The fields of
+ * generated art show only while generated art is chosen; until the request carries art, it stays at none.
+ */
 function ArtGroup() {
   const ids = useId();
+  const art = copy.arts[0]!.value;
   return (
     <Group title={copy.artLabel} soon>
       <div className={styles.choices}>
-        {copy.arts.map((entry, index) => (
-          <Choice key={entry.value} name={`${ids}-art`} value={entry.value} label={entry.name} checked={index === 0} />
+        {copy.arts.map((entry) => (
+          <Choice key={entry.value} name={`${ids}-art`} value={entry.value} label={entry.name} checked={entry.value === art} />
         ))}
       </div>
-      <div className={styles.artDetails}>
-        <div className={styles.inputField}>
-          <label className={styles.label} htmlFor={`${ids}-instructions`}>
-            {copy.artDescriptionLabel}
-          </label>
-          <input id={`${ids}-instructions`} className={styles.input} type="text" aria-describedby={`${ids}-instructions-hint`} />
-          <p id={`${ids}-instructions-hint`} className={styles.hint}>
-            {copy.artDescriptionHint}
-          </p>
+      {art === "generated" && (
+        <div className={styles.artDetails}>
+          <div className={styles.inputField}>
+            <label className={styles.label} htmlFor={`${ids}-instructions`}>
+              {copy.artDescriptionLabel}
+            </label>
+            <input id={`${ids}-instructions`} className={styles.input} type="text" aria-describedby={`${ids}-instructions-hint`} />
+            <p id={`${ids}-instructions-hint`} className={styles.hint}>
+              {copy.artDescriptionHint}
+            </p>
+          </div>
+          <div className={styles.inputField}>
+            <label className={styles.label} htmlFor={`${ids}-reference`}>
+              {copy.referenceLabel}
+            </label>
+            <label className={styles.filePick}>
+              <input id={`${ids}-reference`} className={styles.srOnly} type="file" accept="image/png,image/jpeg,image/webp" aria-describedby={`${ids}-reference-hint`} />
+              <span className={styles.fileFace} aria-hidden="true">
+                {copy.chooseImage}
+              </span>
+            </label>
+            <p id={`${ids}-reference-hint`} className={styles.hint}>
+              {copy.referenceHint}
+            </p>
+          </div>
         </div>
-        <div className={styles.inputField}>
-          <label className={styles.label} htmlFor={`${ids}-reference`}>
-            {copy.referenceLabel}
-          </label>
-          <label className={styles.filePick}>
-            <input id={`${ids}-reference`} className={styles.srOnly} type="file" accept="image/png,image/jpeg,image/webp" aria-describedby={`${ids}-reference-hint`} />
-            <span className={styles.fileFace} aria-hidden="true">
-              {copy.chooseImage}
-            </span>
-          </label>
-          <p id={`${ids}-reference-hint`} className={styles.hint}>
-            {copy.referenceHint}
-          </p>
-        </div>
-      </div>
+      )}
     </Group>
   );
 }

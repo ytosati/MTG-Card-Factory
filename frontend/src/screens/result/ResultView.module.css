@@ -243,11 +243,14 @@
   color: var(--color-accent-ink);
 }
 
+/* The model's reasoning is the tool speaking: quiet sans, under the verdict and the scale. */
 .justification {
+  max-width: var(--measure-prose);
   margin-top: var(--space-3);
-  font-family: var(--font-display);
-  font-size: var(--font-size-lead);
-  line-height: var(--line-height-snug);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-muted);
 }
 
 /* ---- Comparables. ---- */

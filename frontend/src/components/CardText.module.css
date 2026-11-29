@@ -28,20 +28,14 @@
   border-top-color: var(--color-rule-strong);
 }
 
-/* The name is the title of the card page: large serif, as the card itself sets it. */
+/* The name heads the card's words in the serif, a step under the screen title so the card stays the centre. */
 .name {
   margin: 0;
   font-family: var(--font-card);
-  font-size: 2.75rem;
-  font-weight: var(--font-weight-regular);
-  line-height: 1.02;
+  font-size: var(--font-size-card-name);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
   letter-spacing: var(--letter-spacing-display);
-}
-
-@container (max-width: 37.5rem) {
-  .name {
-    font-size: 2rem;
-  }
 }
 
 .cost {
@@ -59,7 +53,7 @@
   padding-top: var(--space-5);
   padding-bottom: var(--space-5);
   font-family: var(--font-card);
-  font-size: 1.25rem;
+  font-size: var(--font-size-card-text);
   line-height: 1.5;
 }
 

@@ -577,7 +577,7 @@ class _UncheckedAdapter:
         self.usage = usage
         self.calls = 0
 
-    def complete_json(self, system, messages, schema):
+    def complete_json(self, system, messages, schema, **options):
         self.calls += 1
         return self.data, self.usage
 

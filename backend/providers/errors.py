@@ -21,9 +21,12 @@ class ProviderError(Exception):
     """Base of every provider failure; `str(error)` is the message to show.
 
     `code` is the API error code of the failure (specs/plan.md, section 6).
+    `usage` covers the attempts sent for the call, the failed one last (see
+    Usage.attempts()); None when nothing was sent.
     """
 
     code = CODE_PROVIDER_UNAVAILABLE
+    usage: Usage | None = None
 
 
 class AuthError(ProviderError):

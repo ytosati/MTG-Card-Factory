@@ -233,7 +233,7 @@ them.
 - [ ] T158: Power level meanings and a new request from a card
 - [ ] T175: Mana value computed by the application
 - [ ] T176: Prompts: shared prefix, lighter candidates, no mana value
-- [ ] T177: Provider calls: effort per step, timeouts and usage details
+- [x] T177: Provider calls: effort per step, timeouts and usage details
 - [ ] T178: Seconds of each call in the usage
 - [ ] T179: Result screen: seconds of each call
 - [ ] T147: Milestone 3b end-to-end flow test

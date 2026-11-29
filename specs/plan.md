@@ -591,6 +591,7 @@ provider" with the elapsed time.
   `default`); the design intent, the revision and quick adjustments ask for
   `low`, the draft for `default`. Each adapter maps the hint to its provider's
   parameter and omits it for a model that does not accept one.
+- OpenAI accepts `reasoning_effort` on reasoning models only, recognized by name prefix (`o1`, `o3`, `o4`, `gpt-5`, `gpt-6`, not the `-chat` variants).
 - One system prompt for the draft, the revision and quick adjustments, so the
   later calls of a card repeat the prefix of the first and the provider's
   prompt cache can serve it. What differs per call (the causes, the

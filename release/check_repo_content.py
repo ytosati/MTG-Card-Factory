@@ -1,4 +1,5 @@
-"""Repository content check: fails when card data, rules text, images or databases are present.
+"""Repository content check: fails when card data, rules text, images (other than the mana symbols) or databases
+are present.
 
 Details: specs/spec.md (RN-02, CA-23). Usage: python release/check_repo_content.py [ROOT]
 """
@@ -18,6 +19,8 @@ BULK_DATA_NAME = re.compile(
 )
 RULES_TEXT_NAME = re.compile(r"^magiccomprules", re.IGNORECASE)
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".gif")
+# The classic mana symbols the interface shows (spec RN-02), the one place images are allowed.
+MANA_SYMBOL_FOLDER = "frontend/src/assets/mana"
 DATABASE_SUFFIXES = (".sqlite3", ".sqlite", ".db")
 
 EXIT_PASSED = 0
@@ -117,7 +120,7 @@ def reason_for(relative_path, size):
         return "Scryfall bulk data file name"
     if RULES_TEXT_NAME.match(name):
         return "Comprehensive Rules file name"
-    if lowered.endswith(IMAGE_SUFFIXES):
+    if lowered.endswith(IMAGE_SUFFIXES) and PurePosixPath(relative_path).parent.as_posix() != MANA_SYMBOL_FOLDER:
         return "image file"
     if lowered.endswith(DATABASE_SUFFIXES):
         return "database file"

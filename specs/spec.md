@@ -204,7 +204,9 @@ repository stays the download page, the user guide and the source code.
   and the system records, for each source used, its origin, the date the source
   published it and the date it was downloaded.
 - RN-02: The project repository contains no card data, no rules text, and no
-  card images or frames.
+  card images or frames. The one exception is the set of classic mana symbols
+  the interface shows (`frontend/src/assets/mana`), the only images allowed in
+  the repository.
 - RN-03: Building the database is all or nothing: if interrupted, the database
   is not considered ready, and a new run rebuilds it without duplicating anything.
 - RN-04: Only cards legal in Commander serve as comparables. Cards banned in
@@ -1018,7 +1020,7 @@ file, the zip, the start file or the port apply to local mode.
 - CA-22 (RN-30): Given a request with a chosen language, the card text is in that
   language and the interface labels stay in English.
 - CA-23 (RN-02): The repository contains no file with card data, rules text,
-  card images or frame images.
+  card images or frame images, and no image outside the mana symbol folder.
 - CA-24 (RN-04, RN-12): Given a card banned in Commander that matches the
   request, the search marks it as a counterexample and it never appears among
   the comparables.

@@ -1,6 +1,6 @@
 // The card as a celestial chart: its finished face, the face while it is
 // generated, and its back. Original drawing; nothing comes from a printed Magic card.
-import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
 
 import type { CardVersion } from "../../api/types";
 import type { CardImage } from "../cardImage";
@@ -32,6 +32,41 @@ export function frameOf(colors: readonly ManaColor[]): string {
 /** Rules text longer than this is set a step smaller, so a planeswalker's three abilities fit the box. */
 const LONG_TEXT = 140;
 
+/** The smallest share of its own size a line of the card is set at before it is cut. */
+const FIT_FLOOR = 0.6;
+const FIT_STEP = 0.04;
+
+/** Sets a line of the card a step smaller until it fits its box, as a printed card does; its size is read from --fit. */
+function fit(element: HTMLElement | null) {
+  if (element === null) return;
+  const overflows = () => element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1;
+  let scale = 1;
+  element.style.setProperty("--fit", "1");
+  while (scale > FIT_FLOOR && overflows()) {
+    scale = Math.max(FIT_FLOOR, scale - FIT_STEP);
+    element.style.setProperty("--fit", scale.toFixed(2));
+  }
+}
+
+/** Fits the given lines again whenever the card's width or text changes. */
+function useFitted(card: RefObject<HTMLElement | null>, lines: RefObject<HTMLElement | null>[], content: string) {
+  useLayoutEffect(() => {
+    const fitAll = () => lines.forEach((line) => fit(line.current));
+    fitAll();
+    if (typeof ResizeObserver === "undefined" || card.current === null) return;
+    let width = card.current.clientWidth;
+    const observer = new ResizeObserver(() => {
+      const next = card.current?.clientWidth ?? width;
+      if (next === width) return;
+      width = next;
+      fitAll();
+    });
+    observer.observe(card.current);
+    return () => observer.disconnect();
+    // The refs belong to the same card for its whole life; only its text changes what fits.
+  }, [content]);
+}
+
 /** The colors a mana cost shows, in W U B R G order; a cost with none is colorless. */
 export function colorsOfCost(cost: string | null): ManaColor[] {
   const found = (["W", "U", "B", "R", "G"] as const).filter((color) => cost?.includes(color));
@@ -50,9 +85,10 @@ function InlineSymbol({ symbol, size }: { symbol: string; size: string }) {
 }
 
 /** Rules text one paragraph per line, with each {X} shown as its mana symbol; empty lines are left out. */
-export function RulesText({ text, className, symbolSize = "1em" }: { text: string; className?: string | undefined; symbolSize?: string }) {
+export function RulesText(props: { text: string; className?: string | undefined; symbolSize?: string; boxRef?: RefObject<HTMLDivElement | null> }) {
+  const { text, className, symbolSize = "1em", boxRef } = props;
   return (
-    <div className={className}>
+    <div className={className} ref={boxRef}>
       {text
         .split("\n")
         .filter((line) => line.trim() !== "")
@@ -83,10 +119,17 @@ function Rarity({ rarity }: { rarity: string }) {
   );
 }
 
-function Frame(props: { colors: readonly ManaColor[]; children: ReactNode; className?: string | undefined; state?: string; forging?: boolean }) {
-  const { colors, children, className, state, forging } = props;
+function Frame(props: {
+  colors: readonly ManaColor[];
+  children: ReactNode;
+  className?: string | undefined;
+  state?: string;
+  forging?: boolean;
+  cardRef?: RefObject<HTMLDivElement | null>;
+}) {
+  const { colors, children, className, state, forging, cardRef } = props;
   return (
-    <div className={[styles.card, className].filter(Boolean).join(" ")} data-state={state} data-forging={forging ? "true" : undefined}>
+    <div className={[styles.card, className].filter(Boolean).join(" ")} data-state={state} data-forging={forging ? "true" : undefined} ref={cardRef}>
       <div className={styles.frame} style={{ "--frame": frameOf(colors) } as Vars}>
         <div className={styles.face}>
           <span className={styles.tick} data-corner="tl" aria-hidden="true" />
@@ -115,22 +158,31 @@ export function ChartCard(props: {
   const { version, image, loyalty, language, textHidden = false, className } = props;
   const long = version.rules_text.length > LONG_TEXT;
   const hidden = textHidden ? ("true" as const) : undefined;
+  const cardRef = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLSpanElement>(null);
+  const typeRef = useRef<HTMLSpanElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  useFitted(cardRef, [nameRef, typeRef, textRef], `${version.name}\n${version.type_line}\n${version.rules_text}`);
   return (
     <div className={className}>
-      <Frame colors={colorsOfCost(version.mana_cost)}>
+      <Frame colors={colorsOfCost(version.mana_cost)} cardRef={cardRef}>
         <div className={styles.nameBar} aria-hidden={hidden}>
-          <span className={styles.name}>{version.name}</span>
+          <span className={styles.name} ref={nameRef}>
+            {version.name}
+          </span>
           {version.mana_cost ? <ManaCostSymbols cost={version.mana_cost} size="5.2cqi" className={styles.cost} /> : null}
         </div>
         <div className={styles.art} data-long={long ? "true" : "false"}>
           {image ? <img className={styles.image} src={image.src} alt={image.alt} /> : <CardSky colors={colorsOfCost(version.mana_cost)} />}
         </div>
         <div className={styles.typeBar} aria-hidden={hidden}>
-          <span className={styles.type}>{version.type_line}</span>
+          <span className={styles.type} ref={typeRef}>
+            {version.type_line}
+          </span>
           <Rarity rarity={version.rarity} />
         </div>
         <div aria-hidden={hidden} className={styles.textWrap}>
-          <RulesText text={version.rules_text} className={styles.text} symbolSize="1.05em" />
+          <RulesText text={version.rules_text} className={styles.text} symbolSize="1.05em" boxRef={textRef} />
         </div>
         <div className={styles.foot} data-long={long ? "true" : "false"} aria-hidden={hidden}>
           <span className={styles.meta}>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Concept E "Starfield" (tasks.md T251): parsing and accessible names of the mana symbols, and the color toggle.
+// Parsing and accessible names of the mana symbols, and the color toggle.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

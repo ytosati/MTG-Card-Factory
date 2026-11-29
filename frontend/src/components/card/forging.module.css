@@ -1,4 +1,4 @@
-/* Concept E "Starfield" (tasks.md T251): runes written in starlight and the constellation of the art window. The
+/* Runes written in starlight and the constellation of the art window. The
    motion runs only inside a card being forged (data-forging); a finished card shows both at rest. */
 
 /* ---- Runes. ---- */
@@ -35,7 +35,7 @@
 }
 
 [data-forging="true"] .rune {
-  animation: write 460ms var(--sf-ease-out) var(--d) both;
+  animation: write 460ms var(--motion-easing-out) var(--d) both;
 }
 
 /* Each rune is drawn by a white-hot pen that cools through starlight to its ink. */
@@ -57,7 +57,7 @@
 [data-forging="true"][data-state="step-3"] .rune,
 [data-forging="true"][data-state="step-4"] .rune {
   animation:
-    write 460ms var(--sf-ease-out) var(--d) both,
+    write 460ms var(--motion-easing-out) var(--d) both,
     shimmer 2.4s ease-in-out calc(var(--i) * 12ms) infinite;
 }
 
@@ -74,7 +74,7 @@
 
 /* Revision: a few runes of the text are unwritten and written again. */
 [data-forging="true"][data-state="step-4"] .rune[data-revise="true"] {
-  animation: rewrite 1400ms var(--sf-ease-out) calc(var(--i) * 6ms) both;
+  animation: rewrite 1400ms var(--motion-easing-out) calc(var(--i) * 6ms) both;
 }
 
 @keyframes rewrite {
@@ -123,12 +123,12 @@
 /* Forged: the dust and the field wait faint; the figure's stars come on one by one, then its lines are traced. */
 [data-forging="true"] .dust {
   opacity: 0.35;
-  transition: opacity 1800ms var(--sf-ease-out);
+  transition: opacity 1800ms var(--motion-easing-out);
 }
 
 [data-forging="true"] .field {
   opacity: 0.45;
-  transition: opacity 1200ms var(--sf-ease-out);
+  transition: opacity 1200ms var(--motion-easing-out);
 }
 
 [data-forging="true"] .sky[data-drawn="true"] .field {
@@ -147,7 +147,7 @@
 
 [data-forging="true"] .figureStar {
   opacity: 0;
-  transition: opacity 520ms var(--sf-ease-out) var(--d);
+  transition: opacity 520ms var(--motion-easing-out) var(--d);
 }
 
 [data-forging="true"] .sky[data-drawn="true"] .figureStar {
@@ -201,7 +201,7 @@
 
 /* Finished: the figure glows once. */
 [data-forging="true"][data-state="done"] .figure {
-  animation: kindle 1800ms var(--sf-ease-out) 1;
+  animation: kindle 1800ms var(--motion-easing-out) 1;
 }
 
 @keyframes kindle {

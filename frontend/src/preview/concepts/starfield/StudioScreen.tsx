@@ -6,10 +6,10 @@ import type { PowerLevel } from "../../../api/types";
 import { requestCopy } from "../../../screens/request/copy";
 import { resultCopy } from "../../../screens/result/copy";
 import type { PreviewCard } from "../../fixtureTypes";
-import { FxLayers } from "./fx/FxLayers";
-import { ManaCostSymbols } from "./symbols/ManaSymbol";
+import { FxLayers } from "../../../components/fx/FxLayers";
+import { ManaCostSymbols } from "../../../components/mana/ManaSymbol";
 import { OutlineFace } from "./CardOutline";
-import { CardBack, ChartCard, ChartInProgress, RulesText } from "./ChartCard";
+import { CardBack, ChartCard, ChartInProgress, RulesText } from "../../../components/card/NightCard";
 import { Constellation } from "./Constellation";
 import { StarGlyph } from "./glyphs";
 import { EMPTY_DRAFT, IDEA_MAX, baseCardOf, lengthOf, starfieldCopy as copy, type RequestDraft } from "./model";
@@ -22,8 +22,8 @@ import { Comparables, PowerLine, UsageTable, Validation, type ResultExtras } fro
 import { STAR_REVEAL, sceneCopy } from "./scenes";
 import ui from "./screen.module.css";
 import { Shell } from "./Shell";
-import { StepConstellation } from "./StepConstellation";
-import stepStyles from "./steps.module.css";
+import { StepConstellation } from "../../../components/StepConstellation";
+import stepStyles from "../../../components/StepConstellation.module.css";
 import styles from "./studio.module.css";
 
 export type StudioPhase = "compose" | "generating" | "ready" | "result";

@@ -19,8 +19,9 @@ Contract of release/check_repo_content.py (standard library only):
     `unique-artwork` or `rulings`, alone or followed by `-` or `_` and more
     text, with a `.json` extension (for example `oracle-cards-20260101.json`);
   - Comprehensive Rules names: starting with `MagicCompRules`, any extension;
-  - images: `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, anywhere (no image is
-    allowed in the repository);
+  - images: `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, anywhere except directly
+    in `MANA_SYMBOL_FOLDER` (`frontend/src/assets/mana`), which holds the
+    classic mana symbols the interface shows; no other image is allowed;
   - card databases: `.sqlite3`, `.sqlite`, `.db`;
   - any file larger than `MAX_FILE_BYTES` (module-level, 1 MiB = 1048576
     bytes); a file of exactly that size passes.
@@ -192,6 +193,36 @@ def test_rn02_card_and_frame_image_types_are_flagged(plain_root, relative_path):
     write_files(plain_root, {**HARMLESS_FILES, relative_path: b"\x89PNG fictional bytes"})
     result = run_check(plain_root)
     assert_flagged(result, relative_path)
+
+
+def test_rn02_mana_symbols_in_their_folder_pass(plain_root):
+    """RN-02: the classic mana symbols, directly in their own folder, are the one allowed images."""
+    write_files(plain_root, {**HARMLESS_FILES, "frontend/src/assets/mana/w.png": b"\x89PNG fictional bytes"})
+    result = run_check(plain_root)
+    assert result.returncode == 0, output_of(result)
+
+
+@pytest.mark.parametrize(
+    "relative_path",
+    [
+        "frontend/src/assets/mana/cards/front.png",
+        "frontend/src/assets/mana2/w.png",
+        "frontend/src/assets/w.png",
+        "assets/mana/w.png",
+    ],
+)
+def test_rn02_images_beside_the_mana_folder_are_flagged(plain_root, relative_path):
+    """RN-02: the allowance covers only files directly in the mana symbol folder."""
+    write_files(plain_root, {**HARMLESS_FILES, relative_path: b"\x89PNG fictional bytes"})
+    result = run_check(plain_root)
+    assert_flagged(result, relative_path)
+
+
+def test_rn02_other_rules_still_apply_in_the_mana_folder(plain_root):
+    """RN-02: only the image rule is lifted there; a database is still flagged."""
+    write_files(plain_root, {"frontend/src/assets/mana/cards.db": b"SQLite format 3\x00"})
+    result = run_check(plain_root)
+    assert_flagged(result, "frontend/src/assets/mana/cards.db")
 
 
 @pytest.mark.parametrize("relative_path", ["cardfactory.sqlite3", "backup/cards.sqlite", "cards.db"])

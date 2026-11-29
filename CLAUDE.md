@@ -103,7 +103,8 @@ Development commands. End users start the application with the launcher
 - The hosted site is free: no payment, survey or subscription for any
   feature, and it shows the fan content notice on every screen.
 - The repository contains no Scryfall data, no Comprehensive Rules text, and no
-  card images or frames.
+  card images or frames. The only images allowed are the classic mana symbols
+  in frontend/src/assets/mana (spec RN-02).
 - Card validators are deterministic code and never call a provider. The power
   indicator is an assessment by the text model, not a validator.
 - All data access goes through the ORM or parameters. Never SQL built from text.

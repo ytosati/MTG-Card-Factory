@@ -16,9 +16,7 @@ const COUNT_FORMAT = new Intl.NumberFormat("en-US");
 
 export const requestCopy = {
   title: "Request",
-  summary:
-    "Describe the card, choose its color identity and power level, then generate it. These three are required; " +
-    "everything else is optional.",
+  summary: "Describe the card, choose its color identity and power level, then generate it.",
   fieldLabels: {
     idea: "Idea or theme",
     color_identity: "Color identity",
@@ -51,6 +49,37 @@ export const requestCopy = {
     { value: "en", name: "English" },
     { value: "pt-BR", name: "Portuguese (Brazil)" },
   ] as { value: CardLanguage; name: string }[],
+  effortHint: "Higher effort compares more related cards and uses more tokens.",
+  effortTokens: {
+    low: "Uses the fewest tokens.",
+    medium: "Uses more tokens than Low.",
+    high: "Uses the most tokens: more cards compared, and design notes.",
+  } as Record<GenerationEffort, string>,
+  /** Said before a disabled choice whose visible name repeats one of another group, such as Medium. */
+  effortNamePrefix: "Generation effort:",
+  /** The quiet note of a group the request cannot send yet. */
+  soon: "Available soon",
+  required: "Required",
+  kindLabel: "Request kind",
+  kinds: [
+    { value: "new", name: "New card" },
+    { value: "custom-art", name: "Custom art version" },
+  ] as { value: string; name: string }[],
+  artLabel: "Art",
+  arts: [
+    { value: "none", name: "No art" },
+    { value: "generated", name: "Generated" },
+    { value: "uploaded", name: "Uploaded" },
+  ] as { value: string; name: string }[],
+  artDescriptionLabel: "Additional instructions",
+  artDescriptionHint: "Added to your idea for generated art. Left empty, the art follows the idea.",
+  referenceLabel: "Reference image",
+  referenceHint: "Elements of this image are used in generated art.",
+  chooseImage: "Choose an image",
+  baseCardLabel: "Base card",
+  baseCardHint: "An existing card as a design example: the new card may follow a similar effect, in your colors.",
+  baseCardSearchLabel: "Card name",
+  baseCardSearchPlaceholder: "Search by name",
   advancedToggle: "Advanced options",
   advancedHint: "Every option is optional. Leave one empty and the card is free in that part.",
   cardTypesLabel: "Card types",
@@ -78,6 +107,14 @@ export const requestCopy = {
     { value: "art", name: "Art" },
   ] as { value: GenerationStep; name: string }[],
   editRequest: "Edit the request",
+  observatoryLabel: "The card to come",
+  outlineTitle: "The card to come",
+  forgingTitle: "Forging the card",
+  readoutLabel: "Your request",
+  untitled: "Untitled",
+  ideaPlaceholder: "A lighthouse keeper who trades memories with the tide",
+  noIdea: "The idea is written here as you type it.",
+  generatingRubric: "Generating",
   characterCount: (count: number, max: number): string =>
     `${COUNT_FORMAT.format(count)} / ${COUNT_FORMAT.format(max)} characters`,
   ideaMissing: "Write the idea or theme of the card.",

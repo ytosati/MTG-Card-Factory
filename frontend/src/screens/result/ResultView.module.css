@@ -1,6 +1,9 @@
-/* Result screen: revision notice, verdict, power reading, design notes, comparables and usage. */
+/* Result screen: a card page on the card stage. The card face holds the centre, its text in rules format on the left,
+   the verdicts on the right, the design and the text usage along the bottom (frontend/DESIGN.md, "The card
+   presentation"). */
 .revisionFailure {
-  margin-bottom: var(--space-4);
+  max-width: var(--measure-column);
+  margin-bottom: var(--space-8);
   padding: var(--space-3) var(--space-4);
   background: var(--color-notice-surface);
   color: var(--color-notice-text);
@@ -16,103 +19,314 @@
   font-weight: var(--font-weight-bold);
 }
 
-.verdict {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--font-size-small);
-  border: 1px solid;
-  border-radius: var(--radius-small);
+.side .revisionFailure {
+  margin-bottom: 0;
 }
 
-.verdict p {
+/* The finished card settles into the slot the card to come held on Request. */
+.figure {
+  min-width: 0;
+  animation: settle calc(var(--motion-duration-screen) * 2) var(--motion-easing-out) both;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-screen-offset));
+  }
+}
+
+/* The finished card gives off the violet light of the night card, the only glow on the page. */
+.face {
+  border-radius: var(--radius-card);
+  box-shadow: var(--glow-card), var(--shadow-card);
+}
+
+.text {
+  min-width: 0;
+}
+
+.facts {
   margin: 0;
 }
 
-.approved {
-  background: var(--color-success-surface);
-  color: var(--color-success-text);
-  border-color: var(--color-success-border);
-}
-
-.rejected {
-  background: var(--color-danger-surface);
-  color: var(--color-danger-text);
-  border-color: var(--color-danger-border);
-}
-
-.causes {
-  margin: var(--space-1) 0 0;
-  padding-left: var(--space-6);
-  color: var(--color-text);
-  overflow-wrap: anywhere;
-}
-
-.powerReading {
+.facts > div {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-2);
-}
-
-.powerScale {
-  display: inline-flex;
-  gap: 3px;
-}
-
-.powerStep {
-  width: 1.5rem;
-  height: 0.5rem;
-  background: var(--color-accent-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
-}
-
-.powerStepCurrent {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-}
-
-.prose {
-  margin: 0 0 var(--space-3);
-  max-width: var(--measure-prose);
-  overflow-wrap: anywhere;
-}
-
-.subheading {
-  margin: var(--space-4) 0 var(--space-1);
-  font-size: var(--font-size-body);
-}
-
-h2 + .subheading {
-  margin-top: 0;
-}
-
-.comparables {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--color-rule-strong);
 }
 
-.comparables li {
+.facts dt {
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.capital {
+  text-transform: capitalize;
+}
+
+.side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-10);
+  min-width: 0;
+}
+
+/* The one action under the card: back to a new request, the filled violet button of the screen. */
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 var(--space-8);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  color: var(--color-accent-text);
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-easing-out),
+    border-color var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+.actionStar {
+  flex: none;
+  transition: transform var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .action:hover {
+    background: var(--color-accent-hover);
+    border-color: var(--color-text);
+    color: var(--color-accent-text);
+  }
+
+  .action:hover .actionStar {
+    transform: rotate(45deg);
+  }
+}
+
+.rubric {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-4);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-border);
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.rubricStar {
+  flex: none;
+  color: var(--color-highlight);
+}
+
+.quiet {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-faint);
+}
+
+.prose {
+  max-width: var(--measure-prose);
+  margin: 0;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
-.comparableName {
-  font-family: var(--font-card);
-  font-weight: var(--font-weight-bold);
+/* ---- Validation. ---- */
+
+.verdictLine {
+  align-items: center;
 }
 
-.comparableRole {
+.verdict[data-status="approved"] .verdictLine {
+  color: var(--color-success-text);
+}
+
+.verdict[data-status="rejected"] .verdictLine {
+  color: var(--color-danger-text);
+}
+
+.verdictWord {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks li {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-tag);
   color: var(--color-text-muted);
+}
+
+.causes {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  list-style: none;
+  background: var(--color-danger-surface);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-small);
+  color: var(--color-danger-text);
+  overflow-wrap: anywhere;
+}
+
+/* ---- The power indicator: one line of three states, the assessed one lit. ---- */
+
+.scale {
+  margin: 0;
+}
+
+.scaleSteps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.scaleSteps > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.scaleSteps > span + span::before {
+  content: "·";
+  margin: 0 var(--space-3);
+  color: var(--color-text-faint);
+}
+
+.scaleSteps > span[data-on="true"] {
+  color: var(--color-accent-ink);
+}
+
+.scaleStar {
+  flex: none;
+  color: var(--color-accent-ink);
+}
+
+/* The model's reasoning is the tool speaking: quiet sans, under the verdict and the scale. */
+.justification {
+  max-width: var(--measure-prose);
+  margin-top: var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-muted);
+}
+
+/* ---- Comparables. ---- */
+
+.comparedList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comparedList li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.comparedList li:first-child {
+  padding-top: var(--space-1);
+  border-top: 0;
+}
+
+.comparedName {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.comparedRole {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
   font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+.comparedStar {
+  flex: none;
+  align-self: center;
+  color: var(--color-accent-ink);
+}
+
+/* ---- The ruled sections below. ---- */
+
+.section {
+  min-width: 0;
+  padding: var(--space-8) 0 var(--space-10);
+  border-top: 1px solid var(--color-rule-strong);
+}
+
+.sectionHeading {
+  margin: 0 0 var(--space-6);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-2) var(--space-6);
+  padding: var(--space-5) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.rowTitle {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.rowBody {
+  min-width: 0;
 }
 
 .usageFrame {
@@ -122,15 +336,15 @@ h2 + .subheading {
 .usageTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--font-size-small);
+  font-variant-numeric: tabular-nums;
 }
 
 .usageTable th,
 .usageTable td {
-  padding: var(--space-2) var(--space-3);
-  text-align: left;
-  vertical-align: top;
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: baseline;
 }
 
 .usageTable th:first-child,
@@ -143,41 +357,73 @@ h2 + .subheading {
   padding-right: 0;
 }
 
-/* Column names are rubrics over an ink rule, as on a printed list. */
 .usageTable thead th {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-caption);
+  border-top: 1px solid var(--color-rule-strong);
+  font-size: var(--font-size-rubric);
   font-weight: var(--font-weight-strong);
   letter-spacing: var(--letter-spacing-rubric);
   text-transform: uppercase;
-  border-top: 1px solid var(--color-rule-strong);
-  border-bottom-color: var(--color-border-control);
+  color: var(--color-text-faint);
 }
 
-.usageTable tbody tr:last-child th,
-.usageTable tbody tr:last-child td,
+.usageTable tbody th {
+  font-weight: var(--font-weight-regular);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .usageTable tbody tr:hover {
+    background: var(--color-row-hover);
+  }
+}
+
 .usageTable tfoot th,
 .usageTable tfoot td {
+  border-top: 1px solid var(--color-rule-strong);
   border-bottom: 0;
-}
-
-.usageTable tfoot th,
-.usageTable tfoot td {
   font-weight: var(--font-weight-bold);
-  border-top: 1px solid var(--color-rule-strong);
 }
 
 .usageTable .number {
   text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  font-family: var(--font-mono);
+}
+
+.callNumber {
+  font-family: var(--font-mono);
+  color: var(--color-text-muted);
 }
 
 .usageModel {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+.model {
+  display: inline-block;
+  margin-left: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
 }
 
 .usageFailed {
+  margin-left: var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-place);
+  text-transform: uppercase;
   color: var(--color-danger-text);
-  font-weight: var(--font-weight-bold);
+}
+
+/* A phone: each row of a section stacks its name over its text. */
+@container (max-width: 37.5rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .figure {
+    animation: none;
+  }
 }

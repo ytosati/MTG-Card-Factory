@@ -1,13 +1,14 @@
-// Concept E "Starfield" (tasks.md T251): mana symbols from the reference sheet, alone or as a whole cost.
+// Mana symbols from the reference sheet, alone or as a whole cost.
 // Symbols the sheet does not have fall back to flat SVG circles in the same style.
 import { useId, type CSSProperties } from "react";
 
 import { PieceGlyph, SPECIAL_FILL, SpecialGlyph } from "./glyphs";
 import { MANA_FILL, parseManaCost, parseManaSymbol, spokenSymbol, type ManaPiece, type ParsedSymbol } from "./manaSymbols";
+import { VisuallyHidden } from "../VisuallyHidden";
 import styles from "./ManaSymbol.module.css";
 
 // One image per symbol, cut from the reference sheet chosen by the maintainer.
-const SHEET = import.meta.glob<string>("../../../../assets/mana/*.png", { eager: true, import: "default" });
+const SHEET = import.meta.glob<string>("../../assets/mana/*.png", { eager: true, import: "default" });
 
 const SHEET_BY_KEY: Record<string, string> = Object.fromEntries(
   Object.entries(SHEET).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1, -".png".length), url]),
@@ -93,10 +94,10 @@ type ManaSymbolProps = {
   symbol: string;
   /** Pixels, or any CSS length such as "var(--size)". */
   size?: number | string;
-  title?: string;
+  title?: string | undefined;
   /** Hidden from assistive technology when a parent already names the symbol. */
   decorative?: boolean;
-  className?: string;
+  className?: string | undefined;
 };
 
 /** One mana symbol; an unknown symbol is shown as its text on the generic circle. */
@@ -107,6 +108,16 @@ export function ManaSymbol({ symbol, size = 24, title, decorative = false, class
   const style: CSSProperties = { width: size, height: size };
   const a11y = decorative ? { "aria-hidden": true } : { role: "img", "aria-label": label };
   const image = parsed ? sheetImage(parsed) : undefined;
+  if (image && decorative) {
+    // A drawn part of something already named: painted, so it is not an image of its own for assistive technology.
+    return (
+      <span
+        aria-hidden="true"
+        className={[styles.symbol, styles.painted, className].filter(Boolean).join(" ")}
+        style={{ ...style, backgroundImage: `url("${image}")` }}
+      />
+    );
+  }
   if (image) {
     return (
       <img
@@ -134,8 +145,12 @@ export function ManaSymbol({ symbol, size = 24, title, decorative = false, class
   );
 }
 
-/** A whole cost such as "{2}{G}{G}", named once for assistive technology; other text is shown as sent. */
-export function ManaCostSymbols({ cost, size = 20, className }: { cost: string; size?: number | string; className?: string }) {
+/**
+ * A whole cost such as "{2}{G}{G}", named once for assistive technology; other text is shown as sent. With `keepText`
+ * the cost in rules format stays in the page's text, undrawn, so copying the card keeps it.
+ */
+export function ManaCostSymbols(props: { cost: string; size?: number | string; className?: string | undefined; keepText?: boolean }) {
+  const { cost, size = 20, className, keepText = false } = props;
   const symbols = parseManaCost(cost);
   if (!symbols) return <span className={className}>{cost}</span>;
   const spoken = symbols.map((symbol) => {
@@ -144,6 +159,7 @@ export function ManaCostSymbols({ cost, size = 20, className }: { cost: string; 
   });
   return (
     <span className={[styles.cost, className].filter(Boolean).join(" ")} role="img" aria-label={`Mana cost: ${spoken.join(", ")}`} title={cost}>
+      {keepText ? <VisuallyHidden>{cost}</VisuallyHidden> : null}
       {symbols.map((symbol, index) => (
         <ManaSymbol key={index} symbol={symbol} size={size} decorative />
       ))}

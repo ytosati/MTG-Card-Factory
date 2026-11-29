@@ -1,38 +1,24 @@
-/* Setup screen: the settings notice, the size ledger and the build action. */
-.notice {
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-notice-surface);
-  color: var(--color-notice-text);
-  border: 1px solid var(--color-notice-border);
-  border-radius: var(--radius-small);
-}
-
-.notice p {
-  margin: 0;
-}
-
-.panel {
-  margin-top: var(--space-8);
-  border-top: 1px solid var(--color-rule-strong);
-}
-
-.ledger {
+/* Setup screen: the title and the settings notice on one side; on the other, the card database as a stage
+   with its sizes in serif numerals, the build action and the build's orbit (frontend/DESIGN.md). */
+.layout {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin: 0;
-  border-bottom: 1px solid var(--color-border);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-10) var(--space-16);
+  align-items: start;
+  max-width: none;
 }
 
-.ledgerItem {
-  padding: var(--space-4) var(--space-6) var(--space-5) 0;
+.intro {
+  min-width: 0;
+  max-width: var(--measure-column);
 }
 
-.ledgerItem + .ledgerItem {
-  padding-left: var(--space-6);
-  border-left: 1px solid var(--color-border);
-}
-
-.ledger dt {
+/* A small tracked label over the title, led by a cyan star. */
+.rubric {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
   color: var(--color-text-muted);
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-strong);
@@ -40,30 +26,153 @@
   text-transform: uppercase;
 }
 
+.rubricStar {
+  flex: none;
+  color: var(--color-highlight);
+}
+
+.summary {
+  max-width: 48ch;
+  margin-bottom: 0;
+}
+
+/* Settings to fix: a quiet line under a hairline, its tone in the icon and the words. */
+.notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  max-width: 50ch;
+  margin: var(--space-8) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.noticeIcon {
+  color: var(--color-notice-text);
+}
+
+/* The stage: a hairline box with viewfinder ticks in two corners, the top-left one cyan. */
+.panel {
+  position: relative;
+  display: grid;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-10) var(--space-10) var(--space-8);
+  border: 1px solid var(--color-border);
+  container: setup-panel / inline-size;
+  background: color-mix(in srgb, var(--color-background) 78%, transparent);
+}
+
+.panel::before,
+.panel::after {
+  content: "";
+  position: absolute;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-style: solid;
+  pointer-events: none;
+}
+
+.panel::before {
+  top: -1px;
+  left: -1px;
+  border-width: 1px 0 0 1px;
+  border-color: var(--color-highlight);
+}
+
+.panel::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 1px 1px 0;
+  border-color: var(--color-rule-strong);
+}
+
+.panelLabel {
+  margin: 0;
+  color: var(--color-text-faint);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+}
+
+/* The three sizes as large serif numerals, divided by hairlines. */
+.ledger {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
+
+.ledgerItem {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.ledgerItem:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.ledger dt {
+  color: var(--color-text-faint);
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  text-transform: uppercase;
+}
+
 .ledger dd {
-  margin: var(--space-1) 0 0;
-  font-family: var(--font-display);
-  font-size: var(--font-size-figure);
-  font-weight: var(--font-weight-regular);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  margin: 0;
+  text-align: right;
+}
+
+.figure {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
   white-space: nowrap;
 }
 
-.ledgerShort dd {
+.figureValue {
+  font-family: var(--font-display);
+  font-size: var(--font-size-figure);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+
+.figureUnit {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+}
+
+.ledgerShort .figureValue,
+.ledgerShort .figureUnit {
   color: var(--color-danger-text);
 }
 
 .ledgerNote {
   display: block;
   margin-top: var(--space-1);
+  color: var(--color-danger-text);
   font-size: var(--font-size-small);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-strong);
   white-space: normal;
 }
 
+/* The action area: the button or the message, then the status line; the build replaces both with its orbit. */
 .action {
-  padding: var(--space-6) 0;
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
 }
 
 .start {
@@ -73,39 +182,256 @@
   gap: var(--space-3) var(--space-4);
 }
 
+/* The one action of the screen, its star turning a quarter under the pointer. */
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-inline: var(--space-6);
+}
+
+.primaryStar {
+  flex: none;
+  transition: transform var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled) .primaryStar {
+    transform: rotate(45deg);
+  }
+}
+
 .status {
   margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
 }
 
 .status:empty {
   margin: 0;
 }
 
+/* The server is working: the status line is led by a star that glows while it waits. */
+@keyframes twinkle {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7) rotate(45deg);
+  }
+}
+
+.statusWaiting:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.statusWaiting:not(:empty)::before {
+  content: "";
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  background: var(--color-highlight);
+  clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%);
+  animation: twinkle calc(var(--motion-duration-screen) * 5) var(--motion-easing-in-out) infinite;
+}
+
+.action[data-kind="loading"] .status,
+.action[data-kind="ready"] .status {
+  margin: 0;
+}
+
+/* A message in the danger tone: its own surface and a full border, rising into place. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-enter-offset));
+  }
+}
+
 .problem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
   flex-basis: 100%;
   padding: var(--space-3) var(--space-4);
   background: var(--color-danger-surface);
   color: var(--color-danger-text);
   border: 1px solid var(--color-danger-border);
   border-radius: var(--radius-small);
+  animation: enter var(--motion-duration-medium) var(--motion-easing-out);
 }
 
 .problem p {
   margin: 0;
 }
 
-@container (max-width: 32rem) {
+/* The build: the orbit beside its label and the running status, in the card's serif. */
+.action[data-kind="building"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "orbit"
+    "label"
+    "status";
+  justify-items: start;
+  gap: var(--space-3) var(--space-8);
+}
+
+.building {
+  display: contents;
+}
+
+.orbit {
+  grid-area: orbit;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 11rem;
+  aspect-ratio: 1;
+}
+
+.orbit svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.orbitOuter {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 0.6;
+}
+
+.orbitTrack {
+  fill: none;
+  stroke: var(--color-rule-strong);
+  stroke-width: 1;
+}
+
+.orbitTick {
+  stroke: var(--color-text-faint);
+  stroke-width: 0.6;
+}
+
+.orbitDone {
+  fill: none;
+  stroke: var(--color-accent-ink);
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+/* The moon rides the orbit's leading edge, turning with the same timing as the arc. */
+.orbitArm {
+  transform-origin: 90px 90px;
+  transition: transform var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.orbitMoon {
+  fill: var(--color-highlight);
+}
+
+.percent {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+
+.percentSign {
+  margin-left: 0.05em;
+  color: var(--color-text-muted);
+  font-size: 0.55em;
+}
+
+.buildLabel {
+  grid-area: label;
+  align-self: end;
+  margin: 0;
+  color: var(--color-text-faint);
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  text-transform: uppercase;
+}
+
+.action[data-kind="building"] .status {
+  grid-area: status;
+  align-self: start;
+  max-width: 34ch;
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lead);
+  line-height: var(--line-height-snug);
+}
+
+/* A wider panel: the sizes side by side, the orbit beside its words. */
+@container setup-panel (min-width: 30rem) {
   .ledger {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .ledgerItem,
-  .ledgerItem + .ledgerItem {
-    padding: var(--space-3) 0;
+  .ledgerItem {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    padding: 0 var(--space-5);
+    border-top: 0;
+    border-left: 1px solid var(--color-border);
+  }
+
+  .ledgerItem:first-child {
+    padding-left: 0;
     border-left: 0;
   }
 
-  .ledgerItem + .ledgerItem {
-    border-top: 1px solid var(--color-border);
+  /* Two lines of room for every term, so the numerals share one baseline when a term wraps. */
+  .ledger dt {
+    min-height: calc(2em * var(--line-height-snug));
+    line-height: var(--line-height-snug);
+  }
+
+  .ledger dd {
+    text-align: left;
+  }
+
+  .figureValue {
+    font-size: 2.5rem;
+  }
+
+  .action[data-kind="building"] {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "orbit label"
+      "orbit status";
+    align-items: center;
+  }
+}
+
+@container setup-panel (min-width: 40rem) {
+  .figureValue {
+    font-size: 3rem;
+  }
+}
+
+@container (max-width: 37.5rem) {
+  .panel {
+    padding: var(--space-8) var(--space-5) var(--space-6);
+  }
+}
+
+/* A desktop: the title beside the stage. */
+@container (min-width: 64rem) {
+  .layout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  .intro {
+    padding-top: var(--space-6);
   }
 }

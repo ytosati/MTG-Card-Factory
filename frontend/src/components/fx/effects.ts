@@ -1,20 +1,20 @@
-// Concept E "Starfield" (tasks.md T251): the curated pixelfx effects, recolored to the forge's palette and the five colors.
-import * as collectBurst from "../../../../vendor/pixelfx/fx/pickups/collect-burst.js";
-import * as embers from "../../../../vendor/pixelfx/fx/forge/embers.js";
-import * as fireBurst from "../../../../vendor/pixelfx/fx/forge/fire-burst.js";
-import * as holyBurst from "../../../../vendor/pixelfx/fx/forge/holy-burst.js";
-import * as leafSwirl from "../../../../vendor/pixelfx/fx/forge/leaf-swirl.js";
-import * as runeWrite from "../../../../vendor/pixelfx/fx/forge/rune-write.js";
-import * as steamBurst from "../../../../vendor/pixelfx/fx/forge/steam-burst.js";
-import * as steamVent from "../../../../vendor/pixelfx/fx/forge/steam-vent.js";
-import * as brazier from "../../../../vendor/pixelfx/fx/fire/brazier.js";
-import * as manaBurst from "../../../../vendor/pixelfx/fx/arcane/mana-burst.js";
-import * as runeCircle from "../../../../vendor/pixelfx/fx/arcane/rune-circle.js";
-import * as plasmaExplosion from "../../../../vendor/pixelfx/fx/explosions/plasma-explosion.js";
-import * as parry from "../../../../vendor/pixelfx/fx/impacts/parry.js";
-import * as poof from "../../../../vendor/pixelfx/fx/spawn/poof.js";
-import * as splash from "../../../../vendor/pixelfx/fx/water/splash.js";
-import type { ManaColor } from "../symbols/manaSymbols";
+// The curated pixelfx effects, recolored to the forge's palette and the five colors.
+import * as collectBurst from "../../vendor/pixelfx/fx/pickups/collect-burst.js";
+import * as embers from "../../vendor/pixelfx/fx/forge/embers.js";
+import * as fireBurst from "../../vendor/pixelfx/fx/forge/fire-burst.js";
+import * as holyBurst from "../../vendor/pixelfx/fx/forge/holy-burst.js";
+import * as leafSwirl from "../../vendor/pixelfx/fx/forge/leaf-swirl.js";
+import * as runeWrite from "../../vendor/pixelfx/fx/forge/rune-write.js";
+import * as steamBurst from "../../vendor/pixelfx/fx/forge/steam-burst.js";
+import * as steamVent from "../../vendor/pixelfx/fx/forge/steam-vent.js";
+import * as brazier from "../../vendor/pixelfx/fx/fire/brazier.js";
+import * as manaBurst from "../../vendor/pixelfx/fx/arcane/mana-burst.js";
+import * as runeCircle from "../../vendor/pixelfx/fx/arcane/rune-circle.js";
+import * as plasmaExplosion from "../../vendor/pixelfx/fx/explosions/plasma-explosion.js";
+import * as parry from "../../vendor/pixelfx/fx/impacts/parry.js";
+import * as poof from "../../vendor/pixelfx/fx/spawn/poof.js";
+import * as splash from "../../vendor/pixelfx/fx/water/splash.js";
+import type { ManaColor } from "../mana/manaSymbols";
 import type { PixelFxEffect, PixelFxOptions } from "./PixelFx";
 
 /** An effect ready to play: the module, its options and the canvas it needs, in effect pixels. */

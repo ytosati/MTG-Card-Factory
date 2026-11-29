@@ -2,33 +2,17 @@
 import { useId, type CSSProperties } from "react";
 
 import { requestCopy } from "../../../screens/request/copy";
-import { RUNE_WRITE } from "./fx/effects";
-import { PixelFx } from "./fx/PixelFx";
-import { ManaCostSymbols } from "./symbols/ManaSymbol";
-import type { ManaColor } from "./symbols/manaSymbols";
+import { RUNE_WRITE } from "../../../components/fx/effects";
+import { frameOf } from "../../../components/card/NightCard";
+import { PixelFx } from "../../../components/fx/PixelFx";
+import { ManaCostSymbols } from "../../../components/mana/ManaSymbol";
 import styles from "./card.module.css";
 import { baseCardOf, starfieldCopy as copy, type RequestDraft } from "./model";
 
 type Vars = CSSProperties & Record<`--${string}`, string>;
 
-const ORDER: ManaColor[] = ["W", "U", "B", "R", "G", "C"];
-
 /** The violet and cyan ramp the rune writing is drawn in, dark to bright. */
 const STARLIGHT_RUNES = ["#140a26", "#2b1252", "#481c88", "#8b3dff", "#b07cff", "#5bd2fe", "#c8f0ff", "#ffffff"];
-
-/**
- * The frame's line in the chosen colors: one color tints it whole, several split it into equal hard bands in
- * W U B R G order, so the frame reads as the identity rather than as a decoration.
- */
-export function frameOf(colors: readonly ManaColor[]): string {
-  const chosen = ORDER.filter((color) => colors.includes(color));
-  if (chosen.length === 0) return "var(--sf-rule-strong)";
-  const tint = (color: ManaColor) => `var(--sf-tint-${color.toLowerCase()})`;
-  if (chosen.length === 1) return tint(chosen[0]!);
-  const share = 100 / chosen.length;
-  const stops = chosen.map((color, index) => `${tint(color)} ${index * share}% ${(index + 1) * share}%`);
-  return `linear-gradient(135deg, ${stops.join(", ")})`;
-}
 
 function typeLineOf(draft: RequestDraft): string | null {
   const types = [...draft.supertypes, ...draft.cardTypes].join(" ");

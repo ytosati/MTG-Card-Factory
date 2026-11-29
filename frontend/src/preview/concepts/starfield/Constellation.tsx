@@ -1,7 +1,7 @@
 // Concept E "Starfield" (tasks.md T251): the color identity: the five colors in one aligned row, and Colorless apart.
 import { requestCopy } from "../../../screens/request/copy";
-import { ManaPick } from "./symbols/ManaPick";
-import type { ManaColor } from "./symbols/manaSymbols";
+import { ManaPick } from "../../../components/mana/ManaPick";
+import type { ManaColor } from "../../../components/mana/manaSymbols";
 import styles from "./constellation.module.css";
 
 const COLORS = requestCopy.colors;

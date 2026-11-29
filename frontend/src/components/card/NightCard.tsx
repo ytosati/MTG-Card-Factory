@@ -1,20 +1,71 @@
-// Concept E "Starfield" (tasks.md T251): the card as a celestial chart: its finished face, the face while it is
+// The card as a celestial chart: its finished face, the face while it is
 // generated, and its back. Original drawing; nothing comes from a printed Magic card.
-import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
 
-import type { CardVersion } from "../../../api/types";
-import type { PreviewImage } from "../../fixtureTypes";
-import { ManaCostSymbols, ManaSymbol } from "./symbols/ManaSymbol";
-import type { ManaColor } from "./symbols/manaSymbols";
-import { frameOf } from "./CardOutline";
-import styles from "./chart.module.css";
+import type { CardVersion } from "../../api/types";
+import type { CardImage } from "../cardImage";
+import { ManaCostSymbols, ManaSymbol } from "../mana/ManaSymbol";
+import { parseManaSymbol, spokenSymbol, type ManaColor } from "../mana/manaSymbols";
+import { StarGlyph } from "../Marks";
+import { VisuallyHidden } from "../VisuallyHidden";
 import { CardSky, RuneLine, seeded } from "./Forging";
-import { StarGlyph } from "./glyphs";
+import styles from "./NightCard.module.css";
 
 type Vars = CSSProperties & Record<`--${string}`, string>;
 
+const ORDER: ManaColor[] = ["W", "U", "B", "R", "G", "C"];
+
+/**
+ * The frame's line in the chosen colors: one color tints it whole, several split it into equal hard bands in
+ * W U B R G order, so the frame reads as the identity rather than as a decoration.
+ */
+export function frameOf(colors: readonly ManaColor[]): string {
+  const chosen = ORDER.filter((color) => colors.includes(color));
+  if (chosen.length === 0) return "var(--color-card-band)";
+  const tint = (color: ManaColor) => `var(--color-tint-${color.toLowerCase()})`;
+  if (chosen.length === 1) return tint(chosen[0]!);
+  const share = 100 / chosen.length;
+  const stops = chosen.map((color, index) => `${tint(color)} ${index * share}% ${(index + 1) * share}%`);
+  return `linear-gradient(135deg, ${stops.join(", ")})`;
+}
+
 /** Rules text longer than this is set a step smaller, so a planeswalker's three abilities fit the box. */
 const LONG_TEXT = 140;
+
+/** The smallest share of its own size a line of the card is set at before it is cut. */
+const FIT_FLOOR = 0.6;
+const FIT_STEP = 0.04;
+
+/** Sets a line of the card a step smaller until it fits its box, as a printed card does; its size is read from --fit. */
+function fit(element: HTMLElement | null) {
+  if (element === null) return;
+  const overflows = () => element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1;
+  let scale = 1;
+  element.style.setProperty("--fit", "1");
+  while (scale > FIT_FLOOR && overflows()) {
+    scale = Math.max(FIT_FLOOR, scale - FIT_STEP);
+    element.style.setProperty("--fit", scale.toFixed(2));
+  }
+}
+
+/** Fits the given lines again whenever the card's width or text changes. */
+function useFitted(card: RefObject<HTMLElement | null>, lines: RefObject<HTMLElement | null>[], content: string) {
+  useLayoutEffect(() => {
+    const fitAll = () => lines.forEach((line) => fit(line.current));
+    fitAll();
+    if (typeof ResizeObserver === "undefined" || card.current === null) return;
+    let width = card.current.clientWidth;
+    const observer = new ResizeObserver(() => {
+      const next = card.current?.clientWidth ?? width;
+      if (next === width) return;
+      width = next;
+      fitAll();
+    });
+    observer.observe(card.current);
+    return () => observer.disconnect();
+    // The refs belong to the same card for its whole life; only its text changes what fits.
+  }, [content]);
+}
 
 /** The colors a mana cost shows, in W U B R G order; a cost with none is colorless. */
 export function colorsOfCost(cost: string | null): ManaColor[] {
@@ -22,17 +73,32 @@ export function colorsOfCost(cost: string | null): ManaColor[] {
   return found.length > 0 ? [...found] : ["C"];
 }
 
-/** Rules text in paragraphs, with each {X} shown as its mana symbol and named for assistive technology. */
-export function RulesText({ text, className, symbolSize = "1em" }: { text: string; className?: string; symbolSize?: string }) {
+/** One {X} of the rules text: its symbol, named for assistive technology, with the brace text kept for copying. */
+function InlineSymbol({ symbol, size }: { symbol: string; size: string }) {
+  const parsed = parseManaSymbol(symbol);
   return (
-    <div className={className}>
-      {text.split("\n").map((line, index) => (
-        <p key={index}>
-          {line.split(/(\{[^}]+\})/).map((part, at) =>
-            /^\{[^}]+\}$/.test(part) ? <ManaSymbol key={at} symbol={part} size={symbolSize} className={styles.inline} /> : <Fragment key={at}>{part}</Fragment>,
-          )}
-        </p>
-      ))}
+    <span className={styles.inline} role="img" aria-label={parsed ? spokenSymbol(parsed) : symbol}>
+      <ManaSymbol symbol={symbol} size={size} decorative />
+      <VisuallyHidden>{symbol}</VisuallyHidden>
+    </span>
+  );
+}
+
+/** Rules text one paragraph per line, with each {X} shown as its mana symbol; empty lines are left out. */
+export function RulesText(props: { text: string; className?: string | undefined; symbolSize?: string; boxRef?: RefObject<HTMLDivElement | null> }) {
+  const { text, className, symbolSize = "1em", boxRef } = props;
+  return (
+    <div className={className} ref={boxRef}>
+      {text
+        .split("\n")
+        .filter((line) => line.trim() !== "")
+        .map((line, index) => (
+          <p key={index}>
+            {line.split(/(\{[^{}]+\})/).map((part, at) =>
+              /^\{[^{}]+\}$/.test(part) ? <InlineSymbol key={at} symbol={part} size={symbolSize} /> : <Fragment key={at}>{part}</Fragment>,
+            )}
+          </p>
+        ))}
     </div>
   );
 }
@@ -53,10 +119,17 @@ function Rarity({ rarity }: { rarity: string }) {
   );
 }
 
-function Frame(props: { colors: readonly ManaColor[]; children: ReactNode; className?: string; state?: string; forging?: boolean }) {
-  const { colors, children, className, state, forging } = props;
+function Frame(props: {
+  colors: readonly ManaColor[];
+  children: ReactNode;
+  className?: string | undefined;
+  state?: string;
+  forging?: boolean;
+  cardRef?: RefObject<HTMLDivElement | null>;
+}) {
+  const { colors, children, className, state, forging, cardRef } = props;
   return (
-    <div className={[styles.card, className].filter(Boolean).join(" ")} data-state={state} data-forging={forging ? "true" : undefined}>
+    <div className={[styles.card, className].filter(Boolean).join(" ")} data-state={state} data-forging={forging ? "true" : undefined} ref={cardRef}>
       <div className={styles.frame} style={{ "--frame": frameOf(colors) } as Vars}>
         <div className={styles.face}>
           <span className={styles.tick} data-corner="tl" aria-hidden="true" />
@@ -73,29 +146,49 @@ function Frame(props: { colors: readonly ManaColor[]; children: ReactNode; class
  * technology, while the art keeps its text alternative. The contract has no starting loyalty yet, so a
  * planeswalker's comes from the caller.
  */
-export function ChartCard(props: { version: CardVersion; image: PreviewImage | null; loyalty?: string; textHidden?: boolean; className?: string }) {
-  const { version, image, loyalty, textHidden = false, className } = props;
+export function ChartCard(props: {
+  version: CardVersion;
+  image: CardImage | null;
+  loyalty?: string | undefined;
+  /** The card's language code for the foot, such as "EN"; left out when the card does not carry one. */
+  language?: string | undefined;
+  textHidden?: boolean;
+  className?: string | undefined;
+}) {
+  const { version, image, loyalty, language, textHidden = false, className } = props;
   const long = version.rules_text.length > LONG_TEXT;
   const hidden = textHidden ? ("true" as const) : undefined;
+  const cardRef = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLSpanElement>(null);
+  const typeRef = useRef<HTMLSpanElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  useFitted(cardRef, [nameRef, typeRef, textRef], `${version.name}\n${version.type_line}\n${version.rules_text}`);
   return (
     <div className={className}>
-      <Frame colors={colorsOfCost(version.mana_cost)}>
+      <Frame colors={colorsOfCost(version.mana_cost)} cardRef={cardRef}>
         <div className={styles.nameBar} aria-hidden={hidden}>
-          <span className={styles.name}>{version.name}</span>
+          <span className={styles.name} ref={nameRef}>
+            {version.name}
+          </span>
           {version.mana_cost ? <ManaCostSymbols cost={version.mana_cost} size="5.2cqi" className={styles.cost} /> : null}
         </div>
         <div className={styles.art} data-long={long ? "true" : "false"}>
           {image ? <img className={styles.image} src={image.src} alt={image.alt} /> : <CardSky colors={colorsOfCost(version.mana_cost)} />}
         </div>
         <div className={styles.typeBar} aria-hidden={hidden}>
-          <span className={styles.type}>{version.type_line}</span>
+          <span className={styles.type} ref={typeRef}>
+            {version.type_line}
+          </span>
           <Rarity rarity={version.rarity} />
         </div>
         <div aria-hidden={hidden} className={styles.textWrap}>
-          <RulesText text={version.rules_text} className={styles.text} symbolSize="1.05em" />
+          <RulesText text={version.rules_text} className={styles.text} symbolSize="1.05em" boxRef={textRef} />
         </div>
         <div className={styles.foot} data-long={long ? "true" : "false"} aria-hidden={hidden}>
-          <span className={styles.meta}>CF · {String(version.mana_value).padStart(2, "0")} · EN</span>
+          <span className={styles.meta}>
+            CF · {String(version.mana_value).padStart(2, "0")}
+            {language ? ` · ${language}` : ""}
+          </span>
           {version.power !== null && version.toughness !== null ? (
             <span className={styles.stat}>
               {version.power}/{version.toughness}
@@ -105,6 +198,49 @@ export function ChartCard(props: { version: CardVersion; image: PreviewImage | n
               <span>{loyalty}</span>
             </span>
           ) : null}
+        </div>
+      </Frame>
+    </div>
+  );
+}
+
+/**
+ * The card before it exists, for a request being written: the frame in the chosen colors, an untitled name bar, the
+ * art window's reticle, an open type line and the idea set in the text box. Drawn only; the form says it all.
+ */
+export function OutlineCard(props: { colors: readonly ManaColor[]; idea: string; untitled: string; noIdea: string; className?: string | undefined }) {
+  const { colors, idea, untitled, noIdea, className } = props;
+  const empty = idea.trim() === "";
+  return (
+    <div className={className} aria-hidden="true">
+      <Frame colors={colors} className={styles.outline}>
+        <div className={styles.nameBar}>
+          <span className={styles.name} data-empty="true">
+            {untitled}
+          </span>
+          <span className={styles.pips}>
+            {(colors.length > 0 ? colors : ["C"]).map((color) => (
+              <span key={color} data-color={color} />
+            ))}
+          </span>
+        </div>
+        <div className={styles.art}>
+          <span className={styles.reticle} />
+        </div>
+        <div className={styles.typeBar}>
+          <span className={styles.guide} data-short="true" />
+          <span className={styles.rarityMark}>
+            <StarGlyph size={10} />
+          </span>
+        </div>
+        <div className={styles.text}>
+          <p className={styles.idea} data-empty={empty ? "true" : "false"}>
+            {empty ? noIdea : idea}
+          </p>
+        </div>
+        <div className={styles.foot}>
+          <span className={styles.meta}>CF · 63 × 88</span>
+          <span className={styles.veilStat} />
         </div>
       </Frame>
     </div>
@@ -189,7 +325,7 @@ export function ChartInProgress({ step, colors }: { step: number; colors: readon
 }
 
 /** The back of every card: deep indigo, a fine star chart and a small arcane sigil at its centre. */
-export function CardBack({ className }: { className?: string }) {
+export function CardBack({ className }: { className?: string | undefined }) {
   const rings = [9, 16, 23, 30];
   const figure = [
     [12, 20],

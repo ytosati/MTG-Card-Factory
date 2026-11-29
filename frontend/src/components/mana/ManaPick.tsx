@@ -1,4 +1,4 @@
-// Concept E "Starfield" (tasks.md T251): a color toggle drawn as a large mana symbol, with a pixel burst per color.
+// A color toggle drawn as a large mana symbol, with a pixel burst per color.
 import { useState } from "react";
 
 import { PICK_BURST } from "../fx/effects";
@@ -35,16 +35,19 @@ type ManaPickProps = {
   onChange: (checked: boolean) => void;
   /** The visible name under the symbol, which is also the toggle's accessible name. */
   label: string;
+  /** Marks the input for the form that moves focus to the first field to fix. */
+  dataField?: string | undefined;
 };
 
 /** A color toggle: a native checkbox shown as the color's large mana symbol and its name. */
-export function ManaPick({ letter, checked, onChange, label }: ManaPickProps) {
+export function ManaPick({ letter, checked, onChange, label, dataField }: ManaPickProps) {
   const [bursts, setBursts] = useState(0);
   return (
     <label className={styles.pick} data-color={letter}>
       <input
         type="checkbox"
         className={styles.input}
+        data-field={dataField}
         checked={checked}
         onChange={(event) => {
           const next = event.target.checked;

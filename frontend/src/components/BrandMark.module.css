@@ -1,4 +1,9 @@
+/* The wordmark symbol: starlight ink with one cyan moon. */
 .mark {
   flex: none;
-  color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.moon {
+  fill: var(--color-highlight);
 }

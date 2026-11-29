@@ -17,8 +17,8 @@ body {
 }
 
 ::selection {
-  background: var(--color-accent-surface);
-  color: var(--color-text);
+  background: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 :focus-visible {
@@ -37,7 +37,8 @@ h2 {
 
 h1 {
   font-size: var(--font-size-h1);
-  margin: 0 0 var(--space-3);
+  line-height: var(--line-height-title);
+  margin: 0 0 var(--space-5);
 }
 
 /* A screen heading takes focus after a screen change; only keyboard focus draws the ring. */
@@ -61,15 +62,16 @@ h3 {
 }
 
 a {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.25em;
 }
 
 @media (hover: hover) and (pointer: fine) {
   a:hover {
-    color: var(--color-accent-hover);
-    text-decoration-thickness: 2px;
+    color: var(--color-text);
+    text-decoration-color: currentColor;
   }
 }
 
@@ -106,7 +108,7 @@ button {
 @media (hover: hover) and (pointer: fine) {
   button:hover {
     background: var(--color-accent-hover);
-    border-color: var(--color-accent-hover);
+    border-color: var(--color-text);
   }
 }
 
@@ -117,7 +119,12 @@ button:active:not(:disabled) {
 button:disabled,
 button:disabled:hover {
   background: var(--color-sunken);
-  border-color: var(--color-border-control);
+  border-color: var(--color-border);
   color: var(--color-text-muted);
   cursor: not-allowed;
+}
+
+/* Running text avoids a single word alone on its last line where the browser supports it. */
+p {
+  text-wrap: pretty;
 }

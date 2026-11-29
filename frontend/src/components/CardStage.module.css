@@ -1,0 +1,178 @@
+/* The card stage: the card in a fixed slot at the centre, the parts of the screen round it. The slot's track has a
+   fixed width and the side columns span two rows, so nothing beside or under the card ever moves it. */
+.stage {
+  --stage-card: 20rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--stage-card) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "left card right"
+    "left under right"
+    "bottom bottom bottom";
+  column-gap: var(--space-12);
+  max-width: none;
+  padding-top: var(--space-10);
+  border-top: 1px solid var(--color-rule-strong);
+}
+
+.slot {
+  grid-area: card;
+  position: relative;
+  isolation: isolate;
+  width: var(--stage-card);
+  align-self: start;
+}
+
+/* Two plate marks round the card, the same on every screen; the top-left one cyan. */
+.slot::before,
+.slot::after {
+  content: "";
+  position: absolute;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-style: solid;
+  pointer-events: none;
+}
+
+.slot::before {
+  top: -0.875rem;
+  left: -0.875rem;
+  border-width: 1px 0 0 1px;
+  border-color: var(--color-highlight);
+}
+
+.slot::after {
+  right: -0.875rem;
+  bottom: -0.875rem;
+  border-width: 0 1px 1px 0;
+  border-color: var(--color-rule-strong);
+}
+
+/* A thin tilted orbit behind the card while it is forged. */
+.orbit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 30rem;
+  height: 9.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(-18deg) scale(0.92);
+  transition:
+    opacity calc(var(--motion-duration-screen) * 2) var(--motion-easing-out),
+    transform calc(var(--motion-duration-screen) * 2) var(--motion-easing-out);
+  pointer-events: none;
+}
+
+.orbit::after {
+  content: "";
+  position: absolute;
+  top: 1rem;
+  right: 4rem;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-highlight);
+}
+
+.stage[data-phase="generating"] .orbit {
+  opacity: 1;
+  transform: translate(-50%, -50%) rotate(-18deg);
+}
+
+.left {
+  grid-area: left;
+}
+
+.right {
+  grid-area: right;
+}
+
+.left,
+.right {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+
+.under {
+  grid-area: under;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding-top: var(--space-8);
+}
+
+.bottom {
+  grid-area: bottom;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-12);
+  min-width: 0;
+  margin-top: var(--space-12);
+}
+
+/* Narrower windows: the card first and centred, then the parts stacked; the action follows the card while it is
+   forged or shown, and closes the settings while a request is written. */
+@container (max-width: 73.5rem) {
+  .stage {
+    --stage-card: 17.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "card"
+      "under"
+      "left"
+      "right"
+      "bottom";
+  }
+
+  .stage[data-phase="compose"] {
+    grid-template-areas:
+      "card"
+      "left"
+      "right"
+      "under"
+      "bottom";
+  }
+
+  .slot {
+    justify-self: center;
+  }
+
+  .left {
+    margin-top: var(--space-10);
+  }
+
+  .right {
+    margin-top: var(--space-6);
+  }
+
+  .bottom {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: var(--space-6);
+  }
+}
+
+@container (max-width: 37.5rem) {
+  .stage {
+    --stage-card: 15rem;
+    padding-top: var(--space-8);
+  }
+
+  .orbit {
+    width: 22rem;
+    height: 7.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit {
+    transition: none;
+  }
+}

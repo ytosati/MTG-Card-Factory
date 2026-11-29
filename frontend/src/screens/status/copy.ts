@@ -2,6 +2,7 @@
 
 export const statusCopy = {
   title: "Status",
+  summary: "What Card Factory runs on: the providers it calls and the reference database it checks cards against.",
   loading: "Loading the status…",
   loadFailed: "The status could not be loaded.",
   settingLabel: "Setting:",

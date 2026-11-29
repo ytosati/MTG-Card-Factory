@@ -1,8 +1,8 @@
-// Concept E "Starfield" (tasks.md T251): one pixelfx effect drawn live into a small canvas scaled up with crisp pixels.
+// One pixelfx effect drawn live into a small canvas scaled up with crisp pixels.
 import { useEffect, useRef, type CSSProperties } from "react";
 
-import { clearFrame, composite, createFrame, createFx } from "../../../../vendor/pixelfx/core/index.js";
-import { useMotionOff } from "../motion";
+import { clearFrame, composite, createFrame, createFx } from "../../vendor/pixelfx/core/index.js";
+import { useMotionOff } from "../../hooks/useMotionOff";
 
 /** What PixelFx reads from an effect module of the vendored library; the module itself does the drawing. */
 export interface PixelFxEffect {

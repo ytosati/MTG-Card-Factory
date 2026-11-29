@@ -1,16 +1,13 @@
-/* The card text panel: one row per part of a printed card (title bar, type line, text box, foot), as on a
-   card page. */
+/* The card text: the card's words set open on the night ground, one ruled row per part of a printed card (title
+   bar, type line, text box, foot), as on a card page. The card speaks in serif. */
 .card {
-  margin-bottom: var(--space-10);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius);
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .row {
   margin: 0;
-  padding: var(--space-3) var(--space-6);
+  padding: var(--space-4) 0;
 }
 
 .row + .row {
@@ -20,26 +17,36 @@
 .title {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
-  padding-top: var(--space-4);
-  padding-bottom: var(--space-4);
+  gap: var(--space-3) var(--space-6);
+  padding-top: 0;
+  padding-bottom: var(--space-5);
 }
 
-.title .name {
+.title + .row {
+  border-top-color: var(--color-rule-strong);
+}
+
+/* The name heads the card's words in the serif, a step under the screen title so the card stays the centre. */
+.name {
   margin: 0;
   font-family: var(--font-card);
   font-size: var(--font-size-card-name);
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
-  letter-spacing: 0;
+  letter-spacing: var(--letter-spacing-display);
+}
+
+.cost {
+  flex: none;
 }
 
 .type {
-  font-family: var(--font-card);
-  font-weight: var(--font-weight-bold);
-  background: var(--color-sunken);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: 0.01em;
+  color: var(--color-text);
 }
 
 .rules {
@@ -47,16 +54,15 @@
   padding-bottom: var(--space-5);
   font-family: var(--font-card);
   font-size: var(--font-size-card-text);
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 .rules p {
-  max-width: var(--measure-prose);
-  margin: 0 0 var(--space-3);
+  margin: 0;
 }
 
-.rules p:last-child {
-  margin-bottom: 0;
+.rules p + p {
+  margin-top: var(--space-3);
 }
 
 .foot {
@@ -67,36 +73,24 @@
   gap: var(--space-2) var(--space-4);
 }
 
-.foot p {
-  margin: 0;
-}
-
-/* The power and toughness box sits bottom right, as on a printed card. */
-.powerToughness {
-  padding: var(--space-1) var(--space-3);
-  font-family: var(--font-card);
-  font-size: var(--font-size-h2);
-  font-weight: var(--font-weight-bold);
-  font-variant-numeric: tabular-nums;
-  line-height: var(--line-height-tight);
-  background: var(--color-background);
-  border: 1px solid var(--color-text);
-  border-radius: var(--radius);
-}
-
 .artist {
-  color: var(--color-text-muted);
+  margin: 0;
   font-size: var(--font-size-small);
+  font-style: italic;
+  color: var(--color-text-muted);
 }
 
 .artistName {
+  font-style: normal;
   color: var(--color-text);
-  font-weight: var(--font-weight-strong);
 }
 
-@container (max-width: 32rem) {
-  .row {
-    padding-left: var(--space-4);
-    padding-right: var(--space-4);
-  }
+.powerToughness {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-lead);
+  font-variant-numeric: tabular-nums;
 }

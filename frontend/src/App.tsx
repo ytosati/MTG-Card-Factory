@@ -1,16 +1,18 @@
 // Application shell: a small hash-based screen switch (no router library) behind the readiness gate.
 // Details: specs/plan.md, section 13; spec RN-28, RN-40, RN-49.
-import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { getStatus } from "./api/client";
 import styles from "./App.module.css";
 import { BrandMark } from "./components/BrandMark";
 import { cx } from "./components/classNames";
+import { Starfield } from "./components/Starfield";
 import { StatusIcon, toneStyles } from "./components/StatusIcon";
 import type { GenerationResult, RevisionFailure, StatusResponse } from "./api/types";
 import { Screen } from "./components/Screen";
 import { useHeartbeat } from "./hooks/useHeartbeat";
+import { StarfieldWarpContext } from "./hooks/useStarfieldWarp";
 import { RequestScreen } from "./screens/RequestScreen";
 import { ResultScreen } from "./screens/ResultScreen";
 import { SetupScreen } from "./screens/SetupScreen";
@@ -102,7 +104,7 @@ function StoppedNotice() {
     <div className={styles.stoppedNotice} role="alert">
       <div className={cx(styles.barInner, toneStyles.tone)}>
         <StatusIcon tone="danger" className={styles.stoppedIcon} />
-        <div>
+        <div className={toneStyles.toneBody}>
           <p className={styles.stoppedTitle}>Card Factory has stopped.</p>
           <p>To start it again, double-click the start file in its folder and use the new tab it opens.</p>
         </div>
@@ -207,6 +209,8 @@ function Shell() {
   }, [readAgain]);
 
   const [generated, setGenerated] = useState<GenerationResult | null>(null);
+  // Set by the screen shown while a card is generated, so the sky travels faster behind it.
+  const [warp, setWarp] = useState(false);
 
   const onGenerated = useCallback((result: GenerationResult) => {
     setGenerated(result);
@@ -251,30 +255,53 @@ function Shell() {
 
   return (
     <div className={styles.app}>
-      {stopped && <StoppedNotice />}
+      {/* The night sky behind every screen: decorative, still under reduced motion. */}
+      <div className={styles.sky} aria-hidden="true">
+        <Starfield className={styles.stars} speed={warp ? "generating" : "rest"} />
+      </div>
       <header className={styles.header}>
         <div className={cx(styles.barInner, styles.headerInner)}>
           <span className={styles.name}>
             <BrandMark />
             Card Factory
           </span>
-          <nav aria-label="Screens" className={styles.nav}>
-            {screens.map((entry) => (
-              <a key={entry.route} href={entry.route} aria-current={entry === current ? "page" : undefined}>
-                {entry.label}
-              </a>
-            ))}
+          <nav aria-label="Screens">
+            <ul className={styles.nav}>
+              {screens.map((entry) => (
+                <li key={entry.route}>
+                  <a href={entry.route} aria-current={entry === current ? "page" : undefined}>
+                    <PlaceStar />
+                    {entry.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </nav>
         </div>
       </header>
+      {stopped && <StoppedNotice />}
       {readiness.kind === "unknown" && <ReadinessNotice onRetry={retry} />}
-      {current === null ? (
-        <Screen>
-          <p role="status">Checking the card database…</p>
-        </Screen>
-      ) : (
-        <Fragment key={current.route}>{current.render({ onReady: readAgain, onGenerated, revisionFailureOf })}</Fragment>
-      )}
+      {/* Keyed by the address, so each new screen settles in with the short screen transition. */}
+      <div className={styles.view} key={current === null ? "checking" : current.route}>
+        {current === null ? (
+          <Screen>
+            <p role="status">Checking the card database…</p>
+          </Screen>
+        ) : (
+          <StarfieldWarpContext.Provider value={setWarp}>
+            {current.render({ onReady: readAgain, onGenerated, revisionFailureOf })}
+          </StarfieldWarpContext.Provider>
+        )}
+      </div>
     </div>
+  );
+}
+
+/** The four-pointed star that marks the current place in the navigation. */
+function PlaceStar() {
+  return (
+    <svg className={styles.placeStar} viewBox="0 0 10 10" width="7" height="7" aria-hidden="true" focusable="false">
+      <path d="M5 0 L5.9 4.1 L10 5 L5.9 5.9 L5 10 L4.1 5.9 L0 5 L4.1 4.1 Z" fill="currentColor" />
+    </svg>
   );
 }

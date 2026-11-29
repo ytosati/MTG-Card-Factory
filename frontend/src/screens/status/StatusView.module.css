@@ -1,113 +1,348 @@
-/* Status screen: configuration values, settings lists, database readiness and data sources. */
+/* Status screen: the title, its verdict and action on one side, the ruled readouts on the other
+   (frontend/DESIGN.md, "Rules, not boxes" and "Lists and tables"). */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12) var(--space-16);
+  align-items: start;
+  max-width: none;
+}
+
+.intro {
+  min-width: 0;
+  max-width: var(--measure-column);
+}
+
+.summary {
+  max-width: 44ch;
+  margin-bottom: 0;
+}
+
+/* The count of settings to fix, under a hairline: led by a cyan star when all is well, in the danger tone when not. */
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-8) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+}
+
+.verdict > svg {
+  margin-top: 0;
+}
+
+.verdictStar {
+  flex: none;
+  color: var(--color-highlight);
+}
+
+.verdictToFix {
+  color: var(--color-danger-text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  margin-top: var(--space-6);
+}
+
+/* The one action of the screen, its star turning a quarter under the pointer. */
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-inline: var(--space-6);
+}
+
+.primaryStar {
+  flex: none;
+  transition: transform var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover .primaryStar {
+    transform: rotate(45deg);
+  }
+}
+
+/* A read in progress: a muted line led by a star that glows while it waits (still under reduced motion). */
+@keyframes twinkle {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7) rotate(45deg);
+  }
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-8) 0 0;
+  color: var(--color-text-muted);
+}
+
+.loading::before {
+  content: "";
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  background: var(--color-highlight);
+  clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%);
+  animation: twinkle calc(var(--motion-duration-screen) * 5) var(--motion-easing-in-out) infinite;
+}
+
+.error {
+  max-width: 36rem;
+  margin-top: var(--space-8);
+}
+
+/* The failed read: the danger icon beside its words, in the message box of the tone. */
+.alert {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.alertBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The readouts: one section per subject, its name in the margin, its rows beside it. */
+.readouts {
+  min-width: 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-8) 0;
+  border-top: 1px solid var(--color-rule-strong);
+}
+
+.section + .section {
+  border-top-color: var(--color-border);
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.sectionStar {
+  flex: none;
+  color: var(--color-accent-ink);
+}
+
+.sectionDanger .sectionHeading,
+.sectionDanger .sectionStar {
+  color: var(--color-danger-text);
+}
+
+.sectionBody {
+  min-width: 0;
+}
+
+/* Facts: the term in small tracked capitals, the value in starlight. */
+.facts {
+  margin: 0;
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1) var(--space-6);
+  align-items: baseline;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.fact:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.fact dt {
+  color: var(--color-text-faint);
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  text-transform: uppercase;
+}
+
+.fact dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+}
+
+.valueUnset {
+  color: var(--color-text-muted);
+}
+
 .valueDanger {
   color: var(--color-danger-text);
   font-weight: var(--font-weight-strong);
 }
 
-/* Values and lists are ruled rows on the paper, not boxes (frontend/DESIGN.md, "Lists and tables"). */
-.fields {
-  margin: 0;
-  border-top: 1px solid var(--color-rule-strong);
+/* Yes as a lit star, No as an empty ring: the answer reads at a glance and in words. */
+.answer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
-.field {
-  display: grid;
-  grid-template-columns: 12rem 1fr;
-  gap: var(--space-4);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--color-border);
+.answerStar {
+  flex: none;
+  color: var(--color-highlight);
 }
 
-.field dt {
-  color: var(--color-text-muted);
+.answerRing {
+  flex: none;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border: 1px solid var(--color-text-faint);
+  border-radius: 50%;
 }
 
-.field dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
+/* A setting to fix or a notice: the tone's icon and words on the ground, between hairlines; no box. */
 .settings {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--color-rule-strong);
 }
 
-.settings li {
+.issue {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  margin: 0;
   padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border);
   overflow-wrap: anywhere;
 }
 
-.settings li:not(.toFixItem) {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+.settings .issue:first-child,
+.sectionBody > .issue:first-child {
+  padding-top: 0;
+  border-top: 0;
 }
 
-.settings code {
-  align-self: flex-start;
-}
-
-.settingsToFix li {
-  padding-left: var(--space-3);
-  padding-right: var(--space-3);
-  background: var(--color-danger-surface);
-  border-bottom-color: var(--color-danger-border);
-}
-
-.dangerIcon {
+.issueIcon {
   color: var(--color-danger-text);
 }
 
-.settingsIgnored li {
-  color: var(--color-text-muted);
-  background: transparent;
-}
-
-.notice {
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-notice-surface);
+.issueNotice {
+  margin-top: var(--space-3);
   color: var(--color-notice-text);
-  border: 1px solid var(--color-notice-border);
-  border-radius: var(--radius-small);
 }
 
-.fileUnreadable {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-danger-surface);
-  border: 1px solid var(--color-danger-border);
-  border-radius: var(--radius-small);
+.issueNotice .issueIcon {
+  color: var(--color-notice-text);
 }
 
-.fileUnreadable code {
+.issueBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.setting {
   align-self: flex-start;
+  padding: 0;
+  background: none;
+  color: var(--color-danger-text);
+  font-size: var(--font-size-small);
 }
 
+.settingsIgnored .issue {
+  color: var(--color-text-muted);
+}
+
+.settingsIgnored .setting {
+  color: var(--color-text);
+}
+
+.ignoredMark {
+  display: grid;
+  place-items: center;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  margin-top: calc((var(--line-height-body) * 1em - var(--icon-size)) / 2);
+}
+
+.ignoredMark::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1px solid var(--color-text-faint);
+  border-radius: 50%;
+}
+
+.hint {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+/* Readiness in the card's serif, marked by its tone. */
 .readiness {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid;
-  border-radius: var(--radius-small);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.3125rem;
+  line-height: var(--line-height-snug);
 }
 
-.readinessReady {
-  background: var(--color-success-surface);
+.readinessIcon {
+  margin-top: calc((var(--line-height-snug) * 1em - var(--icon-size)) / 2);
+}
+
+.readinessReady .readinessIcon {
   color: var(--color-success-text);
-  border-color: var(--color-success-border);
 }
 
-.readinessMissing {
-  background: var(--color-notice-surface);
+.readinessMissing .readinessIcon {
   color: var(--color-notice-text);
-  border-color: var(--color-notice-border);
 }
 
-.readinessMissing a {
-  color: inherit;
-  font-weight: var(--font-weight-bold);
+.subhead {
+  margin: var(--space-8) 0 var(--space-3);
+  color: var(--color-text-faint);
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  text-transform: uppercase;
 }
 
 .sources {
@@ -119,45 +354,54 @@
 
 .source {
   padding: var(--space-4) 0;
-  border-bottom: 1px solid var(--color-border);
+}
+
+.source + .source {
+  border-top: 1px solid var(--color-border);
 }
 
 .sourceName {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-3);
   font-family: var(--font-display);
   font-size: var(--font-size-lead);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-regular);
 }
 
-.sourceDetails {
-  margin: 0;
-  font-size: var(--font-size-small);
-}
-
-.sourceDetail {
-  display: grid;
-  grid-template-columns: 7rem 1fr;
-  gap: var(--space-4);
-  padding: var(--space-1) 0;
-}
-
-.sourceDetail dt {
+.url {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
 }
 
-.sourceDetail dd {
-  margin: 0;
-  overflow-wrap: anywhere;
+/* A tablet and up: facts and section names take their own columns. */
+@container (min-width: 37.5rem) {
+  .fact {
+    grid-template-columns: minmax(9rem, 0.8fr) minmax(0, 1.4fr);
+  }
+
+  .section {
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: var(--space-4) var(--space-8);
+  }
+
+  .sectionHeading {
+    align-self: start;
+    padding-top: 0.125rem;
+  }
 }
 
-.sourceUrl {
-  font-family: var(--font-mono);
-}
+/* A desktop: the title and its action beside the readouts, staying in view while they scroll. */
+@container (min-width: 64rem) {
+  .layoutSplit {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  }
 
-@container (max-width: 32rem) {
-  .field,
-  .sourceDetail {
-    grid-template-columns: 1fr;
-    gap: 0;
+  .layoutSplit .intro {
+    position: sticky;
+    top: var(--space-8);
+  }
+
+  .layoutSplit .readouts {
+    margin-top: var(--space-4);
   }
 }

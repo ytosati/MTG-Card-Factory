@@ -133,4 +133,6 @@
   --motion-duration-medium: 0ms;
   --motion-press-offset: 0px;
   --motion-enter-offset: 0px;
+  --motion-duration-screen: 0ms;
+  --motion-screen-offset: 0px;
 }

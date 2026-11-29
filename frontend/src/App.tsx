@@ -254,6 +254,8 @@ function Shell() {
     const previous = shownRouteRef.current;
     shownRouteRef.current = current.route;
     if (previous === null || previous === current.route) return;
+    // A new screen opens at its top, also when the link that opened it was far down the previous one.
+    document.documentElement.scrollTop = 0;
     const focusLost = document.activeElement === null || document.activeElement === document.body;
     if (!focusHeadingRef.current && !focusLost) return;
     focusHeadingRef.current = false;

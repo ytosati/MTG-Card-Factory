@@ -16,6 +16,7 @@ import { ProgressBar, progressOf, progressStyles } from "../../components/Progre
 import { Screen, screenStyles } from "../../components/Screen";
 import { StatusIcon, toneStyles } from "../../components/StatusIcon";
 import { StepConstellation } from "../../components/StepConstellation";
+import { motionOffAt } from "../../hooks/useMotionOff";
 import { useStarfieldWarp } from "../../hooks/useStarfieldWarp";
 import { requestCopy as copy } from "./copy";
 import type { CardLanguage, GenerationStep, RequestField } from "./copy";
@@ -121,6 +122,16 @@ function useForgingStage(busy: boolean, known: number | undefined): number {
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [busy, known]);
   return known ?? stage;
+}
+
+/** Scrolls a field into view (smoothly unless motion is off) and puts the focus in it, to edit a refused idea. */
+function bringIntoView(field: HTMLElement | null) {
+  if (field === null) return;
+  // Not every environment can scroll an element (the test DOM cannot); focusing still works there.
+  if (typeof field.scrollIntoView === "function") {
+    field.scrollIntoView({ behavior: motionOffAt(field) ? "auto" : "smooth", block: "center" });
+  }
+  field.focus({ preventScroll: true });
 }
 
 /** The Request screen form. Nothing is chosen when it opens (see spec CA-26). */
@@ -309,7 +320,7 @@ export function RequestView(props: RequestViewProps) {
           </p>
         </div>
       )}
-      {failure !== null && <FailureNotice problem={failure} onEdit={() => ideaRef.current?.focus()} />}
+      {failure !== null && <FailureNotice problem={failure} onEdit={() => bringIntoView(ideaRef.current)} />}
     </>
   );
 
@@ -346,7 +357,7 @@ interface ChoiceProps {
   /** The one-line meaning, shown under the name and read as its description. */
   meaning?: string | undefined;
   meaningId?: string | undefined;
-  /** A small drawn mark after the name, such as the effort's bars. */
+  /** A small drawn mark after the name, such as the effort's stars. */
   mark?: ReactNode;
   checked: boolean;
   dataField?: string | undefined;
@@ -436,14 +447,14 @@ interface EffortGroupProps {
   onChange: (effort: GenerationEffort) => void;
 }
 
-/** Generation effort (RN-53): required, each level with its line and its bars, and the tokens of the chosen one. */
+/** Generation effort (RN-53): required, each level with its stars and its line of result and cost. */
 function EffortGroup({ id, effort, error, className, onChange }: EffortGroupProps) {
   const ids = useId();
   return (
     <fieldset
       className={className}
       aria-labelledby={`${id}-label`}
-      aria-describedby={[`${id}-tokens`, error !== undefined ? `${id}-error` : ""].join(" ").trim()}
+      aria-describedby={error !== undefined ? `${id}-error` : undefined}
     >
       <div className={styles.panelHead}>
         <p id={`${id}-label`} className={styles.rubric}>
@@ -461,27 +472,26 @@ function EffortGroup({ id, effort, error, className, onChange }: EffortGroupProp
             label={entry.name}
             meaning={entry.meaning}
             meaningId={`${ids}-effort-${entry.value}`}
-            mark={<EffortBars level={index} />}
+            mark={<EffortStars level={index} />}
             checked={effort === entry.value}
             dataField={index === 0 ? "generation_effort" : undefined}
             onChange={() => onChange(entry.value)}
           />
         ))}
       </div>
-      <p id={`${id}-tokens`} className={styles.tokens}>
-        {effort !== null ? copy.effortTokens[effort] : copy.effortHint}
-      </p>
       <FieldError id={`${id}-error`} message={error} />
     </fieldset>
   );
 }
 
-/** The effort as one to three short bars after its name: how many related cards it weighs. */
-function EffortBars({ level }: { level: number }) {
+/** The effort as one to three lit stars of three after its name: how many related cards it weighs. */
+function EffortStars({ level }: { level: number }) {
   return (
     <span className={styles.meter} aria-hidden="true">
       {EFFORT_ORDER.map((entry, index) => (
-        <span key={entry} data-on={index <= level ? "true" : "false"} />
+        <span key={entry} data-on={index <= level ? "true" : "false"}>
+          <StarGlyph size={9} />
+        </span>
       ))}
     </span>
   );

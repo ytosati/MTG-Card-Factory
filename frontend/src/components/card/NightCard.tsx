@@ -84,7 +84,47 @@ function InlineSymbol({ symbol, size }: { symbol: string; size: string }) {
   );
 }
 
-/** Rules text one paragraph per line, with each {X} shown as its mana symbol; empty lines are left out. */
+/** A planeswalker's loyalty ability: its cost (+1, −2, 0, +X, −X) and a colon open the line. */
+const LOYALTY_COST = /^\s*([+−–-](?:\d+|X)|0)\s*:\s*(.*)$/;
+
+/** The minus sign a cost is shown with, whichever dash the text used. */
+const MINUS = "−";
+
+/** The words of a line, with each {X} shown as its mana symbol. */
+function RulesLine({ line, symbolSize }: { line: string; symbolSize: string }) {
+  return (
+    <>
+      {line.split(/(\{[^{}]+\})/).map((part, at) =>
+        /^\{[^{}]+\}$/.test(part) ? <InlineSymbol key={at} symbol={part} size={symbolSize} /> : <Fragment key={at}>{part}</Fragment>,
+      )}
+    </>
+  );
+}
+
+/**
+ * A loyalty ability: the cost as a small mark at the left (pointing up to add loyalty, down to remove it, flat for
+ * zero) and the text hanging beside it. The mark carries the cost as text and the colon stays for reading and copying.
+ */
+function LoyaltyAbility({ cost, text, symbolSize }: { cost: string; text: string; symbolSize: string }) {
+  const shown = cost.replace(/^[–-]/, MINUS);
+  const direction = shown.startsWith("+") ? "up" : shown.startsWith(MINUS) ? "down" : "flat";
+  return (
+    <p className={styles.ability}>
+      <span className={styles.abilityCost} data-direction={direction}>
+        <span>{shown}</span>
+      </span>
+      <VisuallyHidden>: </VisuallyHidden>
+      <span className={styles.abilityText}>
+        <RulesLine line={text} symbolSize={symbolSize} />
+      </span>
+    </p>
+  );
+}
+
+/**
+ * Rules text one paragraph per line, with each {X} shown as its mana symbol and each loyalty ability with its cost
+ * mark; empty lines are left out.
+ */
 export function RulesText(props: { text: string; className?: string | undefined; symbolSize?: string; boxRef?: RefObject<HTMLDivElement | null> }) {
   const { text, className, symbolSize = "1em", boxRef } = props;
   return (
@@ -92,13 +132,16 @@ export function RulesText(props: { text: string; className?: string | undefined;
       {text
         .split("\n")
         .filter((line) => line.trim() !== "")
-        .map((line, index) => (
-          <p key={index}>
-            {line.split(/(\{[^{}]+\})/).map((part, at) =>
-              /^\{[^{}]+\}$/.test(part) ? <InlineSymbol key={at} symbol={part} size={symbolSize} /> : <Fragment key={at}>{part}</Fragment>,
-            )}
-          </p>
-        ))}
+        .map((line, index) => {
+          const ability = LOYALTY_COST.exec(line);
+          return ability !== null ? (
+            <LoyaltyAbility key={index} cost={ability[1]!} text={ability[2]!} symbolSize={symbolSize} />
+          ) : (
+            <p key={index}>
+              <RulesLine line={line} symbolSize={symbolSize} />
+            </p>
+          );
+        })}
     </div>
   );
 }

@@ -39,9 +39,13 @@ export const requestCopy = {
   ] as { value: PowerLevel; name: string; meaning: string }[],
   effortLabel: "Generation effort",
   efforts: [
-    { value: "low", name: "Low", meaning: "Compares with up to 8 related cards. The quickest." },
-    { value: "medium", name: "Medium", meaning: "Compares with up to 20 related cards." },
-    { value: "high", name: "High", meaning: "Compares with up to 40 related cards and adds design notes." },
+    { value: "low", name: "Low", meaning: "Quickest and lightest. Compares with up to 8 related cards." },
+    { value: "medium", name: "Medium", meaning: "Balanced. Compares with up to 20 related cards." },
+    {
+      value: "high",
+      name: "High",
+      meaning: "Slowest and heaviest. Compares with up to 40 related cards and explains its choices in design notes.",
+    },
   ] as { value: GenerationEffort; name: string; meaning: string }[],
   languageLabel: "Card language",
   languageHint: "The language of the card text. The idea can be written in any language.",
@@ -49,12 +53,6 @@ export const requestCopy = {
     { value: "en", name: "English" },
     { value: "pt-BR", name: "Portuguese (Brazil)" },
   ] as { value: CardLanguage; name: string }[],
-  effortHint: "Higher effort compares more related cards and takes longer.",
-  effortTokens: {
-    low: "Uses the fewest tokens.",
-    medium: "Uses more tokens than Low.",
-    high: "Uses the most tokens: more cards compared, and design notes.",
-  } as Record<GenerationEffort, string>,
   /** The quiet note of a group the request cannot send yet. */
   soon: "Available soon",
   required: "Required",
@@ -133,7 +131,7 @@ export const requestCopy = {
   failed: "The generation failed. Try again.",
   alreadyRunning: "A generation is already running. Wait for it to finish, then generate this card.",
   providerRefused:
-    "The provider refused the request. Card Factory sends the idea as you wrote it; edit it and try again.",
+    "The provider declined this idea, usually because of its content rules. Reword the idea and generate again.",
   lost: "Card Factory lost track of the generation. Try again.",
   unreadableResult: "The generation finished, but Card Factory could not read which card it saved. Try again.",
   unknownFailure: "Something went wrong in Card Factory. Try again.",

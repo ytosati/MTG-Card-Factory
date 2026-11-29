@@ -19,7 +19,7 @@
 //     aria-current="step" names the running step (design intent, search for related cards, draft,
 //     validation, revision, art).
 //   Alerts: refused-field names the field ("Idea or theme") and marks the idea invalid; one-at-a-time says
-//     a generation is already running; provider-refusal says the request was refused and offers a button
+//     a generation is already running; provider-refusal says the provider declined the idea and offers a button
 //     or link "Edit the request" (the idea stays as written).
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ByRoleMatcher } from "@testing-library/react";
@@ -214,7 +214,7 @@ describe("request preview: one at a time (RN-50)", () => {
 describe("request preview: provider refusal (RN-56)", () => {
   it("shows a refusal with the option to edit the request, and keeps the idea as written", () => {
     const frame = openState("provider-refusal");
-    expect(within(frame).getByRole("alert").textContent).toMatch(/refus/i);
+    expect(within(frame).getByRole("alert").textContent).toMatch(/declined/i);
     const edit =
       within(frame).queryByRole("button", { name: /edit the request/i }) ??
       within(frame).getByRole("link", { name: /edit the request/i });

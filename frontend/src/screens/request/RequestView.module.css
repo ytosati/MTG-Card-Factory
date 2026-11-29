@@ -337,9 +337,6 @@
     color: var(--color-text);
   }
 
-  .option[data-checked="false"] .choice:not(:has(input:disabled)):hover .meter > span[data-on="true"] {
-    background: var(--color-text);
-  }
 }
 
 /* The orbit: a hollow body at rest; the chosen one fills with violet and gains its tilted ring and moon. */
@@ -395,36 +392,27 @@
   display: none;
 }
 
-/* The tokens of the chosen effort, under its legend. */
-.tokens {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: var(--space-3) 0 0;
-  font-size: var(--font-size-small);
-  color: var(--color-text-muted);
-}
-
+/* Each effort's stars, one to three lit of three: unlit faint (5.7:1 on the ground), lit in starlight, violet once
+   the effort is chosen. */
 .meter {
   display: inline-flex;
   flex: none;
-  gap: 3px;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .meter > span {
-  width: 0.875rem;
-  height: 3px;
-  background: var(--color-border);
-  transition: background-color var(--motion-duration-fast) var(--motion-easing-out);
+  display: inline-flex;
+  color: var(--color-text-faint);
+  transition: color var(--motion-duration-fast) var(--motion-easing-out);
 }
 
-/* Each effort's bars: faint at rest, starlight under the pointer, violet once chosen. */
 .meter > span[data-on="true"] {
-  background: var(--color-text-faint);
+  color: var(--color-text);
 }
 
 .option[data-checked="true"] .meter > span[data-on="true"] {
-  background: var(--color-accent-ink);
+  color: var(--color-accent-ink);
 }
 
 /* Two small groups side by side in a column: the request kind and the card language. */

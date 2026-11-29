@@ -585,7 +585,7 @@ describe("RequestScreen: the running step and a refusal (RN-55, RN-56)", () => {
     await fillAndSend(IDEA, ["Green"], "medium");
     await advance(POLL_STEP_MS);
 
-    expect(alertText()).toMatch(/refused/i);
+    expect(alertText()).toMatch(/declined/i);
     expect(onGenerated).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /edit the request/i }));
 

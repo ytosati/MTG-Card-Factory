@@ -7,6 +7,7 @@ export const resultCopy = {
   rarityLabel: "Rarity",
   newRequest: "Start a blank request",
   requestFromCard: "New request from this card",
+  requestFromCardHint: "Opens Request with this card's idea, colors, power and effort.",
   loading: "Loading the card…",
   tryAgain: "Try again",
   unreadableCard: "Card Factory sent a card that could not be read. Try again.",
@@ -49,6 +50,8 @@ export const resultCopy = {
   usageInput: "Input tokens",
   usageOutput: "Output tokens",
   usageSeconds: "Seconds",
+  /** The column names a phone shows; the full ones above stay the accessible names. */
+  usageShort: { call: "Call", model: "Model", input: "In", output: "Out", seconds: "Sec" },
   usageFailed: "Failed",
   usageTotal: "Total",
 };

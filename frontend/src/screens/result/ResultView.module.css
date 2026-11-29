@@ -110,6 +110,15 @@
   gap: var(--space-3);
 }
 
+/* What the primary action carries over, in one muted line under it. */
+.actionHint {
+  max-width: var(--measure-prose);
+  margin: calc(var(--space-1) * -1) 0 0;
+  font-size: var(--font-size-small);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
 .quietAction {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius);
@@ -491,10 +500,42 @@
   color: var(--color-text-muted);
 }
 
-/* A phone: each row of a section stacks its name over its text. */
+/* The short column names wait for a phone. */
+.shortName {
+  display: none;
+}
+
+/* A phone: each row of a section stacks its name over its text; the usage table takes short column names (the full
+   ones stay for assistive technology) and stacks provider over model, so it fits 360px with no sideways scroll. */
 @container (max-width: 37.5rem) {
   .row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fullName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .shortName {
+    display: inline;
+  }
+
+  .usageModel {
+    overflow-wrap: anywhere;
+  }
+
+  .provider,
+  .model {
+    display: block;
+  }
+
+  .model {
+    margin-left: 0;
   }
 }
 

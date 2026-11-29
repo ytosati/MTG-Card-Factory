@@ -49,7 +49,8 @@ describe("CardText: the card text in rules format (T167)", () => {
     render(<CardText version={{ ...version, rules_text: "Flying\nWhenever this attacks, scry 1.\n+1: Do a thing." }} />);
     const first = screen.getByText("Flying");
     const second = screen.getByText("Whenever this attacks, scry 1.");
-    const third = screen.getByText("+1: Do a thing.");
+    // A loyalty ability sets its cost apart as a mark, so the line is found by the paragraph's whole text.
+    const third = screen.getByText((_, element) => element?.tagName === "P" && element.textContent === "+1: Do a thing.");
     expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(second.compareDocumentPosition(third) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(new Set([first, second, third]).size).toBe(3);

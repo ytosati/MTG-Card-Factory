@@ -95,7 +95,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A planeswalker's starting loyalty: its word in tracked capitals and the number in the card's diamond. */
+/* A planeswalker's starting loyalty: its word in tracked capitals and the number in starlight within the card's
+   diamond, drawn in the card's line like the power and toughness box. */
 .loyalty {
   display: inline-flex;
   align-items: center;
@@ -117,8 +118,9 @@
   width: 2rem;
   height: 2rem;
   margin: var(--space-1);
-  border: 1px solid var(--color-accent-ink);
+  border: 1px solid var(--color-rule-strong);
   border-radius: var(--radius-small);
+  color: var(--color-text);
   transform: rotate(45deg);
 }
 

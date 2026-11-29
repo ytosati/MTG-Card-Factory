@@ -134,10 +134,13 @@ function CardResult({ card }: { card: CardResponse }) {
       }
       under={
         <div className={styles.actions}>
-          <a className={styles.action} href={`#/request/from/${card.id}`}>
+          <a className={styles.action} href={`#/request/from/${card.id}`} aria-describedby="result-from-card-hint">
             <StarGlyph size={10} className={styles.actionStar} />
             {copy.requestFromCard}
-          </a>
+          </a>{" "}
+          <p id="result-from-card-hint" className={styles.actionHint}>
+            {copy.requestFromCardHint}
+          </p>{" "}
           <a className={styles.quietAction} href="#/request">
             {copy.newRequest}
           </a>
@@ -283,6 +286,21 @@ function TextOrMissing({ text, missing, className }: { text: string; missing: st
   return <p className={cx(styles.prose, className)}>{text}</p>;
 }
 
+/**
+ * A column name of the usage table: the full name, and a short one a phone shows in its place. The full name stays
+ * the accessible name on every width; the short one is drawn only.
+ */
+function ColumnName({ full, short }: { full: string; short: string }) {
+  return (
+    <>
+      <span className={styles.fullName}>{full}</span>
+      <span className={styles.shortName} aria-hidden="true">
+        {short}
+      </span>
+    </>
+  );
+}
+
 /** The text usage of the card, one row per provider call (spec RN-09, CA-16). */
 function Usage({ records }: { records: TextUsageRecord[] }) {
   const input = records.reduce((sum, record) => sum + record.input_tokens, 0);
@@ -301,16 +319,20 @@ function Usage({ records }: { records: TextUsageRecord[] }) {
             <table className={styles.usageTable}>
               <thead>
                 <tr>
-                  <th scope="col">{copy.usageCall}</th>
-                  <th scope="col">{copy.usageProviderModel}</th>
-                  <th scope="col" className={styles.number}>
-                    {copy.usageInput}
+                  <th scope="col">
+                    <ColumnName full={copy.usageCall} short={copy.usageShort.call} />
+                  </th>
+                  <th scope="col">
+                    <ColumnName full={copy.usageProviderModel} short={copy.usageShort.model} />
                   </th>
                   <th scope="col" className={styles.number}>
-                    {copy.usageOutput}
+                    <ColumnName full={copy.usageInput} short={copy.usageShort.input} />
                   </th>
                   <th scope="col" className={styles.number}>
-                    {copy.usageSeconds}
+                    <ColumnName full={copy.usageOutput} short={copy.usageShort.output} />
+                  </th>
+                  <th scope="col" className={styles.number}>
+                    <ColumnName full={copy.usageSeconds} short={copy.usageShort.seconds} />
                   </th>
                 </tr>
               </thead>

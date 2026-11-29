@@ -79,7 +79,7 @@ class TextUsageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UsageRecord
-        fields = ["provider", "model", "input_tokens", "output_tokens", "outcome", "created_at"]
+        fields = ["provider", "model", "input_tokens", "output_tokens", "seconds", "outcome", "created_at"]
 
 
 class UsageSerializer(serializers.Serializer):
@@ -161,6 +161,9 @@ class CardSerializer(serializers.Serializer):
     """A card with its current version and its usage (see spec RN-26, RN-09)."""
 
     id = serializers.UUIDField()
+    idea = serializers.CharField()
+    color_identity = serializers.ListField(child=serializers.CharField())
+    power_level = serializers.CharField()
     generation_effort = serializers.CharField()
     current_version = CardVersionSerializer(allow_null=True)
     usage = CardUsageSerializer()

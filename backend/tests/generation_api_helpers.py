@@ -54,7 +54,7 @@ CARD_VERSION_FIELDS = {
     "validation",
 }
 COMPARABLE_FIELDS = {"oracle_id", "name", "role"}
-TEXT_RECORD_FIELDS = {"provider", "model", "input_tokens", "output_tokens", "outcome", "created_at"}
+TEXT_RECORD_FIELDS = {"provider", "model", "input_tokens", "output_tokens", "seconds", "outcome", "created_at"}
 
 PROVIDER = "openai"
 MODEL = "fake-text-model-1"
@@ -69,16 +69,18 @@ GREEN_WHITE_REQUEST = {
     "idea": "An elf that makes the lanterns of the forest glow and grows the army.",
     "color_identity": ["G", "W"],
     "power_level": "medium",
+    "generation_effort": "medium",
 }
 
 COLORLESS_REQUEST = {
     "idea": "A clockwork lantern that builds small servants.",
     "color_identity": [],
     "power_level": "casual",
+    "generation_effort": "low",
 }
 
-# A rejected draft: the stated mana value does not match the cost {2}{G}{W}.
-MISMATCH = {"mana_value": 5}
+# A rejected draft: the symbols of the cost {2}{G}{W} are out of printed order (RN-17).
+MISMATCH = {"mana_cost": "{G}{W}{2}"}
 
 _CLEAR_FTS = "DELETE FROM oracle_fts"
 _FILL_FTS = (

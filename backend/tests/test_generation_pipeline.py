@@ -16,8 +16,7 @@ API under test:
     `providers.factory.text_adapter().adapter` (replaced here by the fake),
     and runs, in order: the design call (plan_card), the draft call
     (draft_card), then `validators.validate()` on the draft with the
-    request's identity and idea and `catalog.selectors.existing_card_names()`,
-    so the name check runs. A rejected draft gets exactly one revision call
+    request's identity and idea. A rejected draft gets exactly one revision call
     (system prompt `load_prompt("revision")`, schema `REVISION_SCHEMA`, one
     user message that carries the request, the design intent, the candidates,
     the rejected draft and its causes). The revision replaces every card
@@ -70,7 +69,6 @@ from providers.errors import (
 from tests.config_files import FAKE_TEXT_KEY, full_text_settings, write_settings
 from tests.job_helpers import inline_runner
 from tests.project_environment import is_project_variable
-from validators.name import EXISTING_NAME_MESSAGE
 
 pytestmark = pytest.mark.django_db
 
@@ -251,8 +249,8 @@ def _revision(catalog, comparables=None, **overrides):
     return _card(comparables, **values)
 
 
-# A rejected draft: the stated mana value does not match the cost.
-MISMATCH = {"mana_value": 5}
+# A rejected draft: the symbols of the cost are out of printed order (RN-17).
+MISMATCH = {"mana_cost": "{G}{W}{2}"}
 
 
 def _generate(request=GREEN_WHITE_REQUEST):
@@ -302,7 +300,6 @@ def _nothing_saved():
 
 def _expected_validation(version, request):
     """The validation result of the stored fields, computed again by the validators."""
-    from catalog.selectors import existing_card_names
     from validators import validate
 
     fields = {
@@ -310,7 +307,7 @@ def _expected_validation(version, request):
         for name in ("name", "mana_cost", "mana_value", "type_line", "rules_text", "power", "toughness", "rarity")
     }
     validator_request = {"requested_color_identity": list(request["color_identity"]), "idea": request["idea"]}
-    return validate(fields, None, validator_request, existing_card_names()).to_dict()
+    return validate(fields, None, validator_request).to_dict()
 
 
 # --- An approved draft (RN-14) -----------------------------------------------
@@ -444,18 +441,7 @@ def test_t48_rn14_rn22_power_indicator_does_not_decide_the_status(fake, catalog)
     assert version.power_indicator == "too_strong"
 
 
-# --- The name check runs with the existing names (RN-51) ---------------------
-
-
-def test_t48_rn51_validation_runs_the_name_check_with_existing_card_names(fake, catalog):
-    """RN-51: the stored validation lists the name check as run, not skipped."""
-    fake.add_response(_design(), DESIGN_USAGE)
-    fake.add_response(_draft(catalog), DRAFT_USAGE)
-
-    version = _only_version(_generate())
-
-    assert "name" in version.validation["checks_run"]
-    assert "name" not in version.validation["skipped"]
+# --- Names of existing cards are not checked (RN-51, CA-91) -----------------
 
 
 @pytest.mark.parametrize(
@@ -463,33 +449,31 @@ def test_t48_rn51_validation_runs_the_name_check_with_existing_card_names(fake, 
     ["Lanternroot Shaman", "  LANTERNROOT   shaman ", "Gloamlight Ascendant"],
     ids=["card-name", "spacing-and-case", "face-name"],
 )
-def test_t48_rn51_ca11_draft_named_after_existing_card_is_rejected_and_revised(fake, catalog, existing):
-    """RN-51 / CA-11: a draft with the name of a catalog card or face is rejected by the name check and revised."""
+def test_t161_rn51_ca91_draft_named_after_existing_card_or_face_is_approved_without_revision(fake, catalog, existing):
+    """RN-51 / CA-91: a draft with the name of a catalog card or face is not rejected for its name."""
     fake.add_response(_design(), DESIGN_USAGE)
     fake.add_response(_draft(catalog, name=existing), DRAFT_USAGE)
-    fake.add_response(_revision(catalog), REVISION_USAGE)
 
     version = _only_version(_generate())
 
-    assert len(fake.calls) == 3
-    assert EXISTING_NAME_MESSAGE in fake.calls[2].messages[0]["content"]
+    assert len(fake.calls) == 2
     assert version.status == "approved"
-    assert version.origin == "revised"
-    assert version.name == "Vellwood Lanternwarden"
+    assert version.origin == "generated"
+    assert version.name == existing
+    assert "name" not in version.validation["checks_run"]
+    assert "name" not in version.validation["skipped"]
 
 
 # --- CA-10: an invalid draft never appears as approved -----------------------
 
 
 REJECTED_DRAFTS = {
-    "mana-value-mismatch": ({"mana_value": 5}, ("mana_cost", "mana_value_mismatch")),
     "malformed-cost": ({"mana_cost": "2GW"}, ("mana_cost", None)),
     "symbols-out-of-order": ({"mana_cost": "{G}{W}{2}"}, ("mana_cost", "symbol_order")),
     "black-in-cost": ({"mana_cost": "{2}{G}{B}"}, ("color_identity", "outside_identity")),
     "hybrid-outside-identity": ({"mana_cost": "{2}{G}{W/B}"}, ("color_identity", "outside_identity")),
     "phyrexian-outside-identity": ({"mana_cost": "{2}{G}{U/P}"}, ("color_identity", "outside_identity")),
     "symbol-in-rules-text": ({"rules_text": "{T}: Add {R}."}, ("color_identity", "outside_identity")),
-    "existing-name": ({"name": "Glowmoss Herder"}, ("name", "existing_name")),
 }
 
 
@@ -510,9 +494,7 @@ def test_t48_ca10_invalid_draft_never_appears_as_approved(fake, catalog, overrid
     assert any(c["check"] == check and (code is None or c["code"] == code) for c in version.validation["causes"])
 
 
-# A draft stating a negative mana value is rejected too; only its revision into a valid card is
-# covered, since a stored version holds a non-negative mana value (plan section 4).
-REVISED_DRAFTS = {**REJECTED_DRAFTS, "negative-mana-value": ({"mana_value": -1}, ("mana_cost", "mana_value_mismatch"))}
+REVISED_DRAFTS = REJECTED_DRAFTS
 
 
 @pytest.mark.parametrize("overrides,_cause", REVISED_DRAFTS.values(), ids=REVISED_DRAFTS.keys())
@@ -568,16 +550,17 @@ def test_t48_ca11_rejected_draft_fixed_by_the_revision_is_saved_approved_with_or
     assert version.design_intent == DESIGN_INTENT
 
 
-def test_t48_ca11_negative_mana_value_fixed_by_the_revision_is_saved_approved(fake, catalog):
-    """CA-11 / RN-17: a draft stating a negative mana value is rejected; the fixed revision is saved approved."""
+def test_t175_rn17_ca02_a_stated_mana_value_never_rejects_and_the_saved_value_is_computed(fake, catalog):
+    """RN-17 / CA-02: a draft stating a wrong mana value for {2}{G}{W} is approved and saved with 4."""
     fake.add_response(_design(), DESIGN_USAGE)
-    fake.add_response(_draft(catalog, mana_value=-1), DRAFT_USAGE)
-    fake.add_response(_revision(catalog), REVISION_USAGE)
+    fake.add_response(_draft(catalog, mana_value=9), DRAFT_USAGE)
 
     version = _only_version(_generate())
 
+    assert len(fake.calls) == 2
     assert version.status == "approved"
     assert version.mana_value == 4
+    assert all(cause["code"] not in ("mana_value_mismatch", "mana_value_invalid") for cause in version.validation["causes"])
 
 
 def test_t48_ca11_draft_rejected_twice_is_saved_rejected_with_the_revision_causes_and_no_third_call(fake, catalog):
@@ -597,21 +580,8 @@ def test_t48_ca11_draft_rejected_twice_is_saved_rejected_with_the_revision_cause
     assert version.mana_cost == "{2}{G}{B}"
     assert ("color_identity", "outside_identity") in _cause_codes(version)
     # The draft's cause was fixed by the revision, so only the revision's causes are listed.
-    assert ("mana_cost", "mana_value_mismatch") not in _cause_codes(version)
+    assert ("mana_cost", "symbol_order") not in _cause_codes(version)
     assert all(cause["message"].strip() for cause in version.validation["causes"])
-
-
-def test_t48_ca11_revision_still_named_after_an_existing_card_is_saved_rejected(fake, catalog):
-    """CA-11 / RN-51: a revision that keeps an existing face name is rejected by the name check again."""
-    fake.add_response(_design(), DESIGN_USAGE)
-    fake.add_response(_draft(catalog, name="Gloamlight Sentinel"), DRAFT_USAGE)
-    fake.add_response(_revision(catalog, name="Gloamlight Sentinel"), REVISION_USAGE)
-
-    version = _only_version(_generate())
-
-    assert len(fake.calls) == 3
-    assert version.status == "rejected"
-    assert ("name", "existing_name") in _cause_codes(version)
 
 
 def test_t48_rn15_revision_call_uses_revision_prompt_schema_and_carries_draft_and_causes(fake, catalog):
@@ -672,7 +642,7 @@ def _draft_saved_rejected(card, catalog, draft):
     assert version.power_indicator == draft["power_indicator"]
     assert version.design_intent == DESIGN_INTENT
     assert version.comparables[0]["oracle_id"] == str(catalog["lanternroot"].oracle_id)
-    assert ("mana_cost", "mana_value_mismatch") in _cause_codes(version)
+    assert ("mana_cost", "symbol_order") in _cause_codes(version)
     return version
 
 
@@ -1172,18 +1142,16 @@ def test_t48_rn14_negative_mana_value_is_stored_as_zero_with_agreeing_validation
 
 
 def test_t48_rn14_huge_mana_value_is_stored_bounded_with_agreeing_validation(fake, catalog):
-    """RN-14 / CA-10: a mana value of 2**63 is saved, bounded, with no overflow, and the stored validation
-    is the validators' result for the stored fields."""
+    """RN-14 / RN-17 / CA-10: a stated mana value of 2**63 is ignored: the saved value is computed from the
+    mana cost, and the stored validation is the validators' result for the stored fields."""
     fake.add_response(_design(), DESIGN_USAGE)
     fake.add_response(_draft(catalog, mana_value=2**63), DRAFT_USAGE)
-    fake.add_response(_revision(catalog, mana_value=2**63), REVISION_USAGE)
 
     version = _only_version(_generate())
 
-    assert isinstance(version.mana_value, int)
-    assert 0 <= version.mana_value < 2**63
+    assert version.mana_value == 4
     assert version.validation == _expected_validation(version, GREEN_WHITE_REQUEST)
-    assert version.status == version.validation["status"] == "rejected"
+    assert version.status == version.validation["status"] == "approved"
 
 
 # --- cards.services.create_card -----------------------------------------------

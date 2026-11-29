@@ -109,5 +109,6 @@ class UsageRecord(models.Model):
     model = models.CharField(max_length=100)
     input_tokens = models.PositiveIntegerField(default=0)
     output_tokens = models.PositiveIntegerField(default=0)
+    seconds = models.FloatField(default=0)
     outcome = models.CharField(max_length=16, choices=Outcome.choices)
     created_at = models.DateTimeField(auto_now_add=True)

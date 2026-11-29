@@ -22,6 +22,9 @@ def card_detail(card_id):
         return None
     return {
         "id": card.pk,
+        "idea": card.idea,
+        "color_identity": card.requested_color_identity,
+        "power_level": card.power_level,
         "generation_effort": card.generation_effort,
         "current_version": card.current_version,
         "usage": {"text": usage_for(card)},

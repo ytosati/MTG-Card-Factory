@@ -400,6 +400,12 @@ export const jobGenerationKeyRejected = {
 
 export const cardGenerated = {
   id: "00000000-0000-4000-8000-000000000001",
+  idea: "An elf that makes the lanterns of the forest glow and grows the army.",
+  color_identity: [
+    "G",
+    "W",
+  ],
+  power_level: "medium",
   generation_effort: "medium",
   current_version: {
     name: "Vellwood Lanternkeeper",
@@ -436,7 +442,7 @@ export const cardGenerated = {
       checks_run: [
         "mana_cost",
         "color_identity",
-        "name",
+        "card_type",
       ],
       causes: [],
       skipped: [],
@@ -450,6 +456,7 @@ export const cardGenerated = {
         model: "fake-text-model-1",
         input_tokens: 812,
         output_tokens: 143,
+        seconds: 0.0,
         outcome: "ok",
         created_at: "2000-01-01T00:00:00Z",
       },
@@ -458,6 +465,7 @@ export const cardGenerated = {
         model: "fake-text-model-1",
         input_tokens: 2405,
         output_tokens: 388,
+        seconds: 0.0,
         outcome: "ok",
         created_at: "2000-01-01T00:00:00Z",
       },

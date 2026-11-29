@@ -3,7 +3,7 @@
 RN-17: official mana symbols, in the printed order ({X}, which may repeat, then
 at most one generic number, then {C}, then {S}, then one group of colored,
 hybrid and Phyrexian symbols in any order among themselves); the mana value is
-computed as the Comprehensive Rules define it and the stated value must match;
+computed by the application as the Comprehensive Rules define it (T175: a stated value is never a cause);
 a card with no mana cost is accepted with mana value 0 and is different from a
 cost of {0}.
 
@@ -49,42 +49,34 @@ def _mana_value(cost):
     return mana_value(cost)
 
 
-# --- CA-02 -------------------------------------------------------------------
+# --- CA-02 and the computed mana value (T175) -------------------------------
 
 
-def test_t28_ca02_two_generic_plus_green_stated_as_four_is_rejected_and_the_cause_is_named():
-    """CA-02 (RN-17): {2}{G} has mana value 3; a stated value of 4 is rejected with a named cause."""
-    causes = _assert_rejected(card(mana_cost="{2}{G}", mana_value=4))
-
-    cause = next(c for c in causes if c["code"] == "mana_value_mismatch")
-    assert "4" in cause["message"] and "3" in cause["message"], cause["message"]
-
-
-def test_t28_ca02_two_generic_plus_green_stated_as_three_is_accepted():
-    """CA-02 (RN-17): the same cost with its correct value 3 is accepted."""
+def test_t175_ca02_two_generic_plus_green_has_mana_value_three():
+    """CA-02 (RN-17): {2}{G} has mana value 3, computed by the application."""
+    assert _mana_value("{2}{G}") == 3
     _assert_accepted(card(mana_cost="{2}{G}", mana_value=3))
 
 
-@pytest.mark.parametrize("stated", [0, 2, 5, -3, 999999])
-def test_t28_rn17_any_other_stated_value_is_a_mismatch(stated):
-    """RN-17 / CA-02: a stated value other than the computed one (zero, lower, higher, negative, huge) is rejected."""
-    causes = _assert_rejected(card(mana_cost="{2}{G}", mana_value=stated))
-
-    assert any(c["code"] == "mana_value_mismatch" for c in causes)
+@pytest.mark.parametrize("stated", [0, 2, 4, 5, -3, 999999, "3", 3.5, None, True, [3], {"value": 3}])
+def test_t175_rn17_a_stated_value_is_never_a_cause(stated):
+    """RN-17 (T175): the stated value, right, wrong or malformed, is not checked: no cause about it."""
+    _assert_accepted(card(mana_cost="{2}{G}", mana_value=stated))
 
 
-@pytest.mark.parametrize("stated", ["3", 3.5, None, True, [3], {"value": 3}])
-def test_t28_rn17_a_stated_value_that_is_not_an_integer_is_rejected(stated):
-    """RN-17: a malformed provider response (text, fraction, null, boolean, list, object) never matches."""
-    _assert_rejected(card(mana_cost="{2}{G}", mana_value=stated))
-
-
-def test_t28_rn17_a_missing_stated_value_is_rejected():
-    """RN-17: a draft that states no mana value cannot match its cost."""
+def test_t175_rn17_a_missing_stated_value_is_not_a_cause():
+    """RN-17 (T175): a draft that states no mana value is accepted."""
     draft = card(mana_cost="{2}{G}")
     del draft["mana_value"]
 
-    _assert_rejected(draft)
+    _assert_accepted(draft)
+
+
+def test_t175_rn17_no_cause_code_is_about_a_stated_value():
+    """RN-17 (T175): a rejected cost never carries a mismatch or invalid-value cause."""
+    causes = _assert_rejected(card(mana_cost="{G}{2}", mana_value=99))
+
+    assert all(c["code"] not in ("mana_value_mismatch", "mana_value_invalid") for c in causes), causes
 
 
 # --- CA-66 -------------------------------------------------------------------
@@ -94,13 +86,6 @@ def test_t28_ca66_x_two_white_hybrid_green_phyrexian_has_mana_value_three():
     """CA-66 (RN-17): {X}{2/W}{G/P} has mana value 3 (X is 0, {2/W} is 2, {G/P} is 1)."""
     assert _mana_value("{X}{2/W}{G/P}") == 3
     _assert_accepted(card(mana_cost="{X}{2/W}{G/P}", mana_value=3))
-
-
-def test_t28_ca66_x_two_white_hybrid_green_phyrexian_stated_otherwise_is_rejected():
-    """CA-66 (RN-17): stating 4 (counting X) or 2 (counting {2/W} as 1) for {X}{2/W}{G/P} is rejected."""
-    for stated in (4, 2):
-        causes = _assert_rejected(card(mana_cost="{X}{2/W}{G/P}", mana_value=stated))
-        assert any(c["code"] == "mana_value_mismatch" for c in causes)
 
 
 def test_t28_ca66_land_with_no_mana_cost_is_accepted_with_mana_value_zero():
@@ -135,7 +120,7 @@ def test_t28_ca66_two_generic_numbers_are_rejected():
     """CA-66 (RN-17): {1}{1}{G} is rejected (at most one generic number)."""
     causes = _assert_rejected(card(mana_cost="{1}{1}{G}", mana_value=3))
 
-    assert any(c["code"] != "mana_value_mismatch" for c in causes), causes
+    assert any(c["code"] == "repeated_generic" for c in causes), causes
 
 
 # --- Missing cost and {0} ----------------------------------------------------
@@ -145,6 +130,11 @@ def test_t28_rn17_zero_cost_is_accepted_with_mana_value_zero():
     """RN-17: the cost {0} is well formed and has mana value 0."""
     assert _mana_value("{0}") == 0
     _assert_accepted(card(name="Glimmerdust Trinket", mana_cost="{0}", mana_value=0, type_line="Artifact"))
+
+
+def test_t156_rn17_zero_alone_is_accepted_with_mana_value_zero():
+    """RN-17 / CA-66 (T156): the cost {0} alone is accepted with mana value 0."""
+    assert _mana_value("{0}") == 0
 
 
 def test_t28_rn17_missing_cost_is_different_from_zero_cost():
@@ -158,11 +148,12 @@ def test_t28_rn17_missing_cost_is_different_from_zero_cost():
     assert zero["mana_cost"] == "{0}"
 
 
-def test_t28_rn17_missing_cost_with_a_nonzero_stated_value_is_rejected():
-    """RN-17: a card with no mana cost has mana value 0, so a stated 1 is a mismatch."""
-    causes = _assert_rejected(land(mana_value=1))
+@pytest.mark.parametrize("cost", ["{0}{G}", "{X}{0}", "{0}{C}", "{00}", "{0}{0}", "{1}{0}", "{01}", "{007}"])
+def test_t156_ca66_zero_is_written_alone_and_a_generic_number_has_no_leading_zero(cost):
+    """RN-17 / CA-66 (T156): {0}{G}, {X}{0}, {0}{C} and {00} are rejected, as are other mixes and leading zeros."""
+    causes = _assert_rejected(card(mana_cost=cost, mana_value=0))
 
-    assert any(c["code"] == "mana_value_mismatch" for c in causes)
+    assert all(c["code"] not in ("mana_value_mismatch", "mana_value_invalid") for c in causes), causes
 
 
 # --- Mana value as the Comprehensive Rules define it --------------------------
@@ -221,10 +212,9 @@ def test_t28_rn17_mana_value_follows_the_comprehensive_rules(cost, value):
 )
 def test_t28_rn17_symbols_out_of_printed_order_are_rejected(cost):
     """RN-17: {X}, then one generic number, then {C}, then {S}, then one colored, hybrid and Phyrexian group."""
-    draft = card(mana_cost=cost, mana_value=0)
-    causes = _assert_rejected(draft)
+    causes = _assert_rejected(card(mana_cost=cost, mana_value=0))
 
-    assert any(c["code"] != "mana_value_mismatch" for c in causes), causes
+    assert causes
 
 
 @pytest.mark.parametrize(
@@ -275,7 +265,7 @@ def test_t28_rn17_unofficial_or_malformed_costs_are_rejected(cost):
     """RN-17: only official mana symbols, written as on printed cards, form a cost."""
     causes = _assert_rejected(card(mana_cost=cost, mana_value=2))
 
-    assert any(c["code"] != "mana_value_mismatch" for c in causes), causes
+    assert causes
     for cause in causes:
         assert cause["message"].strip()
 

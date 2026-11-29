@@ -233,7 +233,7 @@ no provider call: a text setting to fix answers `config_invalid` with that
 `core.jobs.submit` as a `generate` job (`api.services.start_generation`) and the
 answer is 202 with the job; while a generation-type job is queued or running
 the answer is 409 `generation_running` (RN-50). `GET /api/cards/{id}` returns
-`{id, current_version: {text fields, design_intent, rationale, comparables,
+`{id, idea, color_identity, power_level, generation_effort, current_version: {text fields, design_intent, rationale, comparables,
 power_indicator, power_justification, origin, status, validation,
 revision_failure}, usage: {text:
 [records]}}`; an unknown or malformed id answers 404 `not_found`.

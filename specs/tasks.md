@@ -222,19 +222,19 @@ them.
 
 - [x] T140: Request generation effort and planeswalker fields
 - [x] T142: Job step while a job runs
-- [ ] T143: Planeswalker and Battle checks
-- [ ] T161: Remove the name check against existing cards
+- [x] T143: Planeswalker and Battle checks
+- [x] T161: Remove the name check against existing cards
 - [ ] T162: Rarity from the power level
 - [ ] T141: Generation effort, design notes and steps in the pipeline
 - [ ] T145: Existing characters in the prompts
 - [ ] T146: Request and Result screens: effort, steps, design notes and loyalty
-- [ ] T156: Cost {0} alone and no leading zero
+- [x] T156: Cost {0} alone and no leading zero
 - [x] T157: Revision failure saved with the version
 - [ ] T158: Power level meanings and a new request from a card
-- [ ] T175: Mana value computed by the application
+- [x] T175: Mana value computed by the application
 - [ ] T176: Prompts: shared prefix, lighter candidates, no mana value
 - [x] T177: Provider calls: effort per step, timeouts and usage details
-- [ ] T178: Seconds of each call in the usage
+- [x] T178: Seconds of each call in the usage
 - [ ] T179: Result screen: seconds of each call
 - [ ] T147: Milestone 3b end-to-end flow test
 - [ ] T148: Milestone 3b review

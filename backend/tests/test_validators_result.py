@@ -53,7 +53,7 @@ def test_t28_rn17_result_attributes_match_the_stored_format():
 
 def test_t28_ca02_rejected_result_names_the_cause_in_the_stored_format():
     """CA-02 / T28 (plan section 7): a rejection carries a cause with a stable check name, code and message."""
-    stored = _validate(card(mana_cost="{2}{G}", mana_value=4)).to_dict()
+    stored = _validate(card(mana_cost="{G}{2}")).to_dict()
 
     assert set(stored) == STORED_KEYS
     assert stored["status"] == "rejected"
@@ -68,17 +68,17 @@ def test_t28_ca02_rejected_result_names_the_cause_in_the_stored_format():
 
 def test_t28_ca02_cause_objects_carry_check_code_and_message():
     """CA-02 / T28: each cause of the result object has `check`, `code` and `message`."""
-    result = _validate(card(mana_cost="{2}{G}", mana_value=4))
+    result = _validate(card(mana_cost="{G}{2}"))
 
     assert result.status == "rejected"
     cause = next(c for c in result.causes if c.check == "mana_cost")
-    assert cause.code == "mana_value_mismatch"
+    assert cause.code == "symbol_order"
     assert cause.message.strip()
 
 
 def test_t28_rn17_stored_format_survives_a_json_round_trip():
     """RN-17 / T28 (plan section 7): the stored result is plain JSON, as the version's `validation` field keeps it."""
-    for draft in (card(), card(mana_value=4)):
+    for draft in (card(), card(mana_cost="{G}{2}")):
         stored = _validate(draft).to_dict()
 
         assert json.loads(json.dumps(stored)) == stored
@@ -86,7 +86,7 @@ def test_t28_rn17_stored_format_survives_a_json_round_trip():
 
 def test_t28_rn14_status_is_rejected_exactly_when_there_are_causes():
     """RN-14 / RN-17 / T28: the status agrees with the causes (cards.services refuses a mismatch)."""
-    drafts = [card(), card(mana_value=4), land(), card(mana_cost="{G}{2}"), card(mana_cost="{Q}")]
+    drafts = [card(), land(), card(mana_cost="{G}{2}"), card(mana_cost="{Q}")]
     for draft in drafts:
         stored = _validate(draft).to_dict()
 

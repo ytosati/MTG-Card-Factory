@@ -837,6 +837,19 @@ def test_t140_rn53_effort_is_stored_with_the_card_and_returned(api, fake, rows, 
     assert _card(api, card_id)["generation_effort"] == effort
 
 
+def test_t158_rn58_card_returns_its_request(api, fake, rows):
+    """RN-58 / CA-90: GET /api/cards/{id} returns the idea, color identity, power level and effort of the request."""
+    script_approved(fake, rows)
+
+    job = _generate(api, GREEN_WHITE_REQUEST)
+
+    card = _card(api, result_card_id(job["result"]))
+    assert card["idea"] == GREEN_WHITE_REQUEST["idea"]
+    assert card["color_identity"] == GREEN_WHITE_REQUEST["color_identity"]
+    assert card["power_level"] == GREEN_WHITE_REQUEST["power_level"]
+    assert card["generation_effort"] == GREEN_WHITE_REQUEST["generation_effort"]
+
+
 def test_t140_rn53_loyalty_and_design_notes_are_stored_and_returned(api):
     """RN-53: the starting loyalty and design notes of a version are returned; absent ones are null and empty."""
     plain, walker = new_card(), new_card()

@@ -20,7 +20,7 @@ from generation.prompts import draft_message, load_prompt, request_message, revi
 from generation.schemas import DESIGN_SCHEMA, DRAFT_SCHEMA, REVISION_SCHEMA
 from providers import factory
 from providers.base import EFFORT_DEFAULT, EFFORT_LOW, TextAdapter, Usage
-from providers.errors import ContentRefused, InvalidResponse, ProviderError, message_for
+from providers.errors import InvalidResponse, ProviderError, message_for
 from providers.schema import validate_json
 from validators import validate
 
@@ -187,10 +187,6 @@ class GenerationOutcome:
     revision_failure: RevisionFailure | None = None
 
 
-# Bounds a stated mana value to what a version stores (plan section 4).
-MAX_MANA_VALUE = 1_000_000
-
-
 def generate_card(request: Mapping[str, Any]) -> Card:
     """The card saved by run_generation()."""
     return run_generation(request).card
@@ -226,37 +222,31 @@ def run_generation(request: Mapping[str, Any]) -> GenerationOutcome:
 
 def _generate(request: Mapping[str, Any], adapter: TextAdapter, usage: "_UsageLog") -> GenerationOutcome:
     validator_request = {"requested_color_identity": list(request["color_identity"]), "idea": request["idea"]}
-    existing_names = selectors.existing_card_names()
 
     # The design usage is noted before the search runs, so a search failure still records it.
     data, design_usage = usage.answered(lambda: design_call(request, adapter), usage_of=lambda answer: answer[1])
     design = search_candidates(request, data, design_usage)
-    draft = _bounded(usage.answered(lambda: draft_card(request, design, adapter)))
+    draft = usage.answered(lambda: draft_card(request, design, adapter))
 
     origin = CardVersion.Origin.GENERATED
     revision_failure = None
-    checked = validate(_validated_fields(draft), None, validator_request, existing_names)
+    checked = validate(_validated_fields(draft), None, validator_request)
     if checked.causes:
         causes = [cause.message for cause in checked.causes]
         try:
-            revision = _bounded(usage.answered(lambda: revise_card(request, design, draft, causes, adapter)))
+            revision = usage.answered(lambda: revise_card(request, design, draft, causes, adapter))
         except ProviderError as error:
             # A failed revision call, with or without an answer, keeps the rejected draft (spec RN-15).
             revision_failure = RevisionFailure(code=error.code, message=message_for(error))
         else:
             draft, origin = revision, CardVersion.Origin.REVISED
-            checked = validate(_validated_fields(draft), None, validator_request, existing_names)
+            checked = validate(_validated_fields(draft), None, validator_request)
 
     card = _save_card(request, draft, origin, checked, usage, revision_failure)
     return GenerationOutcome(card=card, revision_failure=revision_failure)
 
 
-_VALIDATED_FIELDS = ("name", "mana_cost", "mana_value", "type_line", "rules_text", "power", "toughness", "rarity")
-
-
-def _bounded(draft: Draft) -> Draft:
-    """The draft with its mana value in the stored range, before it is validated and saved."""
-    return replace(draft, mana_value=min(max(draft.mana_value, 0), MAX_MANA_VALUE))
+_VALIDATED_FIELDS = ("name", "mana_cost", "type_line", "rules_text", "power", "toughness", "rarity")
 
 
 def _validated_fields(draft: Draft) -> dict[str, Any]:
@@ -267,6 +257,8 @@ def _save_card(request: Mapping[str, Any], draft: Draft, origin: str, checked, u
     """The card with the request and its first version, written together."""
     fields = asdict(draft)
     del fields["usage"]
+    # The services compute the mana value from the cost; the model's stated value is ignored (spec RN-17).
+    del fields["mana_value"]
     card = services.create_card(
         idea=request["idea"],
         requested_color_identity=request["color_identity"],
@@ -292,13 +284,20 @@ class _UsageLog:
         self.entries: list[tuple[Usage, str]] = []
 
     def answered(self, step, usage_of=lambda answer: answer.usage):
-        """Run one provider step and note its usage; an error that carries usage is noted as failed."""
+        """Run one provider step and note every attempt it sent, one entry each (see spec RN-09).
+
+        Attempts repeated after a failure are noted as failed; so is every attempt of an error that
+        carries usage, with or without tokens. An error with no usage sent nothing.
+        """
         try:
             answer = step()
-        except (InvalidResponse, ContentRefused) as error:
-            self.entries.append((error.usage, "failed"))
+        except ProviderError as error:
+            if error.usage is not None:
+                self.entries.extend((attempt, "failed") for attempt in error.usage.attempts())
             raise
-        self.entries.append((usage_of(answer), "ok"))
+        *failed, answered = usage_of(answer).attempts()
+        self.entries.extend((attempt, "failed") for attempt in failed)
+        self.entries.append((answered, "ok"))
         return answer
 
     def fields(self) -> list[dict[str, Any]]:
@@ -320,5 +319,6 @@ class _UsageLog:
             "model": self.model,
             "input_tokens": usage.input_tokens,
             "output_tokens": usage.output_tokens,
+            "seconds": usage.seconds,
             "outcome": outcome,
         }

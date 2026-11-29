@@ -23,7 +23,7 @@ def save_version(card: Card, **fields) -> CardVersion:
 
 
 
-def create_card(*, idea, requested_color_identity, power_level, usage=(), **version_fields) -> Card:
+def create_card(*, idea, requested_color_identity, power_level, generation_effort=Card.GenerationEffort.MEDIUM, usage=(), **version_fields) -> Card:
     """Create a card with the request it came from, its first version and its usage records, in one transaction.
 
     `usage` holds the keyword arguments of record_usage() for each provider call of the generation; they are
@@ -35,6 +35,7 @@ def create_card(*, idea, requested_color_identity, power_level, usage=(), **vers
             idea=idea,
             requested_color_identity=list(requested_color_identity),
             power_level=power_level,
+            generation_effort=generation_effort,
         )
         save_version(card, **version_fields)
         for fields in usage:
@@ -50,6 +51,9 @@ def _check_version_fields(fields):
     validation = fields.get("validation")
     if not isinstance(validation, dict) or validation.get("status") != status:
         raise ValueError("The version status does not match its validation status.")
+    failure = fields.get("revision_failure")
+    if failure is not None and not (isinstance(failure, dict) and set(failure) == {"code", "message"}):
+        raise ValueError("revision_failure must be null or {code, message}.")
     if fields.get("origin", CardVersion.Origin.GENERATED) not in CardVersion.Origin.values:
         raise ValueError(f"Unknown version origin: {fields['origin']!r}.")
     if fields.get("power_indicator") not in CardVersion.PowerIndicator.values:

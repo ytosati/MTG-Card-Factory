@@ -15,6 +15,11 @@ class Card(models.Model):
         MEDIUM = "medium"
         STRONG = "strong"
 
+    class GenerationEffort(models.TextChoices):
+        LOW = "low"
+        MEDIUM = "medium"
+        HIGH = "high"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     current_version = models.ForeignKey(
@@ -24,6 +29,9 @@ class Card(models.Model):
     # A list of color letters; an empty list is a colorless request, not a missing one.
     requested_color_identity = models.JSONField(default=list)
     power_level = models.CharField(max_length=16, choices=PowerLevel.choices)
+    generation_effort = models.CharField(
+        max_length=16, choices=GenerationEffort.choices, default=GenerationEffort.MEDIUM
+    )
 
 
 class ImmutableVersionError(Exception):
@@ -56,9 +64,14 @@ class CardVersion(models.Model):
     rules_text = models.TextField(blank=True)
     power = models.CharField(max_length=16, blank=True)
     toughness = models.CharField(max_length=16, blank=True)
+    # Planeswalkers only; null for any other card.
+    starting_loyalty = models.PositiveIntegerField(null=True, blank=True)
     rarity = models.CharField(max_length=16)
     design_intent = models.TextField(blank=True)
     rationale = models.TextField(blank=True)
+    # High effort only; empty otherwise. The mark turns true after a manual edit or adjustment (RN-53).
+    design_notes = models.TextField(blank=True)
+    design_notes_outdated = models.BooleanField(default=False)
     # Snapshots of {oracle_id, name, role}: never a link to a catalog row (plan section 7).
     comparables = models.JSONField(default=list)
     power_indicator = models.CharField(max_length=16, choices=PowerIndicator.choices)
@@ -66,6 +79,8 @@ class CardVersion(models.Model):
     status = models.CharField(max_length=16, choices=Status.choices)
     # {status, checks_run, causes, skipped} (plan section 7).
     validation = models.JSONField(default=dict)
+    # {code, message} of a failed automatic revision, set on the version saved after it (RN-15); else null.
+    revision_failure = models.JSONField(null=True, blank=True)
 
     class Meta:
         constraints = [

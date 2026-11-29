@@ -43,7 +43,7 @@ import uuid
 import pytest
 
 from providers.errors import AuthError, MESSAGES, ModelNotFound, ProviderUnavailable, QuotaError
-from tests.cards_helpers import REJECTED_VALIDATION, new_card, version_fields
+from tests.cards_helpers import REJECTED_VALIDATION, new_card, save_version, version_fields
 from tests.config_files import FAKE_TEXT_KEY, full_text_settings
 from tests.configured_api import assert_error_envelope, configured_api  # noqa: F401 (fixture)
 from tests.generation_api_helpers import (
@@ -79,7 +79,7 @@ from tests.setup_api_helpers import mark_ready
 pytestmark = pytest.mark.django_db
 
 IDEA_LIMIT = 1000
-REQUIRED_FIELDS = ("idea", "color_identity", "power_level")
+REQUIRED_FIELDS = ("idea", "color_identity", "power_level", "generation_effort")
 
 
 # --- Fixtures ----------------------------------------------------------------
@@ -811,3 +811,65 @@ def test_t154_rn10_an_unmapped_draft_answer_fails_the_job_as_provider_rejected_w
     assert FAKE_TEXT_KEY not in json.dumps(job)
     assert _models().Card.objects.count() == 0
     assert _models().CardVersion.objects.count() == 0
+
+
+# --- Generation effort, planeswalker fields, design notes and revision failure (T140, T157) ------------
+
+
+@pytest.mark.parametrize("effort", ["", "extreme", None, 3])
+def test_t140_rn11_unknown_effort_is_refused_and_named(api, fake, effort):
+    """RN-11 / CA-26: an unknown generation effort is refused with `generation_effort` named in `fields`."""
+    fields = _refused_fields(_post(api, {**GREEN_WHITE_REQUEST, "generation_effort": effort}))
+
+    assert set(fields) == {"generation_effort"}
+    _nothing_started()
+
+
+@pytest.mark.parametrize("effort", ["low", "medium", "high"])
+def test_t140_rn53_effort_is_stored_with_the_card_and_returned(api, fake, rows, effort):
+    """RN-11 / RN-53: the chosen effort is stored with the card's request and returned by GET /api/cards/{id}."""
+    script_approved(fake, rows)
+
+    job = _generate(api, {**GREEN_WHITE_REQUEST, "generation_effort": effort})
+
+    card_id = result_card_id(job["result"])
+    assert _models().Card.objects.get(pk=card_id).generation_effort == effort
+    assert _card(api, card_id)["generation_effort"] == effort
+
+
+def test_t140_rn53_loyalty_and_design_notes_are_stored_and_returned(api):
+    """RN-53: the starting loyalty and design notes of a version are returned; absent ones are null and empty."""
+    plain, walker = new_card(), new_card()
+    save_version(plain, **version_fields())
+    save_version(walker, **version_fields(starting_loyalty=4, design_notes="Ramps toward the ultimate.",
+                                          design_notes_outdated=True))
+
+    version = _card(api, str(walker.pk))[CARD_VERSION_KEY]
+    assert (version["starting_loyalty"], version["design_notes"], version["design_notes_outdated"]) == (
+        4, "Ramps toward the ultimate.", True)
+    version = _card(api, str(plain.pk))[CARD_VERSION_KEY]
+    assert (version["starting_loyalty"], version["design_notes"], version["design_notes_outdated"]) == (None, "", False)
+
+
+@pytest.mark.parametrize("kind", ["failed", "invalid"])
+def test_t157_rn15_revision_failure_is_read_back_through_the_card(api, fake, rows, kind):
+    """RN-15 / CA-11: the failure of the automatic revision is saved with the version and read back with the card."""
+    from providers.errors import InvalidResponse
+
+    error = ProviderUnavailable("detail") if kind == "failed" else InvalidResponse("detail", usage=DRAFT_USAGE)
+    script_revision_failure(fake, rows, error)
+
+    job = _generate(api)
+
+    notice = result_revision_failure(job["result"])
+    assert notice is not None
+    assert _card(api, result_card_id(job["result"]))[CARD_VERSION_KEY]["revision_failure"] == notice
+
+
+def test_t157_rn15_approved_card_has_no_revision_failure(api, fake, rows):
+    """RN-15: an approved card carries no revision failure."""
+    script_approved(fake, rows)
+
+    card_id = result_card_id(_generate(api)["result"])
+
+    assert _card(api, card_id)[CARD_VERSION_KEY]["revision_failure"] is None

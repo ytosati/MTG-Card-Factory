@@ -24,6 +24,8 @@ class Job(models.Model):
     kind = models.CharField(max_length=16, choices=Kind.choices)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.QUEUED)
     progress = models.FloatField(default=0.0)
+    # The named step of a running job, kept in memory by core.jobs; never stored.
+    step = None
     # JSON: a generation's {"card": id, "revision_failure": {code, message} | null}; a build has none.
     result = models.JSONField(null=True, blank=True)
     # The error envelope of plan section 6, never the text of an exception.

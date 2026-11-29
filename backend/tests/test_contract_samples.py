@@ -669,7 +669,7 @@ def test_t49_generation_samples_cover_the_request_and_result_screen_cases(config
     assert set(accepted) == JOB_FIELDS and accepted["kind"] == "generate"
     missing = bodies["generationMissingFields"]["error"]
     assert missing["code"] == "validation"
-    assert set(missing["fields"]) == {"idea", "color_identity", "power_level"}
+    assert set(missing["fields"]) == {"idea", "color_identity", "power_level", "generation_effort"}
     assert bodies["generationRunning"]["error"]["code"] == "generation_running"
 
     done = bodies["jobGenerationDone"]

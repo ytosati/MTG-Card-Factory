@@ -45,6 +45,7 @@ class JobRunner:
         self._lock = threading.Lock()
         self._known = set()
         self._progress = {}
+        self._steps = {}
         # Ended jobs whose failed state could not be stored, with their error envelope; get_job reports them failed.
         self._failed = {}
         self._generation = None
@@ -68,6 +69,7 @@ class JobRunner:
             # Known before the row exists, so a concurrent get_job never takes it for an orphan.
             self._known.add(job_id)
             self._progress[job_id] = 0.0
+            self._steps[job_id] = None
         watchdog.hold()
         try:
             job = Job.objects.create(id=job_id, kind=kind, status=Job.Status.QUEUED)
@@ -101,6 +103,7 @@ class JobRunner:
             known = job_id in self._known
             failed = self._failed.get(job_id)
             progress = self._progress.get(job_id)
+            step = self._steps.get(job_id)
         if failed is not None:
             return _failed_in_memory(job, failed)
         if not known:
@@ -112,6 +115,7 @@ class JobRunner:
                 return _failed_in_memory(job, error_body(CODE_INTERNAL, ORPHAN_MESSAGE))
         elif progress is not None:
             job.progress = progress
+            job.step = step
         return job
 
     def enqueue_usage(self, write):
@@ -126,7 +130,7 @@ class JobRunner:
         fields = _failed_fields()
         try:
             Job.objects.filter(pk=job_id).update(status=Job.Status.RUNNING)
-            result = fn(lambda progress: self._report(job_id, progress))
+            result = fn(lambda progress, step=None: self._report(job_id, progress, step))
         except MappedError as error:
             logger.exception("Job %s (%s) failed.", job_id, kind)
             fields = _failed_fields(error_body(error.code, error.message, error.setting))
@@ -145,10 +149,13 @@ class JobRunner:
                 watchdog.release()
                 _close_thread_connections()
 
-    def _report(self, job_id, progress):
+    def _report(self, job_id, progress, step=None):
+        """Note the progress and, when given, the named step; a call without a step keeps the last one."""
         with self._lock:
             if job_id in self._progress:
                 self._progress[job_id] = float(progress)
+                if step is not None:
+                    self._steps[job_id] = step
 
     def _end(self, job_id, kind, fields):
         """Free the generation slot, store the end state, then forget the job and release its build."""
@@ -182,6 +189,7 @@ class JobRunner:
             if self._generation == job_id:
                 self._generation = None
             self._progress.pop(job_id, None)
+            self._steps.pop(job_id, None)
             if not stored:
                 self._failed[job_id] = failed if failed is not None else _failed_fields()["error"]
             # Forgotten only after the end state is stored or kept in memory; earlier, get_job would see an orphan.

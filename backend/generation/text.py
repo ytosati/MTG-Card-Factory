@@ -19,10 +19,19 @@ from core.errors import database_busy_error
 from generation.prompts import draft_message, load_prompt, request_message, revision_message
 from generation.schemas import DESIGN_SCHEMA, DRAFT_SCHEMA, REVISION_SCHEMA
 from providers import factory
-from providers.base import TextAdapter, Usage
+from providers.base import EFFORT_DEFAULT, EFFORT_LOW, TextAdapter, Usage
 from providers.errors import ContentRefused, InvalidResponse, ProviderError, message_for
 from providers.schema import validate_json
 from validators import validate
+
+
+# Effort hint and output token limit of each provider call, keyed by its prompt (plan section 9.2).
+# The limits leave room for reasoning tokens; reaching one is an InvalidResponse.
+STEP_CALLS = {
+    "design": {"effort": EFFORT_LOW, "max_output_tokens": 8_000},
+    "draft": {"effort": EFFORT_DEFAULT, "max_output_tokens": 16_000},
+    "revision": {"effort": EFFORT_LOW, "max_output_tokens": 12_000},
+}
 
 
 @dataclass(frozen=True)
@@ -49,7 +58,7 @@ def design_call(request: Mapping[str, Any], adapter: TextAdapter) -> tuple[dict[
     """The design call alone: its answer, checked against DESIGN_SCHEMA, and its usage."""
     message = request_message(request["idea"], request["color_identity"], request["power_level"])
     data, usage = adapter.complete_json(
-        load_prompt("design"), [{"role": "user", "content": message}], DESIGN_SCHEMA
+        load_prompt("design"), [{"role": "user", "content": message}], DESIGN_SCHEMA, **STEP_CALLS["design"]
     )
     _check_schema(data, DESIGN_SCHEMA, usage)
     return data, usage
@@ -129,7 +138,9 @@ def revise_card(
 
 
 def _card_call(adapter: TextAdapter, prompt: str, schema: dict[str, Any], message: str, design: DesignStep) -> Draft:
-    data, usage = adapter.complete_json(load_prompt(prompt), [{"role": "user", "content": message}], schema)
+    data, usage = adapter.complete_json(
+        load_prompt(prompt), [{"role": "user", "content": message}], schema, **STEP_CALLS[prompt]
+    )
     _check_schema(data, schema, usage)
     comparables = kept_comparables(data["comparables"], design.candidates)
     if not comparables:
@@ -236,7 +247,8 @@ def _generate(request: Mapping[str, Any], adapter: TextAdapter, usage: "_UsageLo
             draft, origin = revision, CardVersion.Origin.REVISED
             checked = validate(_validated_fields(draft), None, validator_request, existing_names)
 
-    return GenerationOutcome(card=_save_card(request, draft, origin, checked, usage), revision_failure=revision_failure)
+    card = _save_card(request, draft, origin, checked, usage, revision_failure)
+    return GenerationOutcome(card=card, revision_failure=revision_failure)
 
 
 _VALIDATED_FIELDS = ("name", "mana_cost", "mana_value", "type_line", "rules_text", "power", "toughness", "rarity")
@@ -251,7 +263,7 @@ def _validated_fields(draft: Draft) -> dict[str, Any]:
     return {field: getattr(draft, field) for field in _VALIDATED_FIELDS}
 
 
-def _save_card(request: Mapping[str, Any], draft: Draft, origin: str, checked, usage: "_UsageLog") -> Card:
+def _save_card(request: Mapping[str, Any], draft: Draft, origin: str, checked, usage: "_UsageLog", revision_failure=None) -> Card:
     """The card with the request and its first version, written together."""
     fields = asdict(draft)
     del fields["usage"]
@@ -259,10 +271,12 @@ def _save_card(request: Mapping[str, Any], draft: Draft, origin: str, checked, u
         idea=request["idea"],
         requested_color_identity=request["color_identity"],
         power_level=request["power_level"],
+        generation_effort=request.get("generation_effort", Card.GenerationEffort.MEDIUM),
         origin=origin,
         status=checked.status,
         validation=checked.to_dict(),
         usage=usage.fields(),
+        revision_failure=None if revision_failure is None else asdict(revision_failure),
         **fields,
     )
     usage.saved()

@@ -220,8 +220,8 @@ them.
 
 ### Milestone 3b — Generation controls
 
-- [ ] T140: Request generation effort and planeswalker fields
-- [ ] T142: Job step while a job runs
+- [x] T140: Request generation effort and planeswalker fields
+- [x] T142: Job step while a job runs
 - [ ] T143: Planeswalker and Battle checks
 - [ ] T161: Remove the name check against existing cards
 - [ ] T162: Rarity from the power level
@@ -229,7 +229,7 @@ them.
 - [ ] T145: Existing characters in the prompts
 - [ ] T146: Request and Result screens: effort, steps, design notes and loyalty
 - [ ] T156: Cost {0} alone and no leading zero
-- [ ] T157: Revision failure saved with the version
+- [x] T157: Revision failure saved with the version
 - [ ] T158: Power level meanings and a new request from a card
 - [ ] T175: Mana value computed by the application
 - [ ] T176: Prompts: shared prefix, lighter candidates, no mana value

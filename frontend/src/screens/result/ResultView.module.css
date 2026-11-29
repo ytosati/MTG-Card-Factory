@@ -412,6 +412,18 @@
   font-family: var(--font-mono);
 }
 
+/* A phone: tighter cells, so the five columns fit without a sideways scroll. */
+@media (max-width: 30rem) {
+  .usageTable th,
+  .usageTable td {
+    padding-inline: var(--space-2);
+  }
+
+  .usageTable thead th {
+    letter-spacing: 0.04em;
+  }
+}
+
 .callNumber {
   font-family: var(--font-mono);
   color: var(--color-text-muted);

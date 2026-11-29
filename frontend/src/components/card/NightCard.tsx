@@ -143,19 +143,20 @@ function Frame(props: {
 
 /**
  * The finished card. With textHidden set, its text repeats words shown beside it and is hidden from assistive
- * technology, while the art keeps its text alternative. The contract has no starting loyalty yet, so a
- * planeswalker's comes from the caller.
+ * technology, while the art keeps its text alternative. A planeswalker's starting loyalty sits in the foot.
  */
 export function ChartCard(props: {
   version: CardVersion;
   image: CardImage | null;
+  /** Shown in place of the version's starting loyalty, for previews. */
   loyalty?: string | undefined;
   /** The card's language code for the foot, such as "EN"; left out when the card does not carry one. */
   language?: string | undefined;
   textHidden?: boolean;
   className?: string | undefined;
 }) {
-  const { version, image, loyalty, language, textHidden = false, className } = props;
+  const { version, image, language, textHidden = false, className } = props;
+  const loyalty = props.loyalty ?? (version.starting_loyalty !== null ? String(version.starting_loyalty) : undefined);
   const long = version.rules_text.length > LONG_TEXT;
   const hidden = textHidden ? ("true" as const) : undefined;
   const cardRef = useRef<HTMLDivElement>(null);

@@ -1,10 +1,9 @@
 // UI text of the Request screen (spec "Screens", Request).
-import type { ColorLetter, PowerLevel } from "../../api/types";
+import type { ColorLetter, GenerationEffort, PowerLevel } from "../../api/types";
 
-export type RequestField = "idea" | "color_identity" | "power_level";
+export type { GenerationEffort };
 
-/** Draft until the request carries it (RN-53). */
-export type GenerationEffort = "low" | "medium" | "high";
+export type RequestField = "idea" | "color_identity" | "power_level" | "generation_effort";
 
 /** Draft until the request carries it (RN-30). */
 export type CardLanguage = "en" | "pt-BR";
@@ -16,11 +15,12 @@ const COUNT_FORMAT = new Intl.NumberFormat("en-US");
 
 export const requestCopy = {
   title: "Request",
-  summary: "Describe the card, choose its color identity and power level, then generate it.",
+  summary: "Describe the card, choose its color identity, power level and effort, then generate it.",
   fieldLabels: {
     idea: "Idea or theme",
     color_identity: "Color identity",
     power_level: "Power level",
+    generation_effort: "Generation effort",
   } as Record<RequestField, string>,
   colors: [
     { letter: "W", name: "White" },
@@ -49,14 +49,12 @@ export const requestCopy = {
     { value: "en", name: "English" },
     { value: "pt-BR", name: "Portuguese (Brazil)" },
   ] as { value: CardLanguage; name: string }[],
-  effortHint: "Higher effort compares more related cards and uses more tokens.",
+  effortHint: "Higher effort compares more related cards and takes longer.",
   effortTokens: {
     low: "Uses the fewest tokens.",
     medium: "Uses more tokens than Low.",
     high: "Uses the most tokens: more cards compared, and design notes.",
   } as Record<GenerationEffort, string>,
-  /** Said before a disabled choice whose visible name repeats one of another group, such as Medium. */
-  effortNamePrefix: "Generation effort:",
   /** The quiet note of a group the request cannot send yet. */
   soon: "Available soon",
   required: "Required",
@@ -121,6 +119,7 @@ export const requestCopy = {
   ideaTooLong: (max: number): string => `Shorten the idea to ${COUNT_FORMAT.format(max)} characters or fewer.`,
   colorMissing: "Choose one or more colors, or Colorless.",
   powerMissing: "Choose a power level.",
+  effortMissing: "Choose a generation effort.",
   generate: "Generate card",
   sending: "Sending the request…",
   waiting: "Waiting to start…",

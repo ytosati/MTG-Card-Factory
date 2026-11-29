@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Tests for the tab title of each screen (spec RN-52; CA-82). T139.
 // Mocks are built from the contract samples (plan section 6).
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
@@ -84,7 +84,8 @@ describe("tab title of each screen (RN-52, CA-82)", () => {
     renderAt("#/request");
     fireEvent.change(await screen.findByRole("textbox", { name: /idea/i }), { target: { value: "A lantern elf." } });
     fireEvent.click(screen.getByLabelText(/^\s*green\b/i));
-    fireEvent.click(screen.getByRole("radio", { name: /^\s*medium\b/i }));
+    fireEvent.click(within(screen.getByRole("group", { name: /power level/i })).getByRole("radio", { name: /^\s*medium\b/i }));
+    fireEvent.click(within(screen.getByRole("group", { name: /generation effort/i })).getByRole("radio", { name: /^\s*low\b/i }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /generate/i }));
     });

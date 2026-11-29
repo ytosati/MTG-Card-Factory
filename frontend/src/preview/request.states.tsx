@@ -16,7 +16,6 @@ interface RequestFixture {
   colors: ColorLetter[];
   colorless: boolean;
   power: PowerLevel | null;
-  /** Medium when the spec gives no default effort. */
   effort: GenerationEffort | null;
   language: CardLanguage;
   advanced: AdvancedOptions;
@@ -32,7 +31,7 @@ const EMPTY: RequestFixture = {
   colors: [],
   colorless: false,
   power: null,
-  effort: "medium",
+  effort: null,
   language: "en",
   advanced: NO_ADVANCED_OPTIONS,
   errors: {},
@@ -71,6 +70,7 @@ function RequestPreview({ initial }: { initial: RequestFixture }) {
       colors={state.colors}
       colorless={state.colorless}
       power={state.power}
+      effort={state.effort}
       errors={state.errors}
       refusedByServer={state.refusedByServer}
       busy={state.running !== null}
@@ -79,10 +79,8 @@ function RequestPreview({ initial }: { initial: RequestFixture }) {
       forgingStep={state.running !== null ? stepIndexOf(state.running.step) : undefined}
       failure={state.failure}
       controls={{
-        effort: state.effort,
         language: state.language,
         advanced: state.advanced,
-        onEffortChange: (effort) => update({ effort }),
         onLanguageChange: (language) => update({ language }),
         onAdvancedChange: (advanced) => update({ advanced }),
       }}
@@ -97,6 +95,7 @@ function RequestPreview({ initial }: { initial: RequestFixture }) {
       }
       onToggleColorless={() => update({ colorless: !state.colorless, colors: [] })}
       onPowerChange={(power) => update({ power })}
+      onEffortChange={(effort) => update({ effort })}
       onSubmit={(event) => event.preventDefault()}
     />
   );

@@ -4,7 +4,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, ReactNode, RefObject } from "react";
 
-import type { ColorLetter, JobResponse, PowerLevel } from "../../api/types";
+import type { ColorLetter, GenerationEffort, JobResponse, PowerLevel } from "../../api/types";
 import { ChartInProgress, OutlineCard } from "../../components/card/NightCard";
 import { CardStage } from "../../components/CardStage";
 import { cx } from "../../components/classNames";
@@ -16,10 +16,9 @@ import { ProgressBar, progressOf, progressStyles } from "../../components/Progre
 import { Screen, screenStyles } from "../../components/Screen";
 import { StatusIcon, toneStyles } from "../../components/StatusIcon";
 import { StepConstellation } from "../../components/StepConstellation";
-import { VisuallyHidden } from "../../components/VisuallyHidden";
 import { useStarfieldWarp } from "../../hooks/useStarfieldWarp";
 import { requestCopy as copy } from "./copy";
-import type { CardLanguage, GenerationEffort, GenerationStep, RequestField } from "./copy";
+import type { CardLanguage, GenerationStep, RequestField } from "./copy";
 import styles from "./RequestView.module.css";
 
 export type RequestFieldErrors = Partial<Record<RequestField, string>>;
@@ -55,10 +54,8 @@ export const NO_ADVANCED_OPTIONS: AdvancedOptions = {
 
 /** The fields the request does not send yet: working only when given (wired by later tasks). */
 export interface GenerationControls {
-  effort: GenerationEffort | null;
   language: CardLanguage;
   advanced: AdvancedOptions;
-  onEffortChange: (effort: GenerationEffort) => void;
   onLanguageChange: (language: CardLanguage) => void;
   onAdvancedChange: (advanced: AdvancedOptions) => void;
 }
@@ -66,7 +63,7 @@ export interface GenerationControls {
 /** See spec RN-11: counted in Unicode characters, as the backend counts them. */
 export const IDEA_MAX_CHARACTERS = 1_000;
 
-export const FIELD_ORDER: RequestField[] = ["idea", "color_identity", "power_level"];
+export const FIELD_ORDER: RequestField[] = ["idea", "color_identity", "power_level", "generation_effort"];
 
 /** When the forging card reaches each of its drawn stages, while the job does not say which step runs. */
 const FORGING_STAGES_MS = [0, 700, 2_200, 9_000] as const;
@@ -78,6 +75,7 @@ interface RequestViewProps {
   colors: ColorLetter[];
   colorless: boolean;
   power: PowerLevel | null;
+  effort: GenerationEffort | null;
   errors: RequestFieldErrors;
   /** The named fields were refused by the server, not found missing here. */
   refusedByServer: boolean;
@@ -89,13 +87,14 @@ interface RequestViewProps {
   /** The running step as an index of the steps, when it is known; the forging card follows it (RN-55). */
   forgingStep?: number | undefined;
   failure: RequestProblem | null;
-  /** Generation effort, card language and advanced options; shown disabled, as coming soon, when absent. */
+  /** Card language and advanced options; shown disabled, as coming soon, when absent. */
   controls?: GenerationControls | undefined;
   formRef?: RefObject<HTMLFormElement | null> | undefined;
   onIdeaChange: (idea: string) => void;
   onToggleColor: (letter: ColorLetter) => void;
   onToggleColorless: () => void;
   onPowerChange: (power: PowerLevel) => void;
+  onEffortChange: (effort: GenerationEffort) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }
 
@@ -126,7 +125,7 @@ function useForgingStage(busy: boolean, known: number | undefined): number {
 
 /** The Request screen form. Nothing is chosen when it opens (see spec CA-26). */
 export function RequestView(props: RequestViewProps) {
-  const { idea, colors, colorless, power, errors, refusedByServer, busy, sending, progress, failure, controls, formRef } =
+  const { idea, colors, colorless, power, effort, errors, refusedByServer, busy, sending, progress, failure, controls, formRef } =
     props;
   const ids = useId();
   const ideaRef = useRef<HTMLTextAreaElement>(null);
@@ -139,7 +138,6 @@ export function RequestView(props: RequestViewProps) {
   const cardColors = cardColorsOf(colors, colorless);
   const stage = useForgingStage(busy, props.forgingStep);
   const stageCount = props.forgingStep !== undefined ? copy.steps.length : FORGING_STAGES_MS.length;
-  const chosenPower = copy.powerLevels.find((level) => level.value === power);
   useStarfieldWarp(busy);
 
   const left = (
@@ -188,7 +186,7 @@ export function RequestView(props: RequestViewProps) {
             </p>
             <p className={styles.note}>{copy.required}</p>
           </div>
-          <div className={styles.choices}>
+          <div className={styles.legend}>
             {copy.powerLevels.map((level, index) => (
               <Choice
                 key={level.value}
@@ -203,15 +201,18 @@ export function RequestView(props: RequestViewProps) {
               />
             ))}
           </div>
-          <p className={styles.hint} aria-hidden="true">
-            {chosenPower?.meaning ?? " "}
-          </p>
           <FieldError id={`${fieldId("power_level")}-error`} message={errors.power_level} />
         </fieldset>
 
-        <EffortGroup controls={controls} />
+        <EffortGroup
+          id={fieldId("generation_effort")}
+          effort={effort}
+          error={errors.generation_effort}
+          className={panelClass("generation_effort")}
+          onChange={props.onEffortChange}
+        />
       </fieldset>
-      {busy && <RequestReadout idea={idea} colors={colors} colorless={colorless} power={power} />}
+      {busy && <RequestReadout idea={idea} colors={colors} colorless={colorless} power={power} effort={effort} />}
     </div>
   );
 
@@ -342,18 +343,20 @@ interface ChoiceProps {
   name: string;
   value: string;
   label: string;
-  /** Read before the name by assistive technology, for a name that repeats one of another group. */
-  namePrefix?: string | undefined;
+  /** The one-line meaning, shown under the name and read as its description. */
   meaning?: string | undefined;
   meaningId?: string | undefined;
+  /** A small drawn mark after the name, such as the effort's bars. */
+  mark?: ReactNode;
   checked: boolean;
   dataField?: string | undefined;
   /** Absent for a choice that cannot be made yet. */
   onChange?: (() => void) | undefined;
 }
 
-/** One option of a choice of one: the orbit mark and the name; its meaning is read with it. */
-function Choice({ name, value, label, namePrefix, meaning, meaningId, checked, dataField, onChange }: ChoiceProps) {
+/** One option of a choice of one: the orbit mark, the name and its meaning, all one target to click. */
+function Choice({ name, value, label, meaning, meaningId, mark, checked, dataField, onChange }: ChoiceProps) {
+  const nameId = useId();
   return (
     <div className={styles.option} data-checked={checked ? "true" : "false"}>
       <label className={styles.choice}>
@@ -365,20 +368,26 @@ function Choice({ name, value, label, namePrefix, meaning, meaningId, checked, d
           data-field={dataField}
           checked={checked}
           readOnly={onChange === undefined}
+          // Named by its name alone, so the meaning inside the label is read once, as the description.
+          aria-labelledby={meaning !== undefined ? nameId : undefined}
           aria-describedby={meaning !== undefined ? meaningId : undefined}
           onChange={onChange}
         />
         <Orbit checked={checked} className={styles.orbit} />
-        <span className={styles.choiceName}>
-          {namePrefix !== undefined && <VisuallyHidden>{namePrefix} </VisuallyHidden>}
-          {label}
+        <span className={styles.choiceText}>
+          <span className={styles.choiceHead}>
+            <span id={nameId} className={styles.choiceName}>
+              {label}
+            </span>
+            {mark}
+          </span>
+          {meaning !== undefined && (
+            <span id={meaningId} className={styles.meaning}>
+              {meaning}
+            </span>
+          )}
         </span>
       </label>
-      {meaning !== undefined && (
-        <span id={meaningId} className={styles.srOnly}>
-          {meaning}
-        </span>
-      )}
     </div>
   );
 }
@@ -419,45 +428,62 @@ function Group({ title, soon = false, describedBy, className, children }: GroupP
   );
 }
 
-/** Generation effort with the tokens it uses (RN-53); disabled until the request carries it. */
-function EffortGroup({ controls }: { controls: GenerationControls | undefined }) {
+interface EffortGroupProps {
+  id: string;
+  effort: GenerationEffort | null;
+  error: string | undefined;
+  className: string;
+  onChange: (effort: GenerationEffort) => void;
+}
+
+/** Generation effort (RN-53): required, each level with its line and its bars, and the tokens of the chosen one. */
+function EffortGroup({ id, effort, error, className, onChange }: EffortGroupProps) {
   const ids = useId();
-  const effort = controls?.effort ?? null;
-  const reached = effort !== null ? EFFORT_ORDER.indexOf(effort) : -1;
-  const chosen = copy.efforts.find((entry) => entry.value === effort);
   return (
-    <Group title={copy.effortLabel} soon={controls === undefined}>
-      <div className={styles.choices}>
-        {copy.efforts.map((entry) => (
+    <fieldset
+      className={className}
+      aria-labelledby={`${id}-label`}
+      aria-describedby={[`${id}-tokens`, error !== undefined ? `${id}-error` : ""].join(" ").trim()}
+    >
+      <div className={styles.panelHead}>
+        <p id={`${id}-label`} className={styles.rubric}>
+          <StarGlyph size={8} className={styles.rubricStar} />
+          {copy.effortLabel}
+        </p>
+        <p className={styles.note}>{copy.required}</p>
+      </div>
+      <div className={styles.legend}>
+        {copy.efforts.map((entry, index) => (
           <Choice
             key={entry.value}
             name={`${ids}-effort`}
             value={entry.value}
             label={entry.name}
-            namePrefix={controls === undefined ? copy.effortNamePrefix : undefined}
             meaning={entry.meaning}
             meaningId={`${ids}-effort-${entry.value}`}
+            mark={<EffortBars level={index} />}
             checked={effort === entry.value}
-            onChange={controls !== undefined ? () => controls.onEffortChange(entry.value) : undefined}
+            dataField={index === 0 ? "generation_effort" : undefined}
+            onChange={() => onChange(entry.value)}
           />
         ))}
       </div>
-      <p className={styles.tokens}>
-        {effort !== null && (
-          <span className={styles.meter} aria-hidden="true">
-            {EFFORT_ORDER.map((level, index) => (
-              <span key={level} data-on={index <= reached ? "true" : "false"} />
-            ))}
-          </span>
-        )}
+      <p id={`${id}-tokens`} className={styles.tokens}>
         {effort !== null ? copy.effortTokens[effort] : copy.effortHint}
       </p>
-      {chosen !== undefined && (
-        <p className={styles.hint} aria-hidden="true">
-          {chosen.meaning}
-        </p>
-      )}
-    </Group>
+      <FieldError id={`${id}-error`} message={error} />
+    </fieldset>
+  );
+}
+
+/** The effort as one to three short bars after its name: how many related cards it weighs. */
+function EffortBars({ level }: { level: number }) {
+  return (
+    <span className={styles.meter} aria-hidden="true">
+      {EFFORT_ORDER.map((entry, index) => (
+        <span key={entry} data-on={index <= level ? "true" : "false"} />
+      ))}
+    </span>
   );
 }
 
@@ -570,9 +596,17 @@ function BaseCardGroup() {
 }
 
 /** The request as a quiet readout while the card is made, so every value stays readable (frontend/DESIGN.md). */
-function RequestReadout({ idea, colors, colorless, power }: { idea: string; colors: ColorLetter[]; colorless: boolean; power: PowerLevel | null }) {
+function RequestReadout(props: {
+  idea: string;
+  colors: ColorLetter[];
+  colorless: boolean;
+  power: PowerLevel | null;
+  effort: GenerationEffort | null;
+}) {
+  const { idea, colors, colorless, power, effort } = props;
   const chosen = copy.colors.filter((color) => colors.includes(color.letter));
   const level = copy.powerLevels.find((entry) => entry.value === power);
+  const effortEntry = copy.efforts.find((entry) => entry.value === effort);
   return (
     <div className={styles.readoutWrap}>
       <p className={styles.forgeRubric}>
@@ -595,6 +629,10 @@ function RequestReadout({ idea, colors, colorless, power }: { idea: string; colo
         <div>
           <dt>{copy.fieldLabels.power_level}</dt>
           <dd>{level?.name ?? ""}</dd>
+        </div>
+        <div>
+          <dt>{copy.fieldLabels.generation_effort}</dt>
+          <dd>{effortEntry?.name ?? ""}</dd>
         </div>
       </dl>
     </div>
@@ -834,7 +872,10 @@ export function GenerationSteps({ step, withArt }: GenerationStepsProps) {
     <div className={styles.progress}>
       <p role="status" className={styles.progressHead}>
         {copy.generating}{" "}
-        <span className={styles.stepNow}>{copy.stepOf(current + 1, steps.length, steps[current]?.name ?? "")}</span>
+        {/* Keyed by the step, so each new step's name settles in once. */}
+        <span key={step} className={styles.stepNow}>
+          {copy.stepOf(current + 1, steps.length, steps[current]?.name ?? "")}
+        </span>
       </p>
       <StepConstellation steps={steps} current={current} ariaLabel={copy.stepsLabel} />
     </div>

@@ -103,6 +103,30 @@
     border-color var(--motion-duration-fast) var(--motion-easing-out);
 }
 
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.quietAction {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-control);
+  text-underline-offset: 0.25em;
+  transition: color var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quietAction:hover {
+    color: var(--color-text);
+  }
+}
+
 .actionStar {
   flex: none;
   transition: transform var(--motion-duration-medium) var(--motion-easing-out);
@@ -413,6 +437,46 @@
   letter-spacing: var(--letter-spacing-place);
   text-transform: uppercase;
   color: var(--color-danger-text);
+}
+
+/* The design notes run in the card's serif: the designer speaking, not the tool. */
+.notes {
+  font-family: var(--font-card);
+  font-size: var(--font-size-card-text);
+  line-height: 1.55;
+}
+
+/* Notes an edit may have left behind: the notice tone as a small tracked mark with its reason, the notes dimmed. */
+.outdated {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-place);
+  text-transform: uppercase;
+  color: var(--color-notice-text);
+}
+
+.outdatedIcon {
+  flex: none;
+}
+
+.outdatedHint {
+  font-weight: var(--font-weight-regular);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-text-muted);
+}
+
+.row[data-outdated="true"] .notes {
+  color: var(--color-text-muted);
+}
+
+.seconds {
+  color: var(--color-text-muted);
 }
 
 /* A phone: each row of a section stacks its name over its text. */

@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
 // Tests for the move from the Request screen to the Result screen in the shell (spec RN-11, RN-15,
-// RN-49; CA-26). T65, T67.
+// RN-49; CA-11, CA-26). T65, T67, T158.
 //
 // Assumed shell behavior: with a ready database the navigation offers Request at "#/request". When the
 // Request screen's generation job ends done, the shell opens the Result screen (level-1 heading
-// "Result") for the card of the job result, and hands it the job's revision failure, if any.
+// "Result") for the card of the job result, at "#/result/<id>". The revision failure is read from the
+// card, so it shows again when that address is opened later.
 // Mocks are built from the contract samples (plan section 6).
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
-import type { GenerationJobResponse } from "./api/types";
+import type { CardResponse, GenerationJobResponse } from "./api/types";
 import {
   cardGenerated,
   generationAccepted,
@@ -23,14 +24,27 @@ import { calledUrl, jsonResponse, stubFetchByPath } from "./test/fetchMock";
 /** The card id of the done job's result; GET /api/cards/{id} answers it with the card sample. */
 const CARD_ID = jobGenerationDone.result.card;
 
-function installBackend(job: GenerationJobResponse) {
+/** The generated card with the revision failure of the job saved with its current version (spec RN-15). */
+const cardWithRevisionFailure: CardResponse = {
+  ...cardGenerated,
+  current_version: { ...cardGenerated.current_version, revision_failure: jobGenerationRevisionFailed.result.revision_failure },
+};
+
+function installBackend(job: GenerationJobResponse, card: CardResponse = cardGenerated) {
   return stubFetchByPath({
     "/api/status": statusWithSources,
     "/api/heartbeat": async () => new Response(null, { status: 204 }),
     "/api/generations": async () => jsonResponse(generationAccepted, 202),
     "/api/jobs/": async () => jsonResponse(job),
-    [`/api/cards/${CARD_ID}`]: cardGenerated,
+    [`/api/cards/${CARD_ID}`]: async () => jsonResponse(card),
   });
+}
+
+function alertText(): string {
+  return screen
+    .queryAllByRole("alert")
+    .map((element) => element.textContent ?? "")
+    .join(" ");
 }
 
 async function sendRequest() {
@@ -44,6 +58,7 @@ async function sendRequest() {
   } else {
     fireEvent.click(screen.getByRole("radio", { name: /^\s*casual\b/i }));
   }
+  fireEvent.click(within(screen.getByRole("group", { name: /generation effort/i })).getByRole("radio", { name: /^\s*low\b/i }));
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: /generate/i }));
   });
@@ -81,21 +96,56 @@ describe("App: Request to Result (RN-11, RN-49)", () => {
     expect(screen.queryByRole("heading", { level: 1, name: /request/i })).toBeNull();
   });
 
-  it("RN-15: the revision failure of the job result is shown on the Result screen", async () => {
-    installBackend(jobGenerationRevisionFailed);
+  it("RN-15: after a failed revision the Result screen shows the failure saved with the card", async () => {
+    installBackend(jobGenerationRevisionFailed, cardWithRevisionFailure);
     window.location.hash = "#/request";
     render(<App />);
     await sendRequest();
 
     expect(await screen.findByRole("heading", { level: 1, name: /result/i })).toBeTruthy();
     const message = jobGenerationRevisionFailed.result.revision_failure.message;
-    await waitFor(() =>
-      expect(
-        screen
-          .getAllByRole("alert")
-          .map((element) => element.textContent ?? "")
-          .join(" "),
-      ).toContain(message),
-    );
+    await waitFor(() => expect(alertText()).toContain(message));
+  });
+
+  it("CA-11: opening #/result/<id> again, as after a reload, still shows the revision failure", async () => {
+    installBackend(jobGenerationDone, cardWithRevisionFailure);
+    window.location.hash = `#/result/${CARD_ID}`;
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { level: 1, name: /result/i })).toBeTruthy();
+    const message = jobGenerationRevisionFailed.result.revision_failure.message;
+    await waitFor(() => expect(alertText()).toContain(message));
+  });
+});
+
+describe("App: a new request from a card (RN-58, CA-90)", () => {
+  it("CA-90: the Result screen opens the Request screen filled with the card's request, and nothing is sent", async () => {
+    const card: CardResponse = {
+      ...cardGenerated,
+      id: CARD_ID,
+      idea: "a squirrel that hoards artifacts",
+      color_identity: ["G"],
+      power_level: "medium",
+      generation_effort: "low",
+    };
+    const fetchMock = installBackend(jobGenerationDone, card);
+    window.location.hash = `#/result/${CARD_ID}`;
+    render(<App />);
+
+    const link = await screen.findByRole("link", { name: /new request from this card/i });
+    act(() => {
+      window.location.hash = link.getAttribute("href") ?? "";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+
+    const idea = (await screen.findByRole("textbox", { name: /idea/i })) as HTMLTextAreaElement;
+    expect(idea.value).toBe("a squirrel that hoards artifacts");
+    expect((screen.getByLabelText(/^\s*green\b/i) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText(/^\s*white\b/i) as HTMLInputElement).checked).toBe(false);
+    const power = within(screen.getByRole("group", { name: /power level/i }));
+    expect((power.getByRole("radio", { name: /^\s*medium\b/i }) as HTMLInputElement).checked).toBe(true);
+    const effort = within(screen.getByRole("group", { name: /generation effort/i }));
+    expect((effort.getByRole("radio", { name: /^\s*low\b/i }) as HTMLInputElement).checked).toBe(true);
+    expect(fetchMock.mock.calls.some((call) => calledUrl(call[0]).includes("/api/generations"))).toBe(false);
   });
 });

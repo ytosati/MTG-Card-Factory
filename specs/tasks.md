@@ -227,15 +227,15 @@ them.
 - [ ] T162: Rarity from the power level
 - [ ] T141: Generation effort, design notes and steps in the pipeline
 - [ ] T145: Existing characters in the prompts
-- [ ] T146: Request and Result screens: effort, steps, design notes and loyalty
+- [x] T146: Request and Result screens: effort, steps, design notes and loyalty
 - [x] T156: Cost {0} alone and no leading zero
 - [x] T157: Revision failure saved with the version
-- [ ] T158: Power level meanings and a new request from a card
+- [x] T158: Power level meanings and a new request from a card
 - [x] T175: Mana value computed by the application
 - [ ] T176: Prompts: shared prefix, lighter candidates, no mana value
 - [x] T177: Provider calls: effort per step, timeouts and usage details
 - [x] T178: Seconds of each call in the usage
-- [ ] T179: Result screen: seconds of each call
+- [x] T179: Result screen: seconds of each call
 - [ ] T147: Milestone 3b end-to-end flow test
 - [ ] T148: Milestone 3b review
 

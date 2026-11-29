@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
 // Tests for the Result screen, card text part (spec RN-09, RN-12, RN-13, RN-14, RN-15, RN-22, RN-48,
-// RN-49; CA-16, CA-27, CA-29, CA-58). T67.
+// RN-49, RN-53; CA-11, CA-16, CA-27, CA-29, CA-58, CA-134). T67, T146, T158, T179.
 //
 // Component API under test (frontend/src/screens/ResultScreen.tsx):
-//   <ResultScreen cardId={string} revisionFailure={{ code, message } | null} />
+//   <ResultScreen cardId={string} />
 // - A level-1 heading names Result. The screen reads GET /api/cards/{cardId}.
 // - It shows the card text in rules format (name, mana cost, type line, rules text, power and
-//   toughness), the artist credit "Card Factory", the status (Approved or Rejected) with the cause
-//   messages of a rejected card, the design intent, the rationale, the names of the comparables, the
+//   toughness or a planeswalker's loyalty), the artist credit "Card Factory", the status (Approved or
+//   Rejected) with the cause messages of a rejected card, the design intent, the rationale, the design
+//   notes when present (marked "Possibly outdated" after an edit), the names of the comparables, the
 //   power indicator as words (Too strong, In range, Too weak, never the raw code) with its
-//   justification, and the text usage records (provider, model, input and output tokens).
-// - A revision failure handed over by the Request screen is shown in an alert with its message.
+//   justification, and the text usage records (provider, model, input and output tokens, seconds with
+//   one decimal).
+// - The revision failure saved with the current version is shown in an alert with its message.
 // - A failed or unreadable card answer shows a readable failure in an alert.
 //
 // Mocks are built from the contract samples (plan section 6).
@@ -18,20 +20,27 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ResultScreen } from "./ResultScreen";
-import type { CardResponse } from "../api/types";
+import type { CardResponse, TextUsageRecord } from "../api/types";
 import { cardGenerated, errorNotFound, jobGenerationDone, jobGenerationRevisionFailed } from "../api/contract/samples";
 import { calledUrl, jsonResponse, stubFetchByPath, textResponse } from "../test/fetchMock";
 
 type CardShape = CardResponse;
 type CardVersionShape = CardResponse["current_version"];
-type RevisionFailureShape = { code: string; message: string };
 
 /** The card id the Request screen hands over: the one in the done job's result. */
 const CARD_ID = jobGenerationDone.result.card;
 
+/** The sample's usage with seconds of its own, so the one-decimal display is visible (the sample has 0.0). */
+const USAGE_RECORDS: TextUsageRecord[] = cardGenerated.usage.text.map((record, index) => ({
+  ...record,
+  seconds: [2.34, 7.05][index] ?? 1,
+}));
+
+const generatedCard: CardShape = { ...cardGenerated, usage: { text: USAGE_RECORDS } };
+
 let fetchMock: ReturnType<typeof stubFetchByPath>;
 
-function withVersion(overrides: Partial<CardVersionShape>, usage: CardShape["usage"] = cardGenerated.usage): CardShape {
+function withVersion(overrides: Partial<CardVersionShape>, usage: CardShape["usage"] = generatedCard.usage): CardShape {
   return { ...cardGenerated, current_version: { ...cardGenerated.current_version, ...overrides }, usage };
 }
 
@@ -55,18 +64,15 @@ const tooStrongCard = withVersion({
 });
 
 /** Installs a backend whose GET /api/cards/{id} answers `answer`, then renders the screen. */
-async function renderCard(
-  answer: CardShape | (() => Promise<Response>),
-  revisionFailure: RevisionFailureShape | null = null,
-) {
+async function renderCard(answer: CardShape | (() => Promise<Response>)) {
   fetchMock = stubFetchByPath({
     [`/api/cards/${CARD_ID}`]: typeof answer === "function" ? answer : async () => jsonResponse(answer),
   });
-  render(<ResultScreen cardId={CARD_ID} revisionFailure={revisionFailure} />);
+  render(<ResultScreen cardId={CARD_ID} />);
 }
 
-async function renderShown(card: CardShape, revisionFailure: RevisionFailureShape | null = null) {
-  await renderCard(card, revisionFailure);
+async function renderShown(card: CardShape) {
+  await renderCard(card);
   await screen.findAllByText(card.current_version.name, { exact: false });
 }
 
@@ -107,7 +113,7 @@ afterEach(() => {
 
 describe("ResultScreen: card text (RN-12, RN-13, RN-49)", () => {
   it("RN-49: has a level-1 heading naming Result and reads GET /api/cards/{id}", async () => {
-    await renderShown(cardGenerated);
+    await renderShown(generatedCard);
 
     expect(screen.getByRole("heading", { level: 1, name: /result/i })).toBeTruthy();
     const reads = fetchMock.mock.calls.map((call) => calledUrl(call[0]).split("?")[0]);
@@ -115,7 +121,7 @@ describe("ResultScreen: card text (RN-12, RN-13, RN-49)", () => {
   });
 
   it("RN-12: shows the name, mana cost, type line, rules text, power and toughness", async () => {
-    await renderShown(cardGenerated);
+    await renderShown(generatedCard);
     const version = cardGenerated.current_version;
 
     const text = mainText();
@@ -127,7 +133,7 @@ describe("ResultScreen: card text (RN-12, RN-13, RN-49)", () => {
   });
 
   it("CA-27: shows the design intent, the rationale and every comparable used", async () => {
-    await renderShown(cardGenerated);
+    await renderShown(generatedCard);
     const version = cardGenerated.current_version;
 
     const text = mainText();
@@ -175,14 +181,14 @@ describe("ResultScreen: card text (RN-12, RN-13, RN-49)", () => {
 
 describe("ResultScreen: artist credit (RN-48, CA-58)", () => {
   it("CA-58: shows Card Factory as the artist with the card text", async () => {
-    await renderShown(cardGenerated);
+    await renderShown(generatedCard);
     expect(mainText()).toMatch(/(artist|illustrat\w*)(\s+by)?\W*Card Factory/i);
   });
 });
 
 describe("ResultScreen: validation result (RN-14, RN-15)", () => {
   it("RN-14: an approved card is shown as approved and not as rejected", async () => {
-    await renderShown(cardGenerated);
+    await renderShown(generatedCard);
 
     const text = mainText();
     expect(text).toMatch(/\bapproved\b/i);
@@ -198,9 +204,9 @@ describe("ResultScreen: validation result (RN-14, RN-15)", () => {
     for (const cause of rejectedCard.current_version.validation.causes) expect(text).toContain(cause.message);
   });
 
-  it("RN-15: a revision failure handed over is shown in an alert, beside the rejected card and its causes", async () => {
+  it("CA-11: the revision failure saved with the current version is shown in an alert, beside its causes", async () => {
     const failure = jobGenerationRevisionFailed.result.revision_failure;
-    await renderShown(rejectedCard, failure);
+    await renderShown({ ...rejectedCard, current_version: { ...rejectedCard.current_version, revision_failure: failure } });
 
     expect(alertText()).toContain(failure.message);
     const text = mainText();
@@ -209,7 +215,7 @@ describe("ResultScreen: validation result (RN-14, RN-15)", () => {
   });
 
   it("RN-15: with no revision failure no failure notice is shown", async () => {
-    await renderShown(cardGenerated, null);
+    await renderShown(generatedCard);
 
     expect(mainText()).not.toContain(jobGenerationRevisionFailed.result.revision_failure.message);
     expect(alertText().trim()).toBe("");
@@ -218,7 +224,7 @@ describe("ResultScreen: validation result (RN-14, RN-15)", () => {
 
 describe("ResultScreen: power indicator (RN-22, CA-29)", () => {
   it("CA-29: an in-range card shows the indicator in words with its justification citing a comparable", async () => {
-    await renderShown(cardGenerated);
+    await renderShown(generatedCard);
 
     const text = mainText();
     expect(text).toMatch(/\bin range\b/i);
@@ -251,11 +257,11 @@ describe("ResultScreen: power indicator (RN-22, CA-29)", () => {
 
 describe("ResultScreen: text usage (RN-09, CA-16)", () => {
   it("CA-16: shows the provider, model and input and output tokens of each text call", async () => {
-    await renderShown(cardGenerated);
+    await renderShown(generatedCard);
 
     const text = mainText();
     expect(text).toMatch(/usage|tokens/i);
-    for (const record of cardGenerated.usage.text) {
+    for (const record of generatedCard.usage.text) {
       expect(text).toContain(record.provider);
       expect(text).toContain(record.model);
       expect(text).toMatch(countPattern(record.input_tokens));
@@ -265,7 +271,7 @@ describe("ResultScreen: text usage (RN-09, CA-16)", () => {
 
   it("CA-16: a draft and its revision show as separate records, including a failed call", async () => {
     const records = [
-      ...cardGenerated.usage.text,
+      ...generatedCard.usage.text,
       {
         provider: "openai",
         model: "fake-text-model-1",
@@ -273,6 +279,7 @@ describe("ResultScreen: text usage (RN-09, CA-16)", () => {
         output_tokens: 402,
         outcome: "failed" as const,
         created_at: "2000-01-01T00:00:00Z",
+        seconds: 30,
       },
     ];
     await renderShown(withVersion({}, { text: records }));
@@ -284,9 +291,58 @@ describe("ResultScreen: text usage (RN-09, CA-16)", () => {
     }
   });
 
+  it("CA-134: shows the seconds of each call with one decimal", async () => {
+    await renderShown(generatedCard);
+
+    const cells = screen.getAllByRole("row").map((row) => (row.textContent ?? "").replace(/\s+/g, " "));
+    for (const record of generatedCard.usage.text) {
+      expect(cells.some((cell) => cell.includes(record.model) && cell.includes(record.seconds.toFixed(1)))).toBe(true);
+    }
+    expect(screen.getByRole("columnheader", { name: /seconds/i })).toBeTruthy();
+  });
+
   it("RN-09: a card with no usage records still shows the card, with no null or undefined", async () => {
     await renderShown(withVersion({}, { text: [] }));
     expect(mainText()).not.toMatch(/\bnull\b|\bundefined\b|NaN/);
+  });
+});
+
+describe("ResultScreen: planeswalker loyalty and design notes (RN-53, RN-57)", () => {
+  const planeswalker = withVersion({
+    name: "Orrin, Keeper of Embers",
+    mana_cost: "{2}{R}{R}",
+    type_line: "Legendary Planeswalker — Orrin",
+    rules_text: "+1: Orrin deals 1 damage to any target.\n−3: Create two 1/1 red Elemental creature tokens.",
+    power: null,
+    toughness: null,
+    starting_loyalty: 4,
+  });
+
+  it("RN-57: a planeswalker shows its starting loyalty in the card text", async () => {
+    await renderShown(planeswalker);
+
+    const text = mainText();
+    expect(text).toMatch(/loyalty\s*4\b/i);
+    expect(text).not.toMatch(/\bnull\b|\bundefined\b/);
+  });
+
+  it("RN-53: design notes are shown when present", async () => {
+    const notes = "The tokens let Orrin protect himself while his plus ability wears the table down.";
+    await renderShown(withVersion({ design_notes: notes }));
+
+    expect(screen.getByRole("heading", { name: /design notes/i })).toBeTruthy();
+    expect(mainText()).toContain(notes);
+    expect(mainText()).not.toMatch(/possibly outdated/i);
+  });
+
+  it("RN-53: a card with no design notes shows no design notes part", async () => {
+    await renderShown(generatedCard);
+    expect(screen.queryByRole("heading", { name: /design notes/i })).toBeNull();
+  });
+
+  it("RN-53: design notes left behind by an edit carry the possibly-outdated mark", async () => {
+    await renderShown(withVersion({ design_notes: "Notes of the first draft.", design_notes_outdated: true }));
+    expect(mainText()).toMatch(/possibly outdated/i);
   });
 });
 

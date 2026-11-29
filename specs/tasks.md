@@ -1791,14 +1791,18 @@ Status screen, then send a request and read the Result screen.
 Later: the image key in the connection test (M7).
 
 ### T41: Anthropic text adapter
-The same contract as T40, for Anthropic, registered in the factory (T36).
+The same contract as T40 with the additions of T177, for Anthropic, registered
+in the factory (T36): the effort hint mapped to the provider's parameter or
+omitted, the output token limit, the seconds and usage of every attempt, a read
+timeout not retried, and the cache breakpoints of plan section 9.2.
 Covers: RN-07, RN-08, RN-10, CA-06, CA-25, CA-76
 Agent: llm-engineer
 Depends on: T94
 Done when: the T40 test set passes against the Anthropic adapter with its own recorded fictional responses, and the factory returns it for `anthropic`.
 
 ### T42: Google text adapter
-The same contract as T40, for Google, registered in the factory (T36). The key travels in the
+The same contract as T40 with the additions of T177, for Google, registered in
+the factory (T36). The key travels in the
 `x-goog-api-key` header, never in the URL.
 Covers: RN-07, RN-08, RN-10, CA-06, CA-25, CA-76
 Agent: llm-engineer
@@ -1819,7 +1823,9 @@ Done when: the test passes for OpenAI, Anthropic and Google.
 ### T45: Connection test endpoint (text key)
 `POST /api/status/connection-test` tries the text key and reports the result,
 naming the setting to fix when it fails. Trying the image key is added by T91.
-TODO: decide whether the connection test validates the model name (a minimal completion, recorded as usage) or only the key (a call that consumes no tokens and records nothing); a record written while a build runs goes through the queue of T13 (RN-08, RN-09) (T94).
+The test is a minimal completion with the configured model, so a rejected key,
+an unknown model and the usage limit are all reported (RN-08); its call is
+recorded as usage not linked to a card (RN-09).
 Covers: RN-08, CA-25
 Agent: backend-dev
 Depends on: T94

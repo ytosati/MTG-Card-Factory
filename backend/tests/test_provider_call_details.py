@@ -71,7 +71,8 @@ def _adapter(send, model="gpt-5-mini", clock=None):
 
 @pytest.mark.parametrize(
     ("model", "expected"),
-    [("gpt-5-mini", "low"), ("o4-mini", "low"), ("gpt-6.2-astra", "low"), ("gpt-4.1", None), ("gpt-5-chat-latest", None)],
+    [("gpt-5-mini", "low"), ("o4-mini", "low"), ("gpt-6.2-astra", "low"), ("gpt-4.1", None), ("gpt-5-chat-latest", None),
+     ("o1-mini", None), ("o1-preview-2024-09-12", None), ("o1", "low")],
 )
 def test_t177_rn10_the_low_hint_reaches_the_request_only_for_a_model_that_accepts_it(model, expected):
     """RN-10 (plan 9.2): `reasoning_effort` is sent only to reasoning models; others get no such field."""

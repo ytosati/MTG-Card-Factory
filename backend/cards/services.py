@@ -44,7 +44,15 @@ def save_version(card: Card, **fields) -> CardVersion:
 
 
 
-def create_card(*, idea, requested_color_identity, power_level, generation_effort=Card.GenerationEffort.MEDIUM, usage=(), **version_fields) -> Card:
+def create_card(
+    *,
+    idea,
+    requested_color_identity,
+    power_level,
+    generation_effort=Card.GenerationEffort.MEDIUM,
+    usage=(),
+    **version_fields,
+) -> Card:
     """Create a card with the request it came from, its first version and its usage records, in one transaction.
 
     `usage` holds the keyword arguments of record_usage() for each provider call of the generation; they are

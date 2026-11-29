@@ -30,6 +30,8 @@ PROVIDER = "openai"
 _REASONING_MODEL_PREFIXES = ("o1", "o3", "o4", "gpt-5", "gpt-6")
 # The chat variants of those families (such as gpt-5-chat-latest) are not reasoning models.
 _NON_REASONING_MARK = "-chat"
+# The first o1 releases are reasoning models that refuse `reasoning_effort`.
+_NO_EFFORT_PREFIXES = ("o1-mini", "o1-preview")
 # The default hint sends nothing, so the model keeps its own default effort.
 _REASONING_EFFORT = {EFFORT_LOW: "low", EFFORT_DEFAULT: None}
 
@@ -116,7 +118,11 @@ class OpenAITextAdapter:
 
 def _accepts_reasoning_effort(model: str) -> bool:
     name = model.strip().lower()
-    return name.startswith(_REASONING_MODEL_PREFIXES) and _NON_REASONING_MARK not in name
+    return (
+        name.startswith(_REASONING_MODEL_PREFIXES)
+        and not name.startswith(_NO_EFFORT_PREFIXES)
+        and _NON_REASONING_MARK not in name
+    )
 
 
 def _strict_schema(schema: dict[str, Any]) -> dict[str, Any]:

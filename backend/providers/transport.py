@@ -31,7 +31,6 @@ IMAGE_READ_TIMEOUT = 300
 _NETWORK_ERRORS = (OSError, http.client.HTTPException)
 
 
-
 class ReadTimeout(Exception):
     """The request was sent and the answer did not come within the read timeout."""
 

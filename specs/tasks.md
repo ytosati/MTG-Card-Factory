@@ -243,7 +243,7 @@ them.
 
 - [x] T41: Anthropic text adapter
 - [x] T42: Google text adapter
-- [ ] T118: Same card across text providers
+- [x] T118: Same card across text providers
 - [ ] T45: Connection test endpoint (text key)
 - [ ] T92: Status screen: connection test
 - [x] T93: Manual checks: real-key generation

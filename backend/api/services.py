@@ -65,7 +65,9 @@ _PING_SCHEMA = {
     "required": ["ok"],
     "additionalProperties": False,
 }
-_PING_MAX_OUTPUT_TOKENS = 50
+# Reasoning models spend output tokens on reasoning before the answer, even with low effort, so the
+# limit leaves room for it; the answer itself is a few tokens.
+_PING_MAX_OUTPUT_TOKENS = 2_000
 
 
 def run_connection_test():

@@ -274,7 +274,7 @@ def test_rn06_image_key_containing_text_key_leaves_neither(home, redacted_logger
     [
         "sk-fake.*+?[](){}|\\$^-0000",
         "sk-fake-%s%d%(name)s-1111",
-        "sk-fake#hash;semi'quote-2222",
+        "sk-fake-hash;semi'quote-2222",
         "sk-fake-çãõ-ключ-密钥-3333",
     ],
     ids=["regex-characters", "percent-format", "hash-and-quotes", "non-ascii"],

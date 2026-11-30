@@ -10,6 +10,7 @@ import type { CardResponse, ErrorEnvelope, GenerationJobResponse, HeartbeatReque
 export const statusFullConfiguration = {
   text_provider: "openai",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: true,
   image_provider: "google",
   image_model: "fake-image-model-1",
@@ -22,6 +23,7 @@ export const statusFullConfiguration = {
 export const statusMissingTextKey = {
   text_provider: "openai",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: false,
   image_provider: null,
   image_model: null,
@@ -40,6 +42,7 @@ export const statusMissingTextKey = {
 export const statusInvalidImageProvider = {
   text_provider: "openai",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: true,
   image_provider: null,
   image_model: "fake-image-model-1",
@@ -58,6 +61,7 @@ export const statusInvalidImageProvider = {
 export const statusImageKeyIgnored = {
   text_provider: "anthropic",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: true,
   image_provider: null,
   image_model: null,
@@ -76,6 +80,7 @@ export const statusImageKeyIgnored = {
 export const statusImageModelIgnored = {
   text_provider: "anthropic",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: true,
   image_provider: null,
   image_model: null,
@@ -94,6 +99,7 @@ export const statusImageModelIgnored = {
 export const statusNextStartPort = {
   text_provider: "openai",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: true,
   image_provider: null,
   image_model: null,
@@ -106,6 +112,7 @@ export const statusNextStartPort = {
 export const statusUnreadableConfiguration = {
   text_provider: null,
   text_model: null,
+  text_model_fast: null,
   text_key_configured: false,
   image_provider: null,
   image_model: null,
@@ -168,6 +175,7 @@ export const jobBuildFailed = {
 export const statusNotReady = {
   text_provider: "openai",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: true,
   image_provider: null,
   image_model: null,
@@ -180,6 +188,7 @@ export const statusNotReady = {
 export const statusWithSources = {
   text_provider: "openai",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: true,
   image_provider: null,
   image_model: null,

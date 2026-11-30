@@ -23,6 +23,7 @@ export interface SourceInfo {
 export interface StatusResponse {
   text_provider: string | null;
   text_model: string | null;
+  text_model_fast: string | null;
   text_key_configured: boolean;
   image_provider: string | null;
   image_model: string | null;

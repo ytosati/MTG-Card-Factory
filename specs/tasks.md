@@ -247,8 +247,8 @@ them.
 - [ ] T45: Connection test endpoint (text key)
 - [ ] T92: Status screen: connection test
 - [x] T93: Manual checks: real-key generation
-- [ ] T159: Keys with whitespace or # are settings to fix
-- [ ] T184: Fast text model setting
+- [x] T159: Keys with whitespace or # are settings to fix
+- [x] T184: Fast text model setting
 - [ ] T185: Fast text model in the pipeline
 - [ ] T119: Milestone 4 review
 

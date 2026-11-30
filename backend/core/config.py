@@ -19,6 +19,7 @@ SETTING_NAMES = (
     "LLM_PROVIDER",
     "LLM_API_KEY",
     "LLM_MODEL",
+    "LLM_MODEL_FAST",
     "IMAGE_PROVIDER",
     "IMAGE_API_KEY",
     "IMAGE_MODEL",
@@ -79,6 +80,8 @@ class Config:
     image_api_key: Secret
     image_model: str
     app_port: int
+    # The optional fast model of the text provider, used with the same key (spec RN-05); empty when unset.
+    llm_model_fast: str = ""
     settings_to_fix: tuple = field(default=())
     notices: tuple = field(default=())
     # Kept only so the log filter can redact it (see spec RN-06); never used to call a provider.
@@ -233,6 +236,11 @@ def _notice(setting, message):
     return SettingIssue(setting=setting, code=CODE_IGNORED, message=message)
 
 
+def _has_whitespace_or_hash(key):
+    """Whether a key still holds a whitespace character or `#` (a comment pasted into the value, spec RN-08)."""
+    return "#" in key or any(character.isspace() for character in key)
+
+
 def _looks_like_key(value, keys):
     """Whether a model value is a configured key or starts like one (spec CA-78)."""
     return value in keys or value.startswith(KEY_PREFIXES)
@@ -252,7 +260,11 @@ def _build_config(values):
         to_fix.append(_setting_to_fix("LLM_PROVIDER", "Set LLM_PROVIDER to openai, anthropic or google."))
     elif llm_provider not in TEXT_PROVIDERS:
         to_fix.append(_setting_to_fix("LLM_PROVIDER", "LLM_PROVIDER is not a known provider. Use openai, anthropic or google."))
-    if not llm_key:
+    if _has_whitespace_or_hash(llm_key):
+        # Not kept, so it never reaches a provider; the message does not quote it.
+        llm_key = ""
+        to_fix.append(_setting_to_fix("LLM_API_KEY", "LLM_API_KEY contains a space, a tab or #. Put only the key on the line and write comments on their own lines starting with #."))
+    elif not llm_key:
         to_fix.append(_setting_to_fix("LLM_API_KEY", "Set LLM_API_KEY to the API key of the text provider."))
     # A key-like model is not kept, like an unknown provider value (spec RN-06).
     if llm_model and _looks_like_key(llm_model, keys):
@@ -260,6 +272,11 @@ def _build_config(values):
         to_fix.append(_setting_to_fix("LLM_MODEL", "LLM_MODEL looks like an API key. Set it to the name of a text model of the provider."))
     elif not llm_model:
         to_fix.append(_setting_to_fix("LLM_MODEL", "Set LLM_MODEL to the name of a text model of the provider."))
+    # Optional: empty is no setting to fix; a key-like value is dropped like LLM_MODEL.
+    llm_model_fast = values.get("LLM_MODEL_FAST", "")
+    if llm_model_fast and _looks_like_key(llm_model_fast, keys):
+        llm_model_fast = ""
+        to_fix.append(_setting_to_fix("LLM_MODEL_FAST", "LLM_MODEL_FAST looks like an API key. Set it to the name of a faster text model of the provider, or leave it empty."))
 
     image_provider = values.get("IMAGE_PROVIDER", "").lower()
     image_key = values.get("IMAGE_API_KEY", "")
@@ -279,7 +296,10 @@ def _build_config(values):
         else:
             if not image_model and not image_model_looks_like_key:
                 to_fix.append(_setting_to_fix("IMAGE_MODEL", "Set IMAGE_MODEL to the name of an image model of the image provider."))
-            if not image_key:
+            if _has_whitespace_or_hash(image_key):
+                image_key = ""
+                to_fix.append(_setting_to_fix("IMAGE_API_KEY", "IMAGE_API_KEY contains a space, a tab or #. Put only the key on the line and write comments on their own lines starting with #."))
+            elif not image_key:
                 if image_provider == llm_provider:
                     image_key = llm_key
                 else:
@@ -315,6 +335,7 @@ def _build_config(values):
         image_api_key=Secret(image_key),
         image_model=image_model,
         app_port=app_port,
+        llm_model_fast=llm_model_fast,
         settings_to_fix=tuple(to_fix),
         notices=tuple(notices),
         ignored_image_api_key=Secret(ignored_image_key),

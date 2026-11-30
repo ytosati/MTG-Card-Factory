@@ -20,6 +20,7 @@ class StatusSnapshot:
 
     text_provider: str | None
     text_model: str | None
+    text_model_fast: str | None
     text_key_configured: bool
     image_provider: str | None
     image_model: str | None
@@ -45,6 +46,7 @@ def status_snapshot():
     return StatusSnapshot(
         text_provider=config.llm_provider or None,
         text_model=config.llm_model or None,
+        text_model_fast=config.llm_model_fast or None,
         text_key_configured=bool(config.llm_api_key),
         image_provider=config.image_provider or None,
         image_model=config.image_model or None,

@@ -166,7 +166,7 @@ def test_t6_ca06_response_never_contains_the_keys_or_their_text_form(configured_
 
 def test_t6_ca06_key_with_odd_characters_never_appears(configured_api):
     """CA-06 / RN-06 / T6: a key with quotes, backslashes, # and non-ASCII characters is not echoed in any form."""
-    odd_key = 'sk-fake-"odd"\\key#ção-✓-not-real-0000'
+    odd_key = 'sk-fake-"odd"\\keyção-✓-not-real-0000'
     configured_api.configure(full_text_settings(key=odd_key))
 
     body = _status(configured_api)

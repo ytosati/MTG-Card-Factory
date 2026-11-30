@@ -28,6 +28,7 @@ class StatusSerializer(serializers.Serializer):
 
     text_provider = serializers.CharField(allow_null=True)
     text_model = serializers.CharField(allow_null=True)
+    text_model_fast = serializers.CharField(allow_null=True)
     text_key_configured = serializers.BooleanField()
     image_provider = serializers.CharField(allow_null=True)
     image_model = serializers.CharField(allow_null=True)

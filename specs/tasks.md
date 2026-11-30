@@ -242,7 +242,7 @@ them.
 ### Milestone 4 — Text providers
 
 - [ ] T41: Anthropic text adapter
-- [ ] T42: Google text adapter
+- [x] T42: Google text adapter
 - [ ] T118: Same card across text providers
 - [ ] T45: Connection test endpoint (text key)
 - [ ] T92: Status screen: connection test

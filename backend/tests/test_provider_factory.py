@@ -378,11 +378,23 @@ def test_ca78_a_key_like_model_is_a_setting_to_fix_for_every_provider(clean_envi
     _assert_text_is_clean(result, FAKE_TEXT_KEY)
 
 
-# --- anthropic and google until T41 and T42 -------------------------------------
+# --- google returns its adapter (T42); anthropic until T41 ----------------------
 
 
-@pytest.mark.parametrize("provider", ["anthropic", "google", "Anthropic", "GOOGLE"])
-def test_rn07_anthropic_and_google_are_not_available_yet(clean_environment, recorder, provider):
+@pytest.mark.parametrize("provider", ["google", "GOOGLE"])
+def test_t42_rn07_google_returns_the_google_text_adapter(clean_environment, recorder, provider):
+    """RN-07 / T42: `google` returns the Google adapter, built with the key value and LLM_MODEL."""
+    from providers.google_text import GoogleTextAdapter
+
+    _configure(clean_environment, LLM_PROVIDER=provider)
+    result = _factory().text_adapter()
+    assert isinstance(result.adapter, GoogleTextAdapter)
+    assert (result.code, result.setting, result.message) == (None, None, None)
+    assert recorder.sends == []
+
+
+@pytest.mark.parametrize("provider", ["anthropic", "Anthropic"])
+def test_rn07_anthropic_is_not_available_yet(clean_environment, recorder, provider):
     """RN-07 / T36: a valid value with no adapter yet: `provider_not_available_yet`, no setting."""
     _configure(clean_environment, LLM_PROVIDER=provider)
     result = _factory().text_adapter()

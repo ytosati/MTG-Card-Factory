@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from core.config import ENV_FILE_SETTING, get_config
 from core.errors import CODE_CONFIG_INVALID, CODE_PROVIDER_NOT_AVAILABLE_YET
 from providers.base import TextAdapter
+from providers.google_text import GoogleTextAdapter
 from providers.openai_text import OpenAITextAdapter
 
 NOT_AVAILABLE_YET_MESSAGE = "This text provider is not supported yet. Set LLM_PROVIDER to openai for now."
@@ -16,7 +17,7 @@ NOT_AVAILABLE_YET_MESSAGE = "This text provider is not supported yet. Set LLM_PR
 # Settings whose problems block text; image settings and APP_PORT do not (spec RN-08).
 _TEXT_SETTINGS = (ENV_FILE_SETTING, "LLM_PROVIDER", "LLM_API_KEY", "LLM_MODEL")
 
-_TEXT_ADAPTERS = {"openai": OpenAITextAdapter}
+_TEXT_ADAPTERS = {"openai": OpenAITextAdapter, "google": GoogleTextAdapter}
 
 
 @dataclass(frozen=True)

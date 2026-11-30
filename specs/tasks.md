@@ -246,7 +246,7 @@ them.
 - [ ] T118: Same card across text providers
 - [ ] T45: Connection test endpoint (text key)
 - [ ] T92: Status screen: connection test
-- [ ] T93: Manual checks: real-key generation
+- [x] T93: Manual checks: real-key generation
 - [ ] T159: Keys with whitespace or # are settings to fix
 - [ ] T184: Fast text model setting
 - [ ] T185: Fast text model in the pipeline

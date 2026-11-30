@@ -69,6 +69,24 @@ class SetupSerializer(serializers.Serializer):
     settings = SettingIssueSerializer(many=True)
 
 
+class ModelConnectionSerializer(serializers.Serializer):
+    """The result of trying one text model: fixed messages only, never provider text or a key."""
+
+    setting = serializers.CharField()
+    model = serializers.CharField()
+    ok = serializers.BooleanField()
+    code = serializers.CharField(allow_null=True)
+    message = serializers.CharField(allow_null=True)
+    setting_to_fix = serializers.CharField(allow_null=True)
+    seconds = serializers.FloatField()
+
+
+class ConnectionTestSerializer(serializers.Serializer):
+    """`POST /api/status/connection-test`: one entry per text model tried (see spec RN-08)."""
+
+    text = ModelConnectionSerializer(many=True)
+
+
 class UsageQuerySerializer(serializers.Serializer):
     """The query of `GET /api/usage`: the card whose usage is shown."""
 

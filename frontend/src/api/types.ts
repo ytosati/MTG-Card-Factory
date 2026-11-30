@@ -195,3 +195,19 @@ export interface CardResponse {
   current_version: CardVersion;
   usage: { text: TextUsageRecord[] };
 }
+
+/** One text model tried by the connection test (spec RN-08). */
+export interface ModelConnectionResult {
+  setting: "LLM_MODEL" | "LLM_MODEL_FAST";
+  model: string;
+  ok: boolean;
+  code: string | null;
+  message: string | null;
+  setting_to_fix: "LLM_API_KEY" | "LLM_MODEL" | "LLM_MODEL_FAST" | null;
+  seconds: number;
+}
+
+/** POST /api/status/connection-test: the main text model and, when set and different, the fast one. */
+export interface ConnectionTestResponse {
+  text: ModelConnectionResult[];
+}

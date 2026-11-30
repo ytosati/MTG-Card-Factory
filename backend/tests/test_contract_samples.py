@@ -87,6 +87,7 @@ STATUS_URL = "/api/status"
 INSTANCE_URL = "/api/instance"
 HEARTBEAT_URL = "/api/heartbeat"
 JOBS_URL = "/api/jobs"
+CONNECTION_TEST_URL = "/api/status/connection-test"
 UNKNOWN_API_PATH = "/api/no-such-endpoint"
 NEXT_START_PORT = 47900
 
@@ -105,6 +106,7 @@ SETUP_TYPE = "SetupResponse"
 # A generation job (T49): its result is {card, revision_failure} instead of null.
 GENERATION_JOB_TYPE = "GenerationJobResponse"
 CARD_TYPE = "CardResponse"
+CONNECTION_TEST_TYPE = "ConnectionTestResponse"
 
 OWN_ORIGIN = own_origin(DEFAULT_PORT)
 
@@ -258,6 +260,37 @@ def _key_rejected(fake, rows):
     from providers.errors import AuthError
 
     fake.add_error(AuthError("fictional rejected key detail"))
+
+
+def _connection_test(*script):
+    """POST the connection test with the fake text adapter scripted with `script` entries (T45)."""
+
+    def obtain(api, environment):
+        with pytest.MonkeyPatch.context() as patch:
+            fake = install_fake(patch)
+            for entry in script:
+                fake.add_error(entry) if isinstance(entry, BaseException) else fake.add_response(*entry)
+            return api.request("POST", CONNECTION_TEST_URL, **OWN_ORIGIN)
+
+    return obtain
+
+
+def _ok():
+    from providers.base import Usage
+
+    return ({"ok": True}, Usage(9, 3, seconds=0.2))
+
+
+def _key_rejected_error():
+    from providers.errors import AuthError
+
+    return AuthError("fictional rejected key detail")
+
+
+def _model_not_found():
+    from providers.errors import ModelNotFound
+
+    return ModelNotFound("fictional unknown model detail", "LLM_MODEL")
 
 
 SAMPLE_REQUESTS = (
@@ -472,6 +505,30 @@ SAMPLE_REQUESTS = (
         obtain=_ended_generation_job(_key_rejected),
     ),
     SampleRequest(
+        name="connectionTestWorking",
+        client_type=CONNECTION_TEST_TYPE,
+        configuration=full_text_settings() | {"LLM_MODEL_FAST": "fake-fast-model-1"},
+        path=CONNECTION_TEST_URL,
+        method="POST",
+        obtain=_connection_test(_ok(), _ok()),
+    ),
+    SampleRequest(
+        name="connectionTestKeyRejected",
+        client_type=CONNECTION_TEST_TYPE,
+        configuration=full_text_settings(),
+        path=CONNECTION_TEST_URL,
+        method="POST",
+        obtain=_connection_test(_key_rejected_error()),
+    ),
+    SampleRequest(
+        name="connectionTestFastModelUnknown",
+        client_type=CONNECTION_TEST_TYPE,
+        configuration=full_text_settings() | {"LLM_MODEL_FAST": "fake-fast-model-1"},
+        path=CONNECTION_TEST_URL,
+        method="POST",
+        obtain=_connection_test(_ok(), _model_not_found()),
+    ),
+    SampleRequest(
         name="cardGenerated",
         client_type=CARD_TYPE,
         configuration=full_text_settings(),
@@ -652,6 +709,7 @@ def test_t126_every_sample_name_and_type_is_declared_once():
         SETUP_TYPE,
         GENERATION_JOB_TYPE,
         CARD_TYPE,
+        CONNECTION_TEST_TYPE,
     }
     assert {request.sample for request in SAMPLE_REQUESTS} <= {"response", "request"}
 

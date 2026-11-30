@@ -2,12 +2,17 @@
 Details: specs/plan.md, sections 6 (Jobs) and 7 (Concurrency).
 """
 
+import time
+
 # Modules, not functions, are imported where a test replaces the function.
+from cards import services as card_services
 from core import jobs
-from core.errors import MappedError, database_busy_error
+from core.config import get_config
+from core.errors import CODE_AUTH, CODE_QUOTA, MappedError, database_busy_error
 from core.models import Job
 from generation import text
 from providers import factory
+from providers.base import EFFORT_LOW
 from providers.errors import AuthError, ProviderError, message_for
 
 RESULT_CARD = "card"
@@ -50,3 +55,83 @@ def _run_generation(request, report=None):
         RESULT_CARD: str(outcome.card.pk),
         RESULT_REVISION_FAILURE: None if failure is None else {"code": failure.code, "message": failure.message},
     }
+
+
+MODEL_SETTING = "LLM_MODEL"
+FAST_MODEL_SETTING = "LLM_MODEL_FAST"
+_PING_SCHEMA = {
+    "type": "object",
+    "properties": {"ok": {"type": "boolean"}},
+    "required": ["ok"],
+    "additionalProperties": False,
+}
+_PING_MAX_OUTPUT_TOKENS = 50
+
+
+def run_connection_test():
+    """Try the text key with one minimal call per text model and report each (see spec RN-08, RN-09).
+
+    A text setting to fix raises MappedError with that setting before any provider call. The fast
+    model is tried only when it is set and differs from the main one, and not after the main
+    model's key was rejected or its usage limit reached (same key and account). Every attempt sent is recorded as usage with no card.
+    """
+    main = factory.text_adapter()
+    if main.adapter is None:
+        raise MappedError(main.code, main.message, main.setting)
+    entries = [_try_model(main, MODEL_SETTING)]
+    config = get_config()
+    # The same key and account serve the fast model, so a rejected key or the usage limit ends the test.
+    account_failed = entries[0]["code"] in (CODE_AUTH, CODE_QUOTA)
+    if config.llm_model_fast and config.llm_model_fast != config.llm_model and not account_failed:
+        entries.append(_try_model(factory.text_adapter(fast=True), FAST_MODEL_SETTING))
+    return {"text": entries}
+
+
+def _try_model(result, setting):
+    config = get_config()
+    provider = result.provider or config.llm_provider
+    model = result.model or (config.llm_model_fast if setting == FAST_MODEL_SETTING else config.llm_model)
+    started = time.monotonic()
+    error = None
+    try:
+        _, usage = result.adapter.complete_json(
+            'Answer with the JSON object {"ok": true}.',
+            [{"role": "user", "content": "ping"}],
+            _PING_SCHEMA,
+            effort=EFFORT_LOW,
+            max_output_tokens=_PING_MAX_OUTPUT_TOKENS,
+        )
+        *failed, answered = usage.attempts()
+        attempts = [(attempt, "failed") for attempt in failed] + [(answered, "ok")]
+        seconds = usage.seconds
+    except ProviderError as caught:
+        error = caught
+        attempts = [(attempt, "failed") for attempt in caught.usage.attempts()] if caught.usage is not None else []
+        seconds = time.monotonic() - started
+    for attempt, outcome in attempts:
+        card_services.record_usage(
+            provider=provider,
+            model=model,
+            input_tokens=attempt.input_tokens,
+            output_tokens=attempt.output_tokens,
+            seconds=attempt.seconds,
+            outcome=outcome,
+        )
+    return {
+        "setting": setting,
+        "model": model,
+        "ok": error is None,
+        "code": None if error is None else error.code,
+        "message": None if error is None else message_for(error),
+        "setting_to_fix": None if error is None else _setting_to_fix(error, setting),
+        "seconds": round(seconds, 1),
+    }
+
+
+def _setting_to_fix(error, setting):
+    """The setting the person should change for this failure, or None (see spec RN-08)."""
+    if isinstance(error, AuthError):
+        return "LLM_API_KEY"
+    named = getattr(error, "setting", None)
+    # An adapter names the model setting of the main call; on the fast call it is the fast one.
+    return setting if named == MODEL_SETTING else named

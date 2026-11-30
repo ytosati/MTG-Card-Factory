@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 from api.exceptions import CARD_NOT_FOUND_MESSAGE
 from api.serializers import (
     CardSerializer,
+    ConnectionTestSerializer,
     GenerationRequestSerializer,
     InstanceSerializer,
     JobSerializer,
@@ -17,7 +18,7 @@ from api.serializers import (
     UsageQuerySerializer,
     UsageSerializer,
 )
-from api.services import start_generation
+from api.services import run_connection_test, start_generation
 from cards.selectors import card_detail, get_card, usage_for
 from catalog.setup import request_build, setup_snapshot
 from core import watchdog
@@ -36,6 +37,17 @@ class StatusView(APIView):
 
     def get(self, request):
         return Response(StatusSerializer(status_snapshot()).data)
+
+
+class ConnectionTestView(APIView):
+    """Tries the text key and models with a minimal call each (see spec RN-08)."""
+
+    permission_classes = []
+
+    def post(self, request):
+        # Reading the body makes a non-JSON or malformed one answer bad_request before any call.
+        request.data
+        return Response(ConnectionTestSerializer(run_connection_test()).data)
 
 
 class InstanceView(APIView):

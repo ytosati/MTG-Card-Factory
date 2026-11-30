@@ -249,7 +249,9 @@ repository stays the download page, the user guide and the source code.
   tried only by the connection test on the Status screen and by a generation; if
   the provider rejects the key, the model name or the usage limit, the system
   states the cause, names the setting to fix when there is one (an unknown model
-  names the setting of the rejected model), and creates no card. A model value that looks like
+  names the setting of the rejected model), and creates no card. The connection
+  test tries the main text model and, when one is set, the fast text model, and
+  reports each one with the setting to fix when it fails. A model value that looks like
   a key (equal to a configured key, or starting the way provider keys start) is
   a setting to fix: it is never shown and never sent to a provider. In the
   configuration file, only a line that starts with # is a comment; text after a
@@ -1515,7 +1517,6 @@ remains.
 - Does the name "Card Factory" still fit the wider scope?
 - In v2 local mode, does a missing configuration file still stop the start
   (RN-40), or does the application open Settings (RN-72)?
-- Does the connection test also try the fast text model (RN-05, RN-08)?
 - On which screen does a signed-out visitor search existing cards and extras
   (RN-92)?
 - For how long are failed attempts, reset requests and access logs kept

@@ -203,6 +203,8 @@ setting to fix and `ignored` for a setting ignored with a notice (RN-08). A
 configuration file that cannot be read is the single item `config_invalid`
 with `setting` equal to `.env` and a message for its cause (RN-40, CA-77).
 
+**Connection test.** `POST /api/status/connection-test` runs synchronously: one minimal call per text model (a tiny schema, a small `max_output_tokens`, effort low) and answers 200 with `{"text": [{setting: "LLM_MODEL" | "LLM_MODEL_FAST", model, ok, code | null, message | null, setting_to_fix: "LLM_API_KEY" | "LLM_MODEL" | "LLM_MODEL_FAST" | null, seconds}]}`: an entry for the main model, and one for the fast model only when it is set and differs. When the main key is rejected the fast model is not tried (same key). A text setting to fix answers 400 `config_invalid` with its setting and makes no call. When the main model fails with a rejected key or the usage limit the fast model is not tried either. Messages are the fixed messages of the codes, never provider text. Each attempt sent is recorded as usage with no card (RN-09). It is allowed while a generation runs (RN-50 limits generations only). Trying the image key is added by T91.
+
 **Jobs.** `GET /api/jobs/{id}` returns `{id, kind, status, progress, step,
 result, error}`, where `step` names the running step (RN-55: design, search,
 draft, validation, revision, later art) or is null, where `error` is the envelope above. A job never stores the text of an
@@ -252,7 +254,7 @@ serializers and the client types with no new dependency.
 | Method and path | Purpose | RN |
 |---|---|---|
 | GET `status` | providers, models, key configured (bool), art availability and reason, settings to fix, sources, database readiness | 08, 01, 07 |
-| POST `status/connection-test` | tries the text key and, when set, the image key | 08 |
+| POST `status/connection-test` | tries the text key with each text model and, when set, the image key (see Connection test) | 08 |
 | GET `setup` / POST `setup/build` | build progress / start build | 28, 03 |
 | GET `catalog/cards?q=` | base card search by name | 36 |
 | GET `catalog/cards/{oracle_id}/printings` | printings and faces | 36 |

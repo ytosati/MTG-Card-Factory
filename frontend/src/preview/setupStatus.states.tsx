@@ -2,6 +2,9 @@
 // Details: specs/spec.md, RN-28, RN-08, RN-01 and "Screens" (First-run setup, Status).
 import type { JobResponse, SetupResponse, StatusResponse } from "../api/types";
 import {
+  connectionTestFastModelUnknown,
+  connectionTestKeyRejected,
+  connectionTestWorking,
   setupBuildAccepted,
   setupBuildFailed,
   setupBuildRefusedForSpace,
@@ -19,6 +22,7 @@ import {
   statusWithSources,
 } from "../api/contract/samples";
 import { SetupView } from "../screens/setup/SetupView";
+import type { ConnectionTestState } from "../screens/status/ConnectionTest";
 import type { SetupAction } from "../screens/setup/SetupView";
 import { StatusView } from "../screens/status/StatusView";
 import type { StatusViewState } from "../screens/status/StatusView";
@@ -51,9 +55,28 @@ function setupState(id: string, name: string, action: SetupAction, setup: SetupR
   };
 }
 
-function statusState(id: string, name: string, state: StatusViewState): PreviewState {
-  return { id, name, render: () => <StatusView state={state} onReload={() => undefined} /> };
+function statusState(
+  id: string,
+  name: string,
+  state: StatusViewState,
+  connection: ConnectionTestState = { kind: "idle" },
+): PreviewState {
+  return {
+    id,
+    name,
+    render: () => (
+      <StatusView state={state} onReload={() => undefined} connection={connection} onTestConnection={() => undefined} />
+    ),
+  };
 }
+
+/** A working configuration with a fast text model, as the connection test samples assume. */
+const WITH_FAST_MODEL: StatusResponse = {
+  ...statusFullConfiguration,
+  text_model_fast: "fake-fast-model-1",
+  database_ready: true,
+  sources: statusWithSources.sources,
+};
 
 function ready(status: StatusResponse): StatusViewState {
   return { kind: "ready", status };
@@ -91,4 +114,24 @@ export const statusStates: PreviewState[] = [
   statusState("next-start-port", "Port changes at the next start", ready(statusNextStartPort)),
   statusState("unreadable", "Unreadable configuration file", ready(statusUnreadableConfiguration)),
   statusState("not-ready", "Database not built", ready(statusNotReady)),
+  statusState("connection-idle", "Connection test, not run", ready(WITH_FAST_MODEL)),
+  statusState("connection-running", "Connection test running", ready(WITH_FAST_MODEL), { kind: "running" }),
+  statusState("connection-ok", "Connection test, all answered", ready(WITH_FAST_MODEL), {
+    kind: "done",
+    results: connectionTestWorking.text,
+  }),
+  statusState("connection-key-rejected", "Connection test, key rejected", ready(WITH_FAST_MODEL), {
+    kind: "done",
+    results: connectionTestKeyRejected.text,
+  }),
+  statusState("connection-fast-model-unknown", "Connection test, fast model unknown", ready(WITH_FAST_MODEL), {
+    kind: "done",
+    results: connectionTestFastModelUnknown.text,
+  }),
+  statusState("connection-setting-to-fix", "Connection test, setting to fix", ready(statusMissingTextKey), {
+    kind: "failed",
+    message: statusMissingTextKey.settings[0]!.message,
+    setting: statusMissingTextKey.settings[0]!.setting,
+    sent: false,
+  }),
 ];

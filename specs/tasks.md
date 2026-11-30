@@ -245,7 +245,7 @@ them.
 - [x] T42: Google text adapter
 - [x] T118: Same card across text providers
 - [x] T45: Connection test endpoint (text key)
-- [ ] T92: Status screen: connection test
+- [x] T92: Status screen: connection test
 - [x] T93: Manual checks: real-key generation
 - [x] T159: Keys with whitespace or # are settings to fix
 - [x] T184: Fast text model setting

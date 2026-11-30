@@ -1,5 +1,6 @@
-// Status screen view: providers, models, key presence, settings to fix, database readiness and data sources.
-// Details: specs/spec.md, RN-01, RN-08, CA-08, CA-77 and "Screens" (Status); frontend/DESIGN.md.
+// Status screen view: providers, models, key presence, settings to fix, the connection test, database readiness
+// and data sources.
+// Details: specs/spec.md, RN-01, RN-05, RN-08, CA-08, CA-25, CA-77 and "Screens" (Status); frontend/DESIGN.md.
 import { useId } from "react";
 import type { ReactNode, RefObject } from "react";
 
@@ -8,6 +9,8 @@ import { cx } from "../../components/classNames";
 import { StarGlyph } from "../../components/Marks";
 import { Screen, screenStyles } from "../../components/Screen";
 import { StatusIcon } from "../../components/StatusIcon";
+import { ConnectionTest } from "./ConnectionTest";
+import type { ConnectionTestState } from "./ConnectionTest";
 import { statusCopy as copy } from "./copy";
 import styles from "./StatusView.module.css";
 
@@ -21,6 +24,9 @@ interface StatusViewProps {
   state: StatusViewState;
   headingRef?: RefObject<HTMLHeadingElement | null> | undefined;
   onReload: () => void;
+  /** The connection test, shown with the readouts once the status is known. */
+  connection: ConnectionTestState;
+  onTestConnection: () => void;
 }
 
 /** The settings item that names the configuration file itself when it cannot be read (spec CA-77). */
@@ -50,7 +56,7 @@ function providerName(provider: string | null): string | null {
  * The Status screen for one state of its read. The heading keeps its place in every state, so the focus it
  * holds survives the end of a read; the readouts take the right-hand column once the status is known.
  */
-export function StatusView({ state, headingRef, onReload }: StatusViewProps) {
+export function StatusView({ state, headingRef, onReload, connection, onTestConnection }: StatusViewProps) {
   const ready = state.kind === "ready";
   return (
     <Screen>
@@ -85,7 +91,9 @@ export function StatusView({ state, headingRef, onReload }: StatusViewProps) {
           )}
           {state.kind === "ready" && <Verdict status={state.status} onCheckAgain={onReload} />}
         </div>
-        {state.kind === "ready" && <Readouts status={state.status} />}
+        {state.kind === "ready" && (
+          <Readouts status={state.status} connection={connection} onTestConnection={onTestConnection} />
+        )}
       </div>
     </Screen>
   );
@@ -114,8 +122,16 @@ function Verdict({ status, onCheckAgain }: { status: StatusResponse; onCheckAgai
   );
 }
 
-/** The ruled readouts: settings to fix, configuration, reference database and ignored settings. */
-function Readouts({ status }: { status: StatusResponse }) {
+/** The ruled readouts: settings to fix, configuration, connection test, reference database and ignored settings. */
+function Readouts({
+  status,
+  connection,
+  onTestConnection,
+}: {
+  status: StatusResponse;
+  connection: ConnectionTestState;
+  onTestConnection: () => void;
+}) {
   const toFix = settingsToFix(status);
   const ignored = status.settings.filter((item) => item.code === "ignored");
   const invalid = new Set(toFix.map((item) => item.setting));
@@ -158,6 +174,10 @@ function Readouts({ status }: { status: StatusResponse }) {
         )}
       </Section>
 
+      <Section id="status-connection" title={copy.connectionHeading}>
+        <ConnectionTest state={connection} onTest={onTestConnection} />
+      </Section>
+
       <Database ready={status.database_ready} sources={status.sources} />
 
       {ignored.length > 0 && (
@@ -187,6 +207,12 @@ function ConfigurationFields({ status, invalid }: { status: StatusResponse; inva
     <dl className={styles.facts}>
       <Field label={copy.textProvider} value={providerName(status.text_provider)} invalid={invalid.has("LLM_PROVIDER")} />
       <Field label={copy.textModel} value={status.text_model} invalid={invalid.has("LLM_MODEL")} mono />
+      <Field
+        label={copy.textModelFast}
+        value={status.text_model_fast}
+        invalid={invalid.has("LLM_MODEL_FAST")}
+        mono
+      />
       <div className={styles.fact}>
         <dt>{copy.textKeyConfigured}</dt>
         <dd>

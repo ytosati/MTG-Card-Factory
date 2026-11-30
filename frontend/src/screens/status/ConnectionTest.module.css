@@ -1,0 +1,259 @@
+/* The connection test: a hairline action, a signal travelling a rule while the provider answers, then one ruled
+   row per model (frontend/DESIGN.md, "Rules, not boxes", "Motion"). */
+.connection {
+  min-width: 0;
+}
+
+.intro {
+  max-width: 52ch;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+/* A secondary action: a hairline box and accent-ink text; the filled violet stays with "Check again". */
+.test {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-inline: var(--space-5);
+  border-color: var(--color-border-control);
+  background: transparent;
+  color: var(--color-accent-ink);
+}
+
+.testStar {
+  flex: none;
+  transition: transform var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .test:hover {
+    border-color: var(--color-accent-ink);
+    background: transparent;
+    color: var(--color-text);
+  }
+
+  .test:hover .testStar {
+    transform: rotate(45deg);
+  }
+}
+
+/* Waiting: the edge turns dashed and the star keeps turning slowly; the button keeps its focus. */
+.test[aria-disabled="true"],
+.test[aria-disabled="true"]:hover {
+  border-style: dashed;
+  border-color: var(--color-border-control);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: progress;
+}
+
+.test[aria-disabled="true"]:active {
+  transform: none;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.test[aria-disabled="true"] .testStar {
+  color: var(--color-highlight);
+  animation: turn calc(var(--motion-duration-screen) * 8) linear infinite;
+}
+
+/* Kept in the page while empty, so assistive technology already watches it when the first answer arrives. */
+.outcome {
+  min-width: 0;
+}
+
+/* A message or row rises into place while it fades in. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-enter-offset));
+  }
+}
+
+/* The wait: a cyan pulse travels along a hairline, like a signal sent out and not yet returned. */
+.running {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-6) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  animation: arrive var(--motion-duration-medium) var(--motion-easing-out) both;
+}
+
+@keyframes travel {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(var(--signal-length));
+  }
+}
+
+.signal {
+  --signal-length: 18rem;
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: var(--signal-length);
+  height: 1px;
+  overflow: hidden;
+  background: var(--color-rule-strong);
+}
+
+.signal::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3.5rem;
+  background: var(--color-highlight);
+  animation: travel calc(var(--motion-duration-screen) * 5) var(--motion-easing-in-out) infinite;
+}
+
+/* The tally of the answers, in the serif, as the readiness of the database reads. */
+.tally {
+  margin: var(--space-8) 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: 1.3125rem;
+  line-height: var(--line-height-snug);
+  animation: arrive var(--motion-duration-medium) var(--motion-easing-out) both;
+}
+
+.tallyFailed {
+  color: var(--color-danger-text);
+}
+
+.results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-rule-strong);
+}
+
+.result {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-4) 0;
+  animation: arrive var(--motion-duration-medium) var(--motion-easing-out) both;
+}
+
+.result + .result {
+  border-top: 1px solid var(--color-border);
+  animation-delay: calc(var(--motion-duration-fast) / 2);
+}
+
+.icon {
+  margin-top: calc((var(--line-height-body) * 1em - var(--icon-size)) / 2);
+}
+
+.result[data-ok="true"] .icon {
+  color: var(--color-success-text);
+}
+
+.result[data-ok="false"] .icon,
+.refusal .icon {
+  color: var(--color-danger-text);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.role {
+  color: var(--color-text-faint);
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  line-height: var(--line-height-body);
+  text-transform: uppercase;
+}
+
+.model {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+}
+
+.message {
+  color: var(--color-danger-text);
+}
+
+.fix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.fixLabel {
+  color: var(--color-text-faint);
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  text-transform: uppercase;
+}
+
+.setting {
+  padding: 0;
+  background: none;
+  color: var(--color-danger-text);
+  font-size: var(--font-size-small);
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+/* The answer time, read like an instrument: the word in tracked capitals over the figure in the serif. */
+.time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  text-align: right;
+}
+
+.answered {
+  color: var(--color-success-text);
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  line-height: var(--line-height-body);
+  text-transform: uppercase;
+}
+
+.figure {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-tight);
+  white-space: nowrap;
+}
+
+/* The test refused as a whole: the tone's icon and words between rules, no box. */
+.refusal {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  margin: var(--space-6) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-rule-strong);
+  animation: arrive var(--motion-duration-medium) var(--motion-easing-out) both;
+}

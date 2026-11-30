@@ -86,6 +86,8 @@ class Config:
     notices: tuple = field(default=())
     # Kept only so the log filter can redact it (see spec RN-06); never used to call a provider.
     ignored_image_api_key: Secret = field(default=Secret(""), repr=False)
+    # Keys not kept because they hold a whitespace character or # (spec RN-08); kept only for redaction.
+    dropped_api_keys: tuple = field(default=(), repr=False)
     # The file exists but could not be read; nothing else about it is reported (spec CA-77).
     unreadable: bool = False
 
@@ -260,8 +262,10 @@ def _build_config(values):
         to_fix.append(_setting_to_fix("LLM_PROVIDER", "Set LLM_PROVIDER to openai, anthropic or google."))
     elif llm_provider not in TEXT_PROVIDERS:
         to_fix.append(_setting_to_fix("LLM_PROVIDER", "LLM_PROVIDER is not a known provider. Use openai, anthropic or google."))
+    dropped_keys = []
     if _has_whitespace_or_hash(llm_key):
         # Not kept, so it never reaches a provider; the message does not quote it.
+        dropped_keys.append(Secret(llm_key))
         llm_key = ""
         to_fix.append(_setting_to_fix("LLM_API_KEY", "LLM_API_KEY contains a space, a tab or #. Put only the key on the line and write comments on their own lines starting with #."))
     elif not llm_key:
@@ -297,6 +301,7 @@ def _build_config(values):
             if not image_model and not image_model_looks_like_key:
                 to_fix.append(_setting_to_fix("IMAGE_MODEL", "Set IMAGE_MODEL to the name of an image model of the image provider."))
             if _has_whitespace_or_hash(image_key):
+                dropped_keys.append(Secret(image_key))
                 image_key = ""
                 to_fix.append(_setting_to_fix("IMAGE_API_KEY", "IMAGE_API_KEY contains a space, a tab or #. Put only the key on the line and write comments on their own lines starting with #."))
             elif not image_key:
@@ -339,4 +344,5 @@ def _build_config(values):
         settings_to_fix=tuple(to_fix),
         notices=tuple(notices),
         ignored_image_api_key=Secret(ignored_image_key),
+        dropped_api_keys=tuple(dropped_keys),
     )

@@ -267,18 +267,12 @@ def run_generation(request: Mapping[str, Any], report: Callable[..., None] | Non
     saves no card and is raised again (see spec RN-10). Every call the provider answered is
     recorded, whatever happens after it (see spec RN-09).
     """
-    result = factory.text_adapter()
-    if result.adapter is None:
-        raise RuntimeError("run_generation needs a text adapter; the configuration is checked before it runs.")
-    provider, model = result.provider, result.model
-    if provider is None:
-        # An adapter result with no provider (the test fake) falls back to the configuration.
-        config = get_config()
-        provider, model = config.llm_provider, config.llm_model
-    usage = _UsageLog(provider=provider, model=model)
+    # The design call uses the fast text model when one is set; the draft and the revision the main one (spec RN-05).
+    main, fast = _step_adapter(fast=False), _step_adapter(fast=True)
+    usage = _UsageLog(provider=main.provider)
     try:
         # The card and its usage records are saved together inside _generate.
-        return _generate(request, result.adapter, usage, report or _no_report)
+        return _generate(request, main, fast, usage, report or _no_report)
     except OperationalError as error:
         # A busy database would refuse the fallback writes too: the job ends with database_busy and records nothing.
         if database_busy_error(error) is not None:
@@ -289,12 +283,37 @@ def run_generation(request: Mapping[str, Any], report: Callable[..., None] | Non
         usage.write_unsaved()
 
 
+@dataclass(frozen=True)
+class _StepAdapter:
+    """The adapter of a step, with the provider and model its usage records name (see spec RN-09)."""
+
+    adapter: TextAdapter
+    provider: str
+    model: str
+
+
+def _step_adapter(fast: bool) -> _StepAdapter:
+    result = factory.text_adapter(fast=fast)
+    if result.adapter is None:
+        raise RuntimeError("run_generation needs a text adapter; the configuration is checked before it runs.")
+    if result.provider is None:
+        # An adapter result with no provider (the test fake) falls back to the configuration.
+        config = get_config()
+        model = (config.llm_model_fast or config.llm_model) if fast else config.llm_model
+        return _StepAdapter(adapter=result.adapter, provider=config.llm_provider, model=model)
+    return _StepAdapter(adapter=result.adapter, provider=result.provider, model=result.model)
+
+
 def _no_report(progress: float, step: str | None = None) -> None:
     return None
 
 
 def _generate(
-    request: Mapping[str, Any], adapter: TextAdapter, usage: "_UsageLog", report: Callable[..., None]
+    request: Mapping[str, Any],
+    main: _StepAdapter,
+    fast: _StepAdapter,
+    usage: "_UsageLog",
+    report: Callable[..., None],
 ) -> GenerationOutcome:
     validator_request = {"requested_color_identity": list(request["color_identity"]), "idea": request["idea"]}
 
@@ -303,11 +322,13 @@ def _generate(
 
     step(STEP_DESIGN)
     # The design usage is noted before the search runs, so a search failure still records it.
-    data, design_usage = usage.answered(lambda: design_call(request, adapter), usage_of=lambda answer: answer[1])
+    data, design_usage = usage.answered(
+        lambda: design_call(request, fast.adapter), fast.model, usage_of=lambda answer: answer[1]
+    )
     step(STEP_SEARCH)
     design = search_candidates(request, data, design_usage)
     step(STEP_DRAFT)
-    draft = usage.answered(lambda: draft_card(request, design, adapter))
+    draft = usage.answered(lambda: draft_card(request, design, main.adapter), main.model)
 
     origin = CardVersion.Origin.GENERATED
     revision_failure = None
@@ -317,7 +338,7 @@ def _generate(
         causes = [cause.message for cause in checked.causes]
         step(STEP_REVISION)
         try:
-            revision = usage.answered(lambda: revise_card(request, design, draft, causes, adapter))
+            revision = usage.answered(lambda: revise_card(request, design, draft, causes, main.adapter), main.model)
         except ProviderError as error:
             # A failed revision call, with or without an answer, keeps the rejected draft (spec RN-15).
             revision_failure = RevisionFailure(code=error.code, message=message_for(error))
@@ -360,13 +381,12 @@ def _save_card(request: Mapping[str, Any], draft: Draft, origin: str, checked, u
 class _UsageLog:
     """The usage of every answered call of one generation, written once the card is known (see spec RN-09)."""
 
-    def __init__(self, provider: str, model: str):
+    def __init__(self, provider: str):
         self.provider = provider
-        self.model = model
-        self.entries: list[tuple[Usage, str]] = []
+        self.entries: list[tuple[Usage, str, str]] = []
 
-    def answered(self, step, usage_of=lambda answer: answer.usage):
-        """Run one provider step and note every attempt it sent, one entry each (see spec RN-09).
+    def answered(self, step, model: str, usage_of=lambda answer: answer.usage):
+        """Run one provider step on `model` and note every attempt it sent, one entry each (see spec RN-09).
 
         Attempts repeated after a failure are noted as failed; so is every attempt of an error that
         carries usage, with or without tokens. An error with no usage sent nothing.
@@ -375,16 +395,16 @@ class _UsageLog:
             answer = step()
         except ProviderError as error:
             if error.usage is not None:
-                self.entries.extend((attempt, "failed") for attempt in error.usage.attempts())
+                self.entries.extend((attempt, "failed", model) for attempt in error.usage.attempts())
             raise
         *failed, answered = usage_of(answer).attempts()
-        self.entries.extend((attempt, "failed") for attempt in failed)
-        self.entries.append((answered, "ok"))
+        self.entries.extend((attempt, "failed", model) for attempt in failed)
+        self.entries.append((answered, "ok", model))
         return answer
 
     def fields(self) -> list[dict[str, Any]]:
         """The noted usage as record_usage() arguments, for the card's own transaction."""
-        return [self._fields(usage, outcome) for usage, outcome in self.entries]
+        return [self._fields(*entry) for entry in self.entries]
 
     def saved(self) -> None:
         """The card and these records are committed; nothing is left to write."""
@@ -392,13 +412,13 @@ class _UsageLog:
 
     def write_unsaved(self) -> None:
         entries, self.entries = self.entries, []
-        for usage, outcome in entries:
-            services.record_usage(card=None, **self._fields(usage, outcome))
+        for entry in entries:
+            services.record_usage(card=None, **self._fields(*entry))
 
-    def _fields(self, usage: Usage, outcome: str) -> dict[str, Any]:
+    def _fields(self, usage: Usage, outcome: str, model: str) -> dict[str, Any]:
         return {
             "provider": self.provider,
-            "model": self.model,
+            "model": model,
             "input_tokens": usage.input_tokens,
             "output_tokens": usage.output_tokens,
             "seconds": usage.seconds,

@@ -40,7 +40,8 @@ API under test:
 
     Usage: one `UsageRecord` of kind "text" per call the provider answered
     (design, draft, revision), with the provider and model of the text
-    configuration (`LLM_PROVIDER`, `LLM_MODEL`) and the tokens the call
+    configuration (`LLM_PROVIDER`, `LLM_MODEL`; the design call's record names
+    `LLM_MODEL_FAST` when it is set, task T185) and the tokens the call
     reported. A call answered with an invalid response or a refusal
     (InvalidResponse, ContentRefused carry the usage) is recorded with
     outcome "failed"; a call with no answer (network, rejected key, quota)
@@ -965,6 +966,80 @@ def test_t48_ca16_revision_with_no_valid_comparable_is_recorded_as_failed(fake, 
     assert by_tokens[_pair(REVISION_USAGE)].outcome == "failed"
     assert by_tokens[_pair(REVISION_USAGE)].card_id == card.pk
 
+
+
+# --- T185 / CA-133: the fast text model serves the design call -----------------
+
+FAST_MODEL = "fake-text-model-1-quick"
+
+
+class _AdaptersByModel:
+    """Stands in for the OpenAI adapter class behind the real factory: each adapter built answers from
+    one shared fake script and notes the model it was built with on every call."""
+
+    def __init__(self):
+        from providers.fake import FakeTextAdapter
+
+        self.script = FakeTextAdapter()
+        self.models = []
+
+    def __call__(self, api_key, model):
+        built = self
+
+        class _Adapter:
+            def complete_json(self, system, messages, schema, **hints):
+                built.models.append(model)
+                return built.script.complete_json(system, messages, schema, **hints)
+
+        return _Adapter()
+
+
+@pytest.fixture
+def adapters_by_model(monkeypatch, tmp_path, catalog):
+    """The real factory with _AdaptersByModel as the OpenAI adapter; the test writes the `.env`."""
+    from providers import factory
+
+    for name in list(os.environ):
+        if is_project_variable(name):
+            monkeypatch.delenv(name, raising=False)
+    home = tmp_path / "fast-model-home"
+    (home / "data").mkdir(parents=True)
+    monkeypatch.setenv("CARDFACTORY_HOME", str(home))
+    adapters = _AdaptersByModel()
+    monkeypatch.setitem(factory._TEXT_ADAPTERS, PROVIDER, adapters)
+    with inline_runner():
+        yield home, adapters
+
+
+@pytest.mark.parametrize(
+    ("fast_model", "design_model"), [(FAST_MODEL, FAST_MODEL), (None, MODEL)], ids=["fast-model-set", "none-set"]
+)
+def test_t185_ca133_the_design_call_uses_the_fast_model_and_the_draft_and_revision_the_main_one(
+    adapters_by_model, catalog, fast_model, design_model
+):
+    """CA-133 / RN-05 / RN-09: with a fast text model set, the design call runs on it and the draft and
+    the revision on LLM_MODEL; with none set, every call runs on LLM_MODEL. Each usage record names
+    the model of its own call."""
+    home, adapters = adapters_by_model
+    settings = full_text_settings(provider=PROVIDER, model=MODEL, key=FAKE_TEXT_KEY)
+    if fast_model:
+        settings["LLM_MODEL_FAST"] = fast_model
+    write_settings(home, settings)
+    adapters.script.add_response(_design(), DESIGN_USAGE)
+    adapters.script.add_response(_draft(catalog, **MISMATCH), DRAFT_USAGE)
+    adapters.script.add_response(_revision(catalog), REVISION_USAGE)
+
+    card = _generate()
+
+    assert [call.system for call in adapters.script.calls] == [
+        load_prompt("design"),
+        load_prompt("card"),
+        load_prompt("card"),
+    ]
+    assert adapters.models == [design_model, MODEL, MODEL]
+    models = {(record.input_tokens, record.output_tokens): record.model for record in _usage()}
+    assert models == {_pair(DESIGN_USAGE): design_model, _pair(DRAFT_USAGE): MODEL, _pair(REVISION_USAGE): MODEL}
+    assert all(record.card_id == card.pk and record.provider == PROVIDER for record in _usage())
 
 
 # --- RN-09: answered calls are recorded even when a later step fails ----------

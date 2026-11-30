@@ -35,18 +35,19 @@
     color: var(--color-text);
   }
 
+  /* A quarter turn: a four-point star lands on itself, so it never reads as a close mark. */
   .test:hover .testStar {
-    transform: rotate(45deg);
+    transform: rotate(90deg);
   }
 }
 
-/* Waiting: the edge turns dashed and the star keeps turning slowly; the button keeps its focus. */
+/* Waiting: the label turns starlight and the star turns slowly; the button keeps its focus and stays legible, so the
+   wait reads as work in progress, not as a control switched off. */
 .test[aria-disabled="true"],
 .test[aria-disabled="true"]:hover {
-  border-style: dashed;
   border-color: var(--color-border-control);
   background: transparent;
-  color: var(--color-text-muted);
+  color: var(--color-text);
   cursor: progress;
 }
 
@@ -78,7 +79,8 @@
   }
 }
 
-/* The wait: a cyan pulse travels along a hairline, like a signal sent out and not yet returned. */
+/* The wait: a cyan pulse travels along a strong rule, like a signal sent out and not yet returned; the seconds
+   since it left count beside the words. Under reduced motion the pulse stands still and the count goes on. */
 .running {
   display: grid;
   gap: var(--space-3);
@@ -103,8 +105,15 @@
   display: block;
   width: 100%;
   max-width: var(--signal-length);
-  height: 1px;
+  height: 2px;
   overflow: hidden;
+}
+
+.signal::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
   background: var(--color-rule-strong);
 }
 
@@ -117,21 +126,34 @@
   animation: travel calc(var(--motion-duration-screen) * 5) var(--motion-easing-in-out) infinite;
 }
 
-/* The tally of the answers, in the serif, as the readiness of the database reads. */
+.elapsed {
+  color: var(--color-text);
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+
+/* The tally of the answers, in the serif, as the readiness of the database reads; lining figures, so "1 of 1" never
+   reads as letters. */
 .tally {
-  margin: var(--space-8) 0 var(--space-4);
+  margin: var(--space-8) 0 0;
   font-family: var(--font-display);
   font-size: 1.3125rem;
+  font-variant-numeric: lining-nums tabular-nums;
   line-height: var(--line-height-snug);
   animation: arrive var(--motion-duration-medium) var(--motion-easing-out) both;
 }
 
+.tally + .results {
+  margin-top: var(--space-4);
+}
+
+/* A failure keeps the tally in starlight; the icons and the words of each row carry the tone. */
 .tallyFailed {
-  color: var(--color-danger-text);
+  color: var(--color-text);
 }
 
 .results {
-  margin: 0;
+  margin: var(--space-6) 0 0;
   padding: 0;
   list-style: none;
   border-top: 1px solid var(--color-rule-strong);
@@ -220,30 +242,30 @@
   font-size: var(--font-size-small);
 }
 
-/* The answer time, read like an instrument: the word in tracked capitals over the figure in the serif. */
-.time {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-1);
-  text-align: right;
-}
-
-.answered {
+/* The right column of a row, the same shape for both outcomes: the word in tracked capitals in the row's tone, and
+   for an answer its time in the sans, on one compact line. */
+.verdict {
   color: var(--color-success-text);
   font-size: var(--font-size-rubric);
   font-weight: var(--font-weight-strong);
   letter-spacing: var(--letter-spacing-rubric);
   line-height: var(--line-height-body);
+  text-align: right;
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.verdictFailed {
+  color: var(--color-danger-text);
 }
 
 .figure {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-variant-numeric: tabular-nums;
-  line-height: var(--line-height-tight);
-  white-space: nowrap;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-regular);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 /* The test refused as a whole: the tone's icon and words between rules, no box. */
@@ -256,4 +278,11 @@
   padding-top: var(--space-4);
   border-top: 1px solid var(--color-rule-strong);
   animation: arrive var(--motion-duration-medium) var(--motion-easing-out) both;
+}
+
+/* What the screen's primary action does here, said once under the outcome. */
+.checkNote {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-faint);
+  font-size: var(--font-size-small);
 }

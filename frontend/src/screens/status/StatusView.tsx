@@ -211,6 +211,7 @@ function ConfigurationFields({ status, invalid }: { status: StatusResponse; inva
         label={copy.textModelFast}
         value={status.text_model_fast}
         invalid={invalid.has("LLM_MODEL_FAST")}
+        unset={copy.textModelFastUnset}
         mono
       />
       <div className={styles.fact}>
@@ -296,7 +297,20 @@ function DateValue({ iso }: { iso: string }) {
 }
 
 /** A configuration value; a value whose setting must be fixed says so instead of looking merely unset. */
-function Field({ label, value, invalid, mono = false }: { label: string; value: string | null; invalid: boolean; mono?: boolean }) {
+function Field({
+  label,
+  value,
+  invalid,
+  unset = copy.notSet,
+  mono = false,
+}: {
+  label: string;
+  value: string | null;
+  invalid: boolean;
+  /** What an unset value reads as; "Not set" unless the setting has a meaning of its own when empty. */
+  unset?: string;
+  mono?: boolean;
+}) {
   if (invalid && value === null) {
     return (
       <div className={styles.fact}>
@@ -309,7 +323,7 @@ function Field({ label, value, invalid, mono = false }: { label: string; value: 
     <div className={styles.fact}>
       <dt>{label}</dt>
       <dd className={cx(value === null && styles.valueUnset, mono && value !== null && styles.mono)}>
-        {value ?? copy.notSet}
+        {value ?? unset}
         {invalid && <span className={styles.valueDanger}> ({copy.invalid})</span>}
       </dd>
     </div>

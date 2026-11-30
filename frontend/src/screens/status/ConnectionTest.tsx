@@ -1,5 +1,7 @@
 // The connection test of the Status screen: the action, the wait, and one result row per text model tried.
 // Details: specs/spec.md, RN-08, RN-49, CA-25, CA-76; specs/plan.md, section 6 (Connection test); frontend/DESIGN.md.
+import { useEffect, useRef, useState } from "react";
+
 import type { ModelConnectionResult } from "../../api/types";
 import { cx } from "../../components/classNames";
 import { StarGlyph } from "../../components/Marks";
@@ -23,6 +25,7 @@ const SECONDS_FORMAT = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1
 /** The action and its outcome; the outcome is a live region, so the wait and each answer are announced. */
 export function ConnectionTest({ state, onTest }: { state: ConnectionTestState; onTest: () => void }) {
   const running = state.kind === "running";
+  const answered = state.kind === "done" || state.kind === "failed";
   return (
     <div className={styles.connection}>
       <p className={styles.intro}>{copy.connectionIntro}</p>
@@ -36,15 +39,10 @@ export function ConnectionTest({ state, onTest }: { state: ConnectionTestState; 
         }}
       >
         <StarGlyph size={10} className={styles.testStar} />
-        {running ? copy.testingConnection : copy.testConnection}
+        {running ? copy.testingConnection : answered ? copy.testAgain : copy.testConnection}
       </button>
       <div className={styles.outcome} aria-live="polite">
-        {state.kind === "running" && (
-          <p className={styles.running}>
-            <span className={styles.signal} aria-hidden="true" />
-            <span>{copy.connectionRunning}</span>
-          </p>
-        )}
+        {state.kind === "running" && <Waiting />}
         {state.kind === "done" && <Results results={state.results} />}
         {state.kind === "failed" && (
           <p className={styles.refusal}>
@@ -56,19 +54,53 @@ export function ConnectionTest({ state, onTest }: { state: ConnectionTestState; 
             </span>
           </p>
         )}
+        {answered && <p className={styles.checkNote}>{copy.connectionCheckAgainNote}</p>}
       </div>
     </div>
   );
 }
 
-/** The tally in the serif, then the ruled rows: each model with its answer time or its cause and setting to fix. */
+/**
+ * The wait: a signal on a rule and the seconds since the request left, so a slow provider reads as working. The
+ * counter is hidden from assistive technology, so the live region announces the wait once, not every second.
+ */
+function Waiting() {
+  const started = useRef(Date.now());
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setElapsed(Math.floor((Date.now() - started.current) / 1000));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return (
+    <p className={styles.running}>
+      <span className={styles.signal} aria-hidden="true" />
+      <span>
+        {copy.connectionRunning}
+        {elapsed > 0 && (
+          <span className={styles.elapsed} aria-hidden="true">
+            {" "}
+            {copy.connectionElapsed(elapsed)}
+          </span>
+        )}
+      </span>
+    </p>
+  );
+}
+
+/**
+ * The ruled rows, each model with its answer time or its cause and setting to fix. The tally in the serif comes first
+ * only when it adds something: more than one model tried, or one failed; a single answer says it once, in its row.
+ */
 function Results({ results }: { results: ModelConnectionResult[] }) {
   const answered = results.filter((result) => result.ok).length;
+  const failed = answered < results.length;
   return (
     <>
-      <p className={cx(styles.tally, answered < results.length && styles.tallyFailed)}>
-        {copy.connectionAnswered(answered, results.length)}
-      </p>
+      {(results.length >= 2 || failed) && (
+        <p className={cx(styles.tally, failed && styles.tallyFailed)}>{copy.connectionAnswered(answered, results.length)}</p>
+      )}
       <ul className={styles.results}>
         {results.map((result) => (
           <li key={result.setting} className={styles.result} data-ok={result.ok ? "true" : "false"}>
@@ -83,7 +115,11 @@ function Results({ results }: { results: ModelConnectionResult[] }) {
                 </>
               )}
             </span>
-            {result.ok && <Seconds seconds={result.seconds} />}
+            {result.ok ? (
+              <Seconds seconds={result.seconds} />
+            ) : (
+              <span className={cx(styles.verdict, styles.verdictFailed)}>{copy.connectionNoAnswer}</span>
+            )}
           </li>
         ))}
       </ul>
@@ -91,16 +127,17 @@ function Results({ results }: { results: ModelConnectionResult[] }) {
   );
 }
 
-/** The answer time as an instrument reading; read out as words. */
+/** The word and the answer time on one compact line; the time is read out as words. */
 function Seconds({ seconds }: { seconds: number }) {
   const value = SECONDS_FORMAT.format(seconds);
   return (
-    <span className={styles.time}>
-      <span className={styles.answered}>{copy.connectionOk}</span>
+    <span className={styles.verdict}>
+      {copy.connectionOk}
       <span className={styles.figure} aria-hidden="true">
+        {" · "}
         {copy.connectionSeconds(value)}
       </span>
-      <VisuallyHidden>{copy.connectionSecondsLabel(value)}</VisuallyHidden>
+      <VisuallyHidden> {copy.connectionSecondsLabel(value)}</VisuallyHidden>
     </span>
   );
 }

@@ -31,7 +31,7 @@ async function renderWith(connection: (url: string, init?: RequestInit) => Promi
 }
 
 function testButton(): HTMLElement {
-  return screen.getByRole("button", { name: /test the connection|testing/i });
+  return screen.getByRole("button", { name: /test the connection|testing|test again/i });
 }
 
 function connectionRegion(): HTMLElement {
@@ -132,5 +132,6 @@ describe("StatusScreen: connection test (RN-08, CA-25)", () => {
     await act(async () => answer(jsonResponse(connectionTestWorking)));
     await waitFor(() => expect(button.getAttribute("aria-disabled")).toBeNull());
     expect(live?.textContent).toContain("2 of 2 text models answered.");
+    expect(button.textContent).toContain("Test again");
   });
 });

@@ -5,7 +5,7 @@
 // Then review the diff and run again without CARDFACTORY_UPDATE_CONTRACT.
 // Details: specs/plan.md, section 6 (Contract samples).
 
-import type { CardResponse, ConnectionTestResponse, ErrorEnvelope, GenerationJobResponse, HeartbeatRequest, InstanceResponse, JobResponse, SetupResponse, StatusResponse } from "../types";
+import type { CardResponse, ConnectionTestResponse, ErrorEnvelope, GenerationJobResponse, HeartbeatRequest, InstanceResponse, JobResponse, LibraryResponse, SetupResponse, StatusResponse, VersionsResponse } from "../types";
 
 export const statusFullConfiguration = {
   text_provider: "openai",
@@ -469,6 +469,7 @@ export const connectionTestFastModelUnknown = {
 
 export const cardGenerated = {
   id: "00000000-0000-4000-8000-000000000001",
+  favorite: false,
   idea: "An elf that makes the lanterns of the forest glow and grows the army.",
   color_identity: [
     "G",
@@ -477,6 +478,8 @@ export const cardGenerated = {
   power_level: "medium",
   generation_effort: "medium",
   current_version: {
+    number: 1,
+    created_at: "2000-01-01T00:00:00Z",
     name: "Vellwood Lanternkeeper",
     mana_cost: "{2}{G}{W}",
     mana_value: 4,
@@ -504,6 +507,7 @@ export const cardGenerated = {
     ],
     power_indicator: "in_range",
     power_justification: "Slightly stronger than Lanternroot Shaman, close to Glowmoss Herder in value.",
+    power_outdated: false,
     origin: "generated",
     status: "approved",
     validation: {
@@ -541,3 +545,261 @@ export const cardGenerated = {
     ],
   },
 } satisfies CardResponse;
+
+export const library = {
+  cards: [
+    {
+      id: "00000000-0000-4000-8000-000000000001",
+      name: "Vellwood Lanternkeeper",
+      mana_cost: "{2}{G}{W}",
+      type_line: "Creature \u2014 Elf Druid",
+      rarity: "rare",
+      status: "approved",
+      favorite: false,
+      power_level: "medium",
+      version: 1,
+      created_at: "2000-01-01T00:00:00Z",
+      updated_at: "2000-01-01T00:00:00Z",
+    },
+  ],
+} satisfies LibraryResponse;
+
+export const cardEditedMalformedCost = {
+  id: "00000000-0000-4000-8000-000000000001",
+  favorite: false,
+  idea: "An elf that makes the lanterns of the forest glow and grows the army.",
+  color_identity: [
+    "G",
+    "W",
+  ],
+  power_level: "medium",
+  generation_effort: "medium",
+  current_version: {
+    number: 2,
+    created_at: "2000-01-01T00:00:00Z",
+    name: "Vellwood Lanternkeeper",
+    mana_cost: "{1}{G",
+    mana_value: 0,
+    type_line: "Creature \u2014 Elf Druid",
+    rules_text: "Whenever another creature you control enters, create a 1/1 green Elf creature token.",
+    power: "2",
+    toughness: "3",
+    starting_loyalty: null,
+    rarity: "rare",
+    design_intent: "Token maker for a go-wide green-white deck that rewards lanterns entering.",
+    rationale: "A four-mana token engine in line with Lanternroot Shaman, costed one higher for the trigger.",
+    design_notes: "",
+    design_notes_outdated: false,
+    comparables: [
+      {
+        oracle_id: "00000000-0000-4000-8000-000000000002",
+        name: "Lanternroot Shaman",
+        role: "token maker at three mana",
+      },
+      {
+        oracle_id: "00000000-0000-4000-8000-000000000003",
+        name: "Glowmoss Herder",
+        role: "life gain from tokens",
+      },
+    ],
+    power_indicator: "in_range",
+    power_justification: "Slightly stronger than Lanternroot Shaman, close to Glowmoss Herder in value.",
+    power_outdated: true,
+    origin: "edited",
+    status: "rejected",
+    validation: {
+      status: "rejected",
+      checks_run: [
+        "mana_cost",
+        "color_identity",
+        "card_type",
+      ],
+      causes: [
+        {
+          check: "mana_cost",
+          code: "malformed_cost",
+          message: "The mana cost is not written as a sequence of mana symbols in braces, such as {2}{G}.",
+        },
+      ],
+      skipped: [],
+    },
+    revision_failure: null,
+  },
+  usage: {
+    text: [
+      {
+        provider: "openai",
+        model: "fake-text-model-1",
+        input_tokens: 812,
+        output_tokens: 143,
+        seconds: 0.0,
+        outcome: "ok",
+        created_at: "2000-01-01T00:00:00Z",
+      },
+      {
+        provider: "openai",
+        model: "fake-text-model-1",
+        input_tokens: 2405,
+        output_tokens: 388,
+        seconds: 0.0,
+        outcome: "ok",
+        created_at: "2000-01-01T00:00:00Z",
+      },
+    ],
+  },
+} satisfies CardResponse;
+
+export const cardChanged = {
+  error: {
+    code: "card_changed",
+    message: "The card changed since you opened it. Its current version is shown again.",
+    setting: null,
+    fields: null,
+  },
+} satisfies ErrorEnvelope;
+
+export const cardVersions = {
+  versions: [
+    {
+      number: 3,
+      created_at: "2000-01-01T00:00:00Z",
+      name: "Vellwood Lanternkeeper",
+      mana_cost: "{2}{G}{W}",
+      mana_value: 4,
+      type_line: "Creature \u2014 Elf Druid",
+      rules_text: "Whenever another creature you control enters, create a 1/1 green Elf creature token.",
+      power: "2",
+      toughness: "3",
+      starting_loyalty: null,
+      rarity: "rare",
+      design_intent: "Token maker for a go-wide green-white deck that rewards lanterns entering.",
+      rationale: "A four-mana token engine in line with Lanternroot Shaman, costed one higher for the trigger.",
+      design_notes: "",
+      design_notes_outdated: false,
+      comparables: [
+        {
+          oracle_id: "00000000-0000-4000-8000-000000000001",
+          name: "Lanternroot Shaman",
+          role: "token maker at three mana",
+        },
+        {
+          oracle_id: "00000000-0000-4000-8000-000000000002",
+          name: "Glowmoss Herder",
+          role: "life gain from tokens",
+        },
+      ],
+      power_indicator: "in_range",
+      power_justification: "Slightly stronger than Lanternroot Shaman, close to Glowmoss Herder in value.",
+      power_outdated: false,
+      origin: "restored",
+      status: "approved",
+      validation: {
+        status: "approved",
+        checks_run: [
+          "mana_cost",
+          "color_identity",
+          "card_type",
+        ],
+        causes: [],
+        skipped: [],
+      },
+      revision_failure: null,
+    },
+    {
+      number: 2,
+      created_at: "2000-01-01T00:00:00Z",
+      name: "Vellwood Lanternkeeper",
+      mana_cost: "{1}{G",
+      mana_value: 0,
+      type_line: "Creature \u2014 Elf Druid",
+      rules_text: "Whenever another creature you control enters, create a 1/1 green Elf creature token.",
+      power: "2",
+      toughness: "3",
+      starting_loyalty: null,
+      rarity: "rare",
+      design_intent: "Token maker for a go-wide green-white deck that rewards lanterns entering.",
+      rationale: "A four-mana token engine in line with Lanternroot Shaman, costed one higher for the trigger.",
+      design_notes: "",
+      design_notes_outdated: false,
+      comparables: [
+        {
+          oracle_id: "00000000-0000-4000-8000-000000000001",
+          name: "Lanternroot Shaman",
+          role: "token maker at three mana",
+        },
+        {
+          oracle_id: "00000000-0000-4000-8000-000000000002",
+          name: "Glowmoss Herder",
+          role: "life gain from tokens",
+        },
+      ],
+      power_indicator: "in_range",
+      power_justification: "Slightly stronger than Lanternroot Shaman, close to Glowmoss Herder in value.",
+      power_outdated: true,
+      origin: "edited",
+      status: "rejected",
+      validation: {
+        status: "rejected",
+        checks_run: [
+          "mana_cost",
+          "color_identity",
+          "card_type",
+        ],
+        causes: [
+          {
+            check: "mana_cost",
+            code: "malformed_cost",
+            message: "The mana cost is not written as a sequence of mana symbols in braces, such as {2}{G}.",
+          },
+        ],
+        skipped: [],
+      },
+      revision_failure: null,
+    },
+    {
+      number: 1,
+      created_at: "2000-01-01T00:00:00Z",
+      name: "Vellwood Lanternkeeper",
+      mana_cost: "{2}{G}{W}",
+      mana_value: 4,
+      type_line: "Creature \u2014 Elf Druid",
+      rules_text: "Whenever another creature you control enters, create a 1/1 green Elf creature token.",
+      power: "2",
+      toughness: "3",
+      starting_loyalty: null,
+      rarity: "rare",
+      design_intent: "Token maker for a go-wide green-white deck that rewards lanterns entering.",
+      rationale: "A four-mana token engine in line with Lanternroot Shaman, costed one higher for the trigger.",
+      design_notes: "",
+      design_notes_outdated: false,
+      comparables: [
+        {
+          oracle_id: "00000000-0000-4000-8000-000000000001",
+          name: "Lanternroot Shaman",
+          role: "token maker at three mana",
+        },
+        {
+          oracle_id: "00000000-0000-4000-8000-000000000002",
+          name: "Glowmoss Herder",
+          role: "life gain from tokens",
+        },
+      ],
+      power_indicator: "in_range",
+      power_justification: "Slightly stronger than Lanternroot Shaman, close to Glowmoss Herder in value.",
+      power_outdated: false,
+      origin: "generated",
+      status: "approved",
+      validation: {
+        status: "approved",
+        checks_run: [
+          "mana_cost",
+          "color_identity",
+          "card_type",
+        ],
+        causes: [],
+        skipped: [],
+      },
+      revision_failure: null,
+    },
+  ],
+} satisfies VersionsResponse;

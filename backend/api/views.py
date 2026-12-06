@@ -6,24 +6,29 @@ from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from api.exceptions import CARD_NOT_FOUND_MESSAGE
 from api.serializers import (
+    CardListQuerySerializer,
+    CardListSerializer,
+    CardPatchSerializer,
     CardSerializer,
+    CardVersionListSerializer,
     ConnectionTestSerializer,
     GenerationRequestSerializer,
     InstanceSerializer,
     JobSerializer,
+    RestoreSerializer,
     SetupSerializer,
     StatusSerializer,
     UsageQuerySerializer,
     UsageSerializer,
 )
 from api.services import run_connection_test, start_generation
-from cards.selectors import card_detail, get_card, usage_for
+from cards import services as card_services
+from cards.selectors import card_detail, get_card, list_cards, list_versions, usage_for
 from catalog.setup import request_build, setup_snapshot
 from core.owners import request_owner
 from core import watchdog
-from core.errors import CODE_NOT_FOUND, MappedError
+from core.errors import CARD_NOT_FOUND_MESSAGE, CODE_NOT_FOUND, MappedError
 from core.instance import instance_snapshot
 from core.jobs import get_job
 from core.status import status_snapshot
@@ -127,14 +132,65 @@ class GenerationsView(APIView):
         return Response(JobSerializer(job).data, status=status.HTTP_202_ACCEPTED)
 
 
+def _card_answer(owner, card_id, http_status=status.HTTP_200_OK):
+    detail = card_detail(owner, card_id)
+    if detail is None:
+        raise MappedError(CODE_NOT_FOUND, CARD_NOT_FOUND_MESSAGE)
+    return Response(CardSerializer(detail).data, status=http_status)
+
+
+class CardsView(APIView):
+    """The cards of the library, optionally only the favorites (see spec RN-26)."""
+
+    def get(self, request):
+        query = CardListQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        cards = list_cards(request_owner(request), query.validated_data["favorite"])
+        return Response(CardListSerializer({"cards": cards}).data)
+
+
 class CardView(APIView):
-    """A card with its current version and its text usage (see spec RN-26)."""
+    """A card with its current version and its text usage; edited, favorited or deleted (see spec RN-23, RN-26)."""
 
     def get(self, request, card_id):
-        detail = card_detail(request_owner(request), card_id)
-        if detail is None:
+        return _card_answer(request_owner(request), card_id)
+
+    def patch(self, request, card_id):
+        owner = request_owner(request)
+        body = CardPatchSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = body.validated_data
+        if "favorite" in data:
+            card_services.set_favorite(owner, card_id, data["favorite"])
+        else:
+            based_on = data.pop("based_on")
+            card_services.edit_fields(owner, card_id, based_on=based_on, **data)
+        return _card_answer(owner, card_id)
+
+    def delete(self, request, card_id):
+        card_services.delete_card(request_owner(request), card_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CardVersionsView(APIView):
+    """The versions of a card, newest first (see spec RN-25)."""
+
+    def get(self, request, card_id):
+        versions = list_versions(request_owner(request), card_id)
+        if versions is None:
             raise MappedError(CODE_NOT_FOUND, CARD_NOT_FOUND_MESSAGE)
-        return Response(CardSerializer(detail).data)
+        return Response(CardVersionListSerializer({"versions": versions}).data)
+
+
+class CardVersionRestoreView(APIView):
+    """Restores an earlier version as a new one (see spec RN-25)."""
+
+    def post(self, request, card_id, number):
+        owner = request_owner(request)
+        body = RestoreSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        card_services.restore_version(owner, card_id, number, based_on=body.validated_data["based_on"])
+        return _card_answer(owner, card_id, status.HTTP_201_CREATED)
 
 
 @api_view(ANY_METHOD)

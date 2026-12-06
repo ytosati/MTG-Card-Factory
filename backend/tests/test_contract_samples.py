@@ -106,6 +106,8 @@ SETUP_TYPE = "SetupResponse"
 # A generation job (T49): its result is {card, revision_failure} instead of null.
 GENERATION_JOB_TYPE = "GenerationJobResponse"
 CARD_TYPE = "CardResponse"
+LIBRARY_TYPE = "LibraryResponse"
+VERSIONS_TYPE = "VersionsResponse"
 CONNECTION_TEST_TYPE = "ConnectionTestResponse"
 
 OWN_ORIGIN = own_origin(DEFAULT_PORT)
@@ -231,6 +233,43 @@ def _generated_card(api, environment):
     assert accepted.status_code == 202, accepted.content[:500]
     job = api.get(job_path(accepted.json()["id"])).json()
     return api.get(card_path(result_card_id(job["result"])))
+
+
+def _generated_card_id(api):
+    return _generated_card(api, None).json()["id"]
+
+
+def _library(api, environment):
+    from cards.models import Card
+
+    # Another collection of samples in the same test already saved cards.
+    Card.objects.all().delete()
+    _generated_card_id(api)
+    return api.get("/api/cards")
+
+
+def _edit(api, card_id, body):
+    return api.request("PATCH", f"/api/cards/{card_id}", data=body, **OWN_ORIGIN)
+
+
+def _edited_malformed_cost(api, environment):
+    return _edit(api, _generated_card_id(api), {"based_on": 1, "mana_cost": "{1}{G"})
+
+
+def _edit_of_an_outdated_version(api, environment):
+    card_id = _generated_card_id(api)
+    assert _edit(api, card_id, {"based_on": 1, "name": "Lantern Warden"}).status_code == 200
+    return _edit(api, card_id, {"based_on": 1, "name": "Lantern Keeper"})
+
+
+def _versions_after_edit_and_restore(api, environment):
+    card_id = _generated_card_id(api)
+    assert _edit(api, card_id, {"based_on": 1, "mana_cost": "{1}{G"}).status_code == 200
+    restored = api.request(
+        "POST", f"/api/cards/{card_id}/versions/1/restore", data={"based_on": 2}, **OWN_ORIGIN
+    )
+    assert restored.status_code == 201, restored.content[:500]
+    return api.get(f"/api/cards/{card_id}/versions")
 
 
 def _generation_missing_fields(api, environment):
@@ -535,6 +574,37 @@ SAMPLE_REQUESTS = (
         path="/api/cards",
         obtain=_generated_card,
     ),
+    SampleRequest(
+        name="library",
+        client_type=LIBRARY_TYPE,
+        configuration=full_text_settings(),
+        path="/api/cards",
+        obtain=_library,
+    ),
+    SampleRequest(
+        name="cardEditedMalformedCost",
+        client_type=CARD_TYPE,
+        configuration=full_text_settings(),
+        path="/api/cards",
+        method="PATCH",
+        obtain=_edited_malformed_cost,
+    ),
+    SampleRequest(
+        name="cardChanged",
+        client_type=ERROR_TYPE,
+        configuration=full_text_settings(),
+        path="/api/cards",
+        method="PATCH",
+        status=409,
+        obtain=_edit_of_an_outdated_version,
+    ),
+    SampleRequest(
+        name="cardVersions",
+        client_type=VERSIONS_TYPE,
+        configuration=full_text_settings(),
+        path="/api/cards",
+        obtain=_versions_after_edit_and_restore,
+    ),
 )
 
 
@@ -709,6 +779,8 @@ def test_t126_every_sample_name_and_type_is_declared_once():
         SETUP_TYPE,
         GENERATION_JOB_TYPE,
         CARD_TYPE,
+        LIBRARY_TYPE,
+        VERSIONS_TYPE,
         CONNECTION_TEST_TYPE,
     }
     assert {request.sample for request in SAMPLE_REQUESTS} <= {"response", "request"}

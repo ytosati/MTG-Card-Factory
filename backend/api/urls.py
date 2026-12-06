@@ -14,7 +14,14 @@ urlpatterns = [
     path("jobs/<uuid:job_id>", views.JobView.as_view(), name="job"),
     path("usage", views.UsageView.as_view(), name="usage"),
     path("generations", views.GenerationsView.as_view(), name="generations"),
+    path("cards", views.CardsView.as_view(), name="cards"),
     path("cards/<uuid:card_id>", views.CardView.as_view(), name="card"),
+    path("cards/<uuid:card_id>/versions", views.CardVersionsView.as_view(), name="card-versions"),
+    path(
+        "cards/<uuid:card_id>/versions/<int:number>/restore",
+        views.CardVersionRestoreView.as_view(),
+        name="card-version-restore",
+    ),
     # Last: an unknown API path answers 404 in the envelope, never an HTML page.
     re_path(r"", views.not_found),
 ]

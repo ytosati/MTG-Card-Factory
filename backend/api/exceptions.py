@@ -12,6 +12,7 @@ from rest_framework.views import set_rollback
 
 from core.errors import (
     CODE_BAD_REQUEST,
+    CODE_CARD_CHANGED,
     CODE_CONFIG_INVALID,
     CODE_DATABASE_BUSY,
     CODE_DATABASE_NOT_READY,
@@ -32,7 +33,6 @@ logger = logging.getLogger(__name__)
 
 NOT_FOUND_MESSAGE = "This API path does not exist."
 VALIDATION_MESSAGE = "Some request fields are invalid. Correct them and try again."
-CARD_NOT_FOUND_MESSAGE = "The card does not exist."
 FIELD_FALLBACK_MESSAGE = "This value is not valid."
 # Fixed field messages by DRF error code; DRF's own texts may quote the submitted value.
 FIELD_MESSAGES = {
@@ -63,6 +63,7 @@ MAPPED_STATUS = {
     CODE_SOURCE_UNREACHABLE: status.HTTP_502_BAD_GATEWAY,
     CODE_CONFIG_INVALID: status.HTTP_400_BAD_REQUEST,
     CODE_GENERATION_RUNNING: status.HTTP_409_CONFLICT,
+    CODE_CARD_CHANGED: status.HTTP_409_CONFLICT,
 }
 
 

@@ -5,8 +5,18 @@ Details: specs/plan.md, sections 5 and 7.
 from django.db import transaction
 from django.db.models import Max
 
+from cards import selectors
 from cards.models import Card, CardVersion, UsageRecord
 from core import jobs
+from core.errors import (
+    CARD_CHANGED_MESSAGE,
+    CARD_NOT_FOUND_MESSAGE,
+    CODE_CARD_CHANGED,
+    CODE_NOT_FOUND,
+    VERSION_NOT_FOUND_MESSAGE,
+    MappedError,
+)
+from validators import validate
 from validators.mana_cost import mana_value
 
 
@@ -26,10 +36,11 @@ def _with_mana_value(fields):
     return {**fields, "mana_value": min(computed, MAX_MANA_VALUE)}
 
 
-def save_version(card: Card, **fields) -> CardVersion:
+def save_version(card: Card, *, based_on: int | None = None, **fields) -> CardVersion:
     """Create the next version of `card` and make it the current one, in one transaction (see spec RN-25).
 
-    The mana value is computed from the mana cost.
+    The mana value is computed from the mana cost. With `based_on`, a card whose current version is
+    another number is refused with `card_changed` and nothing is saved.
     """
     fields = _with_mana_value(fields)
     _check_version_fields(fields)
@@ -37,13 +48,14 @@ def save_version(card: Card, **fields) -> CardVersion:
     # number read here cannot be taken by another thread before the insert.
     with transaction.atomic():
         last = CardVersion.objects.filter(card_id=card.pk).aggregate(last=Max("number"))["last"]
+        if based_on is not None and last != based_on:
+            raise MappedError(CODE_CARD_CHANGED, CARD_CHANGED_MESSAGE)
         version = CardVersion.objects.create(
             card_id=card.pk, owner_id=card.owner_id, number=(last or 0) + 1, **fields
         )
         Card.objects.filter(pk=card.pk).update(current_version=version)
     card.current_version = version
     return version
-
 
 
 def create_card(
@@ -75,6 +87,105 @@ def create_card(
         for fields in usage:
             record_usage(owner, card=card, direct=True, **fields)
     return card
+
+
+# What an edit or a restore carries over from the version it starts from.
+_COPIED_FIELDS = (
+    "name",
+    "mana_cost",
+    "type_line",
+    "rules_text",
+    "power",
+    "toughness",
+    "starting_loyalty",
+    "rarity",
+    "design_intent",
+    "rationale",
+    "design_notes",
+    "design_notes_outdated",
+    "comparables",
+    "power_indicator",
+    "power_justification",
+    "power_outdated",
+)
+EDITABLE_FIELDS = ("name", "mana_cost", "type_line", "rules_text", "power", "toughness", "starting_loyalty")
+_VALIDATED_FIELDS = ("name", "mana_cost", "type_line", "rules_text", "power", "toughness", "starting_loyalty", "rarity")
+
+
+def _not_found(message=CARD_NOT_FOUND_MESSAGE):
+    return MappedError(CODE_NOT_FOUND, message)
+
+
+def _revalidated(card: Card, fields) -> dict:
+    """`fields` with the status and validation of a new check, which calls no provider (see spec RN-23)."""
+    request = {"requested_color_identity": list(card.requested_color_identity), "idea": card.idea}
+    result = validate({name: fields[name] for name in _VALIDATED_FIELDS}, None, request)
+    return dict(fields, status=result.status, validation=result.to_dict())
+
+
+def edit_fields(owner, card_id, *, based_on: int, **changes) -> Card:
+    """Save an edit of the text fields as a new version, revalidated (see spec RN-23, RN-25).
+
+    The power indicator and the design notes are kept and marked as possibly outdated. A cost that is
+    not well formed is saved as a rejected version, not refused.
+    """
+    refused = sorted(set(changes) - set(EDITABLE_FIELDS))
+    if refused:
+        raise ValueError(f"Fields that cannot be edited: {', '.join(refused)}.")
+    card = selectors.get_card(owner, card_id)
+    if card is None or card.current_version is None:
+        raise _not_found()
+    current = card.current_version
+    fields = {name: getattr(current, name) for name in _COPIED_FIELDS}
+    fields.update(changes)
+    fields["power_outdated"] = True
+    fields["design_notes_outdated"] = bool(fields["design_notes"])
+    fields = _revalidated(card, fields)
+    # A failed automatic revision is shown only while its version is current (see spec RN-15).
+    save_version(card, based_on=based_on, origin=CardVersion.Origin.EDITED, revision_failure=None, **fields)
+    return card
+
+
+def restore_version(owner, card_id, number: int, *, based_on: int) -> Card:
+    """Save a new version with the fields, power indicator, notes and revision failure of version `number` (see spec RN-25).
+
+    The card is revalidated; the possibly-outdated marks come back as they were.
+    """
+    card = selectors.get_card(owner, card_id)
+    if card is None:
+        raise _not_found()
+    earlier = CardVersion.objects.filter(card_id=card.pk, number=number).first()
+    if earlier is None:
+        raise _not_found(VERSION_NOT_FOUND_MESSAGE)
+    fields = {name: getattr(earlier, name) for name in _COPIED_FIELDS}
+    fields = _revalidated(card, fields)
+    save_version(
+        card,
+        based_on=based_on,
+        origin=CardVersion.Origin.RESTORED,
+        revision_failure=earlier.revision_failure,
+        **fields,
+    )
+    return card
+
+
+def set_favorite(owner, card_id, favorite: bool) -> Card:
+    """Mark or unmark a card as a favorite; it is not a change and makes no version (see spec RN-25)."""
+    card = selectors.get_card(owner, card_id)
+    if card is None:
+        raise _not_found()
+    Card.objects.filter(pk=card.pk).update(favorite=favorite)
+    card.favorite = favorite
+    return card
+
+
+def delete_card(owner, card_id) -> None:
+    """Delete a card with its versions (see spec RN-26)."""
+    card = selectors.get_card(owner, card_id)
+    if card is None:
+        raise _not_found()
+    card.delete()
+
 
 def _check_version_fields(fields):
     """Refuse values outside their choices and a status that disagrees with its validation (see spec RN-14)."""

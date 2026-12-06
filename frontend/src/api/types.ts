@@ -147,6 +147,9 @@ export type PowerIndicator = "too_strong" | "in_range" | "too_weak";
 
 /** The fields of a card version; an empty or null cost, power, toughness or loyalty is absent. */
 export interface CardVersion {
+  /** 1, 2, ...: an edit, an adjustment or a restore sends the number it starts from as `based_on`. */
+  number?: number;
+  created_at?: string;
   name: string;
   mana_cost: string | null;
   mana_value: number;
@@ -166,6 +169,8 @@ export interface CardVersion {
   comparables: Comparable[];
   power_indicator: PowerIndicator;
   power_justification: string;
+  /** True after a manual edit, until a quick adjustment reassesses the indicator (spec RN-23). */
+  power_outdated?: boolean;
   origin: string;
   status: CardStatus;
   validation: ValidationResult;
@@ -188,12 +193,59 @@ export interface TextUsageRecord {
 /** GET /api/cards/{id}: a card with its current version and its usage. */
 export interface CardResponse {
   id: string;
+  favorite?: boolean;
   idea: string;
   color_identity: ColorLetter[];
   power_level: PowerLevel;
   generation_effort: GenerationEffort;
   current_version: CardVersion;
   usage: { text: TextUsageRecord[] };
+}
+
+/** One row of the library (spec RN-26). */
+export interface LibraryCard {
+  id: string;
+  name: string;
+  mana_cost: string;
+  type_line: string;
+  rarity: string;
+  status: CardStatus;
+  favorite: boolean;
+  power_level: PowerLevel;
+  /** The number of the current version. */
+  version: number;
+  created_at: string;
+  /** When the current version was saved. */
+  updated_at: string;
+}
+
+/** GET /api/cards?favorite=: the cards of the library, newest first. */
+export interface LibraryResponse {
+  cards: LibraryCard[];
+}
+
+/** GET /api/cards/{id}/versions: every version of a card, newest first (spec RN-25). */
+export interface VersionsResponse {
+  versions: CardVersion[];
+}
+
+/** PATCH /api/cards/{id}: either a favorite change alone, or text fields edited from version `based_on`. */
+export type CardPatchRequest =
+  | { favorite: boolean }
+  | {
+      based_on: number;
+      name?: string;
+      mana_cost?: string;
+      type_line?: string;
+      rules_text?: string;
+      power?: string;
+      toughness?: string;
+      starting_loyalty?: number | null;
+    };
+
+/** POST /api/cards/{id}/versions/{n}/restore: `based_on` is the version the person is looking at. */
+export interface RestoreRequest {
+  based_on: number;
 }
 
 /** One text model tried by the connection test (spec RN-08). */

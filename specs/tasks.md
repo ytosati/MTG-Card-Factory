@@ -255,9 +255,9 @@ them.
 ### Milestone 6 — Library and versions
 
 - [x] T188: Owner of saved data
-- [ ] T54: Library API
-- [ ] T55: Edit with revalidation
-- [ ] T56: Versions and restore API
+- [x] T54: Library API
+- [x] T55: Edit with revalidation
+- [x] T56: Versions and restore API
 - [ ] T52: Quick adjustment service
 - [ ] T57: Quick adjustment endpoint
 - [ ] T69: Adjustments and versions screen

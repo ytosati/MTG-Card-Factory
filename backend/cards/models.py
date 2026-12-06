@@ -24,6 +24,7 @@ class Card(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
+    favorite = models.BooleanField(default=False)
     current_version = models.ForeignKey(
         "CardVersion", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
@@ -50,6 +51,9 @@ class CardVersion(models.Model):
     class Origin(models.TextChoices):
         GENERATED = "generated"
         REVISED = "revised"
+        EDITED = "edited"
+        ADJUSTED = "adjusted"
+        RESTORED = "restored"
 
     class PowerIndicator(models.TextChoices):
         TOO_STRONG = "too_strong"
@@ -59,6 +63,7 @@ class CardVersion(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="versions")
     number = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
     origin = models.CharField(max_length=16, choices=Origin.choices, default=Origin.GENERATED)
     name = models.CharField(max_length=200)
     mana_cost = models.CharField(max_length=100, blank=True)
@@ -79,6 +84,8 @@ class CardVersion(models.Model):
     comparables = models.JSONField(default=list)
     power_indicator = models.CharField(max_length=16, choices=PowerIndicator.choices)
     power_justification = models.TextField(blank=True)
+    # True after a manual edit, until a quick adjustment reassesses the indicator (RN-23).
+    power_outdated = models.BooleanField(default=False)
     status = models.CharField(max_length=16, choices=Status.choices)
     # {status, checks_run, causes, skipped} (plan section 7).
     validation = models.JSONField(default=dict)

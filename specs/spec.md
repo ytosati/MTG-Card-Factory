@@ -556,7 +556,12 @@ repository stays the download page, the user guide and the source code.
   justification and its possibly-outdated mark, and creates a new version.
   Restoring a version of a custom art version brings back its art and runs no
   validation (RN-60). Favoriting is not a change of
-  the card and creates no version.
+  the card and creates no version. An edit, a quick adjustment and a restore
+  each start from the version that was current when the person asked for
+  them; if another change made a newer version in the meantime (such as an
+  edit saved while a quick adjustment runs), the later one is refused with a
+  message that the card changed, nothing is saved, and the person sees the
+  current version.
 - RN-26: Cards are saved (in the data folder in local mode, in the person's
   account in hosted mode) and can be listed, favorited and deleted. Deleting
   a custom card that collection entries, deck entries or print queue items

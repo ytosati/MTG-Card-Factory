@@ -2120,7 +2120,10 @@ Done when: tests pass for CA-13, including the power indicator and its mark.
 text), with its prompts and schema, is a text generation with no automatic
 revision. It validates the result, reassesses the power indicator, clears the
 outdated mark and records usage. On failure the current version is unchanged.
-TODO: answer whether an edit may happen while a job runs on the same card; the proposed mechanism is `save_version(..., based_on=n)` refusing with `card_changed` when the current version is no longer n (plan section 6) (T97).
+An edit may be saved while an adjustment runs on the same card; the change
+saved second is refused with `card_changed` (RN-25), through
+`save_version(..., based_on=n)` refusing when the current version is no longer
+n (plan section 6).
 Covers: RN-09, RN-23, RN-24, CA-30, CA-55
 Agent: llm-engineer
 Depends on: T54

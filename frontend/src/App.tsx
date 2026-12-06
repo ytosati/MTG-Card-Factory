@@ -13,6 +13,7 @@ import type { GenerationResult, StatusResponse } from "./api/types";
 import { Screen } from "./components/Screen";
 import { useHeartbeat } from "./hooks/useHeartbeat";
 import { StarfieldWarpContext } from "./hooks/useStarfieldWarp";
+import { LibraryScreen } from "./screens/LibraryScreen";
 import { RequestFromCardScreen } from "./screens/RequestFromCardScreen";
 import { RequestScreen } from "./screens/RequestScreen";
 import { ResultScreen } from "./screens/ResultScreen";
@@ -44,6 +45,7 @@ const REQUEST: ScreenEntry = {
   label: "Request",
   render: ({ onGenerated }) => <RequestScreen onGenerated={onGenerated} />,
 };
+const LIBRARY: ScreenEntry = { route: "#/library", label: "Library", render: () => <LibraryScreen /> };
 
 const RESULT_PREFIX = "#/result/";
 const CARD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -77,8 +79,8 @@ function requestFromCardEntry(hash: string): ScreenEntry | null {
 /** Screens offered before the database is ready, also during the build (see spec RN-28). */
 const GATED_SCREENS: ScreenEntry[] = [SETUP, STATUS];
 
-/** Screens offered once the database is ready. Result is reached from Request, never from the navigation. */
-const READY_SCREENS: ScreenEntry[] = [REQUEST, STATUS];
+/** Screens offered once the database is ready. Result is reached from Request or Library, never from the navigation. */
+const READY_SCREENS: ScreenEntry[] = [REQUEST, LIBRARY, STATUS];
 
 /** The screen opened once the database is ready and nothing needs fixing. */
 const HOME: ScreenEntry = STATUS;

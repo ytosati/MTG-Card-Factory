@@ -148,8 +148,8 @@ export type PowerIndicator = "too_strong" | "in_range" | "too_weak";
 /** The fields of a card version; an empty or null cost, power, toughness or loyalty is absent. */
 export interface CardVersion {
   /** 1, 2, ...: an edit, an adjustment or a restore sends the number it starts from as `based_on`. */
-  number?: number;
-  created_at?: string;
+  number: number;
+  created_at: string;
   name: string;
   mana_cost: string | null;
   mana_value: number;
@@ -170,7 +170,7 @@ export interface CardVersion {
   power_indicator: PowerIndicator;
   power_justification: string;
   /** True after a manual edit, until a quick adjustment reassesses the indicator (spec RN-23). */
-  power_outdated?: boolean;
+  power_outdated: boolean;
   origin: string;
   status: CardStatus;
   validation: ValidationResult;
@@ -193,7 +193,7 @@ export interface TextUsageRecord {
 /** GET /api/cards/{id}: a card with its current version and its usage. */
 export interface CardResponse {
   id: string;
-  favorite?: boolean;
+  favorite: boolean;
   idea: string;
   color_identity: ColorLetter[];
   power_level: PowerLevel;

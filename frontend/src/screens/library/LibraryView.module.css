@@ -1,0 +1,798 @@
+/* Library screen: the saved cards as ruled rows on the night ground, under the strong rule, with no box per card;
+   the name in the serif, the cost beside it as on a title bar, the facts in small tracked capitals
+   (frontend/DESIGN.md, "Lists and tables"). */
+.srOnly,
+.announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The summary and the filter share one line on a wide screen, over the right end of the list. */
+.top {
+  max-width: var(--measure-wide);
+  align-items: flex-end;
+}
+
+/* ---- The filter: a choice of one, each option wearing the orbit when chosen. ---- */
+
+.filter {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Floated, so the legend sits on the line of its options instead of in the fieldset border. */
+.filterLegend {
+  float: left;
+  margin-right: var(--space-5);
+  padding: 0;
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  line-height: var(--touch-target);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.filterOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.option:has(input:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius-small);
+}
+
+.optionName {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  line-height: var(--line-height-tight);
+  color: var(--color-text-muted);
+  transition: color var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+.option[data-checked="true"] .optionName {
+  color: var(--color-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .option:hover .optionName {
+    color: var(--color-text);
+  }
+}
+
+/* The orbit: a hollow body at rest; the chosen one fills with violet and gains its tilted ring and moon. */
+.orbit {
+  flex: none;
+  overflow: visible;
+  color: var(--color-text-faint);
+}
+
+.orbit [data-part="core"] {
+  opacity: 0;
+  transform-origin: 13px 13px;
+  transform: scale(0.3);
+  transition:
+    opacity var(--motion-duration-fast) var(--motion-easing-out),
+    transform var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.orbit [data-part="ring"] {
+  opacity: 0;
+  transform-origin: 13px 13px;
+  transform: scale(0.55) rotate(-40deg);
+  transition:
+    opacity var(--motion-duration-medium) var(--motion-easing-out),
+    transform var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.orbit[data-checked="true"] {
+  color: var(--color-accent-ink);
+}
+
+.orbit[data-checked="true"] [data-part="core"],
+.orbit[data-checked="true"] [data-part="ring"] {
+  opacity: 1;
+  transform: none;
+}
+
+.problem {
+  max-width: var(--measure-wide);
+  margin-bottom: var(--space-6);
+}
+
+/* ---- The shelf: a count, then one ruled row per card. ---- */
+
+.shelf {
+  max-width: var(--measure-wide);
+}
+
+.count {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.countStar {
+  flex: none;
+  color: var(--color-highlight);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-rule-strong);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-enter-offset));
+  }
+}
+
+/* Rows rise into place one after another, a few milliseconds apart; the step is a motion token, so reduced
+   motion shows them all at once. */
+.row {
+  --name-line: calc(var(--font-size-card-name) * var(--line-height-tight));
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) var(--card-list-cost-width) var(--card-list-facts-width)
+    auto;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "identity cost facts actions"
+    "changed cost facts actions"
+    "confirm confirm confirm confirm";
+  column-gap: var(--space-6);
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--color-border);
+  animation: rise var(--motion-duration-medium) var(--motion-easing-out) both;
+  animation-delay: calc(var(--row-index, 0) * var(--motion-duration-fast) / 4);
+  transition: border-color var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+.row p {
+  margin: 0;
+}
+
+.identity {
+  grid-area: identity;
+  min-width: 0;
+}
+
+/* The name opens the card; its layer stretches over the whole row, so the row is one target. */
+.name {
+  font-family: var(--font-card);
+  font-size: var(--font-size-card-name);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--letter-spacing-display);
+  color: var(--color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-small);
+}
+
+/* Keyboard focus rings the whole row the name stands for. */
+.name:focus-visible {
+  outline: none;
+}
+
+.name:focus-visible::after {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* The cyan star of the place the eye is on: it turns in beside the name, in the gutter, under the pointer or focus. */
+.nameStar {
+  position: absolute;
+  top: calc(var(--space-5) + (var(--name-line) - 9px) / 2);
+  left: calc(-1 * var(--space-4));
+  color: var(--color-highlight);
+  opacity: 0;
+  transform: scale(0.4) rotate(-45deg);
+  transition:
+    opacity var(--motion-duration-medium) var(--motion-easing-out),
+    transform var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.name:focus-visible .nameStar {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row:hover {
+    border-bottom-color: var(--color-rule-strong);
+  }
+
+  .row:hover .nameStar {
+    opacity: 1;
+    transform: none;
+  }
+
+  .row:hover .name {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--color-accent-ink);
+    text-underline-offset: 0.2em;
+  }
+}
+
+.typeLine {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-snug);
+  overflow-wrap: anywhere;
+}
+
+/* The colors of the cost as thin lines on the row's rule (frontend/DESIGN.md, "Tones, mana and rarity"). It
+   lengthens under the pointer, with the star. */
+.spine {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  display: flex;
+  gap: 2px;
+  width: var(--space-10);
+  height: 2px;
+  transition: width var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.spine > span {
+  flex: 1;
+  background: var(--color-tint-c);
+}
+
+.spine > [data-color="W"] {
+  background: var(--color-tint-w);
+}
+
+.spine > [data-color="U"] {
+  background: var(--color-tint-u);
+}
+
+.spine > [data-color="B"] {
+  background: var(--color-tint-b);
+}
+
+.spine > [data-color="R"] {
+  background: var(--color-tint-r);
+}
+
+.spine > [data-color="G"] {
+  background: var(--color-tint-g);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row:hover .spine {
+    width: var(--space-16);
+  }
+}
+
+/* The cost sits on the line of the name, as on a card's title bar. */
+.cost {
+  grid-area: cost;
+  display: flex;
+  align-items: center;
+  align-self: start;
+  min-height: var(--name-line);
+}
+
+/* Rarity, status and power level in small tracked capitals, each led by its mark in a column of its own. */
+.facts {
+  grid-area: facts;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-1) 0 0;
+  list-style: none;
+}
+
+.fact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-place);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+.fact[data-status="approved"] {
+  color: var(--color-success-text);
+}
+
+.fact[data-status="rejected"] {
+  color: var(--color-danger-text);
+}
+
+.factIcon {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  margin-top: 0;
+}
+
+/* The rarity as the color of a set symbol; the word beside it carries the meaning. */
+.rarityMark {
+  flex: none;
+  width: var(--rarity-mark-size);
+  height: var(--rarity-mark-size);
+  margin-inline: calc((var(--icon-size) - var(--rarity-mark-size)) / 2);
+  background: var(--color-rarity-common);
+  transform: rotate(45deg);
+}
+
+.rarityMark[data-rarity="uncommon"] {
+  background: var(--color-rarity-uncommon);
+}
+
+.rarityMark[data-rarity="rare"] {
+  background: var(--color-rarity-rare);
+}
+
+.rarityMark[data-rarity="mythic"] {
+  background: var(--color-rarity-mythic);
+}
+
+/* The requested power level: three rising ticks, the lit ones in starlight. */
+.meter {
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  width: var(--icon-size);
+  height: 0.75rem;
+}
+
+.meter > span {
+  width: 3px;
+  background: var(--color-text-faint);
+  opacity: 0.55;
+}
+
+.meter > span:nth-child(1) {
+  height: 40%;
+}
+
+.meter > span:nth-child(2) {
+  height: 70%;
+}
+
+.meter > span:nth-child(3) {
+  height: 100%;
+}
+
+.meter > span[data-on="true"] {
+  background: var(--color-text);
+  opacity: 1;
+}
+
+.changed {
+  grid-area: changed;
+  align-self: end;
+  padding-top: var(--space-3);
+  color: var(--color-text-faint);
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-snug);
+}
+
+.changedSep {
+  margin-inline: var(--space-1);
+}
+
+/* The buttons sit above the name's layer, on the line of the name. */
+.actions {
+  grid-area: actions;
+  position: relative;
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: var(--space-1);
+  margin-top: calc((var(--name-line) - var(--touch-target)) / 2);
+}
+
+.favorite,
+.delete {
+  min-height: var(--touch-target);
+  background: transparent;
+  border-color: transparent;
+}
+
+/* The favorite: a hollow star at rest; the person's choice turns it violet and gives it the cyan moon. */
+.favorite {
+  display: inline-grid;
+  place-items: center;
+  width: var(--touch-target);
+  padding: 0;
+  color: var(--color-text-muted);
+}
+
+.star {
+  overflow: visible;
+}
+
+.star [data-part="body"] {
+  fill: transparent;
+  stroke: currentColor;
+  transition:
+    fill var(--motion-duration-fast) var(--motion-easing-out),
+    stroke var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+.star [data-part="moon"] {
+  fill: var(--color-highlight);
+  opacity: 0;
+  transform-origin: 20.5px 3.5px;
+  transform: scale(0.2);
+  transition:
+    opacity var(--motion-duration-medium) var(--motion-easing-out),
+    transform var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.favorite[aria-pressed="true"] {
+  color: var(--color-accent-ink);
+}
+
+.favorite[aria-pressed="true"] .star [data-part="body"] {
+  fill: var(--color-accent);
+}
+
+.favorite[aria-pressed="true"] .star [data-part="moon"] {
+  opacity: 1;
+  transform: none;
+}
+
+.delete {
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+.delete[aria-expanded="true"] {
+  color: var(--color-danger-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .favorite:hover,
+  .delete:hover {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .favorite:hover {
+    color: var(--color-text);
+  }
+
+  .favorite[aria-pressed="true"]:hover {
+    color: var(--color-accent-ink);
+  }
+
+  .delete:hover {
+    color: var(--color-danger-text);
+  }
+}
+
+/* ---- The deletion, asked in place under the row: a message in the danger tone. ---- */
+
+.confirm {
+  grid-area: confirm;
+  position: relative;
+  z-index: var(--z-raised);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin-top: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-danger-surface);
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-small);
+  animation: rise var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.confirmIcon {
+  align-self: start;
+}
+
+.confirmBody {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.confirmQuestion {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.confirmName {
+  font-family: var(--font-card);
+  font-size: var(--font-size-lead);
+  font-weight: var(--font-weight-bold);
+}
+
+.confirmDetail {
+  font-size: var(--font-size-small);
+}
+
+.confirmError {
+  font-weight: var(--font-weight-strong);
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.confirmDelete,
+.keep {
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-5);
+  background: transparent;
+}
+
+.confirmDelete {
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-text);
+}
+
+.keep {
+  border-color: var(--color-border-control);
+  color: var(--color-text);
+}
+
+.confirmDelete[aria-disabled="true"],
+.keep[aria-disabled="true"] {
+  cursor: progress;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .confirmDelete:not([aria-disabled="true"]):hover {
+    background: var(--color-danger-border);
+    border-color: var(--color-text);
+    color: var(--color-accent-text);
+  }
+
+  .keep:hover {
+    background: transparent;
+    border-color: var(--color-text);
+  }
+
+  .confirmDelete[aria-disabled="true"]:hover {
+    background: transparent;
+    border-color: var(--color-danger-border);
+  }
+}
+
+/* ---- Nothing to list: an empty slot on the shelf, what is missing and how to fill it. ---- */
+
+.empty {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-10);
+  max-width: var(--measure-wide);
+  padding: var(--space-10) 0 var(--space-10) var(--space-4);
+  border-top: 1px solid var(--color-rule-strong);
+}
+
+/* The slot of a stage with no card in it: viewfinder ticks in two corners, the top-left one cyan. */
+.slot {
+  position: relative;
+  display: block;
+  width: 6.5rem;
+}
+
+.slot::before,
+.slot::after {
+  content: "";
+  position: absolute;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-style: solid;
+  pointer-events: none;
+}
+
+.slot::before {
+  top: calc(-1 * var(--space-3));
+  left: calc(-1 * var(--space-3));
+  border-width: 1px 0 0 1px;
+  border-color: var(--color-highlight);
+}
+
+.slot::after {
+  right: calc(-1 * var(--space-3));
+  bottom: calc(-1 * var(--space-3));
+  border-width: 0 1px 1px 0;
+  border-color: var(--color-rule-strong);
+}
+
+.slotCard {
+  width: 100%;
+}
+
+/* What the slot waits for, drawn faint in its middle: a card, or a favorite's star. */
+.slotMark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-faint);
+}
+
+.slotMark .star [data-part="body"] {
+  fill: transparent;
+  stroke: currentColor;
+}
+
+.slotMark .star [data-part="moon"] {
+  display: none;
+}
+
+.emptyText {
+  min-width: 0;
+}
+
+.emptyTitle {
+  margin: 0 0 var(--space-2);
+}
+
+.emptyLine {
+  max-width: var(--measure-prose);
+  margin: 0 0 var(--space-6);
+  color: var(--color-text-muted);
+}
+
+/* The one action of an empty library: back to Request, the filled violet button of the screen. */
+.primaryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  padding: 0 var(--space-6);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  font-weight: var(--font-weight-strong);
+  text-decoration: none;
+  color: var(--color-accent-text);
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-easing-out),
+    border-color var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+.primaryStar {
+  flex: none;
+  transition: transform var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.quietButton {
+  background: transparent;
+  border-color: var(--color-border-control);
+  color: var(--color-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primaryLink:hover {
+    background: var(--color-accent-hover);
+    border-color: var(--color-text);
+    color: var(--color-accent-text);
+  }
+
+  .primaryLink:hover .primaryStar {
+    transform: rotate(45deg);
+  }
+
+  .quietButton:hover {
+    background: transparent;
+    border-color: var(--color-text);
+  }
+}
+
+/* ---- A narrow screen: the facts fold into one line under the name, the buttons beside the change date. ---- */
+
+@container (max-width: 52rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: none;
+    grid-template-areas:
+      "identity cost"
+      "facts facts"
+      "changed actions"
+      "confirm confirm";
+    column-gap: var(--space-4);
+    padding: var(--space-4) 0 var(--space-2);
+  }
+
+  .nameStar {
+    top: calc(var(--space-4) + (var(--name-line) - 9px) / 2);
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-5);
+    padding-top: var(--space-3);
+  }
+
+  .changed {
+    align-self: center;
+    padding-top: var(--space-1);
+  }
+
+  .actions {
+    align-self: center;
+    margin-top: var(--space-1);
+    margin-right: calc(-1 * var(--space-3));
+  }
+
+  .confirm {
+    grid-template-columns: auto minmax(0, 1fr);
+    margin-bottom: var(--space-2);
+  }
+
+  .confirmActions {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (max-width: 37.5rem) {
+  .top {
+    align-items: flex-start;
+  }
+
+  .empty {
+    gap: var(--space-6);
+    padding-left: var(--space-3);
+  }
+
+  .slot {
+    width: 4.5rem;
+  }
+}

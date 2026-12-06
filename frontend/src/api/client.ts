@@ -1,6 +1,7 @@
 // Typed API client base: every request goes to the local application under /api/.
 // Details: specs/plan.md, section 6.
 import type {
+  CardPatchRequest,
   ConnectionTestResponse,
   ErrorEnvelope,
   GenerationJobResponse,
@@ -56,8 +57,10 @@ function parseJson(text: string): { ok: true; value: unknown } | { ok: false } {
   }
 }
 
-/** Sends a GET, or a POST when there is a body, and returns the JSON body, or rejects with ApiError or a readable Error. */
-async function requestJson<T>(path: string, body?: object): Promise<T> {
+type Method = "GET" | "POST" | "PATCH" | "DELETE";
+
+/** Sends a request and returns its JSON body (undefined for 204), or rejects with ApiError or a readable Error. */
+async function requestJson<T>(path: string, method: Method, body?: object): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   let response: Response;
@@ -65,7 +68,7 @@ async function requestJson<T>(path: string, body?: object): Promise<T> {
   try {
     // no-store: each screen visit must see the configuration as it is now (spec RN-08, CA-73).
     response = await fetch(path, {
-      method: body === undefined ? "GET" : "POST",
+      method,
       cache: "no-store",
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -75,6 +78,7 @@ async function requestJson<T>(path: string, body?: object): Promise<T> {
     throw new Error(UNREACHABLE_MESSAGE);
   }
 
+  if (response.status === 204) return undefined as T;
   const parsed = parseJson(text);
   if (!response.ok) {
     const envelope = parsed.ok ? envelopeError(parsed.value) : null;
@@ -86,11 +90,11 @@ async function requestJson<T>(path: string, body?: object): Promise<T> {
 }
 
 function getJson<T>(path: string): Promise<T> {
-  return requestJson<T>(path);
+  return requestJson<T>(path, "GET");
 }
 
 function postJson<T>(path: string, body: object): Promise<T> {
-  return requestJson<T>(path, body);
+  return requestJson<T>(path, "POST", body);
 }
 
 /** GET /api/status: the current configuration, read again on every call. */
@@ -129,6 +133,25 @@ export function startGeneration(request: GenerationRequest): Promise<GenerationJ
 /** GET /api/cards/{id}: the card with its current version and usage, as sent; callers check its shape. */
 export function getCard(id: string): Promise<unknown> {
   return getJson<unknown>(`/api/cards/${encodeURIComponent(id)}`);
+}
+
+/**
+ * GET /api/cards: the saved cards, newest first, as sent; callers check their shape (spec RN-26).
+ * `favorite` true keeps only the favorites; without it every card is listed.
+ */
+export function listCards(favorite?: boolean): Promise<unknown> {
+  return getJson<unknown>(favorite === undefined ? "/api/cards" : `/api/cards?favorite=${String(favorite)}`);
+}
+
+/** PATCH /api/cards/{id} with the favorite alone: no new version is saved (spec RN-25). Answers the card. */
+export function setFavorite(id: string, favorite: boolean): Promise<unknown> {
+  const body: CardPatchRequest = { favorite };
+  return requestJson<unknown>(`/api/cards/${encodeURIComponent(id)}`, "PATCH", body);
+}
+
+/** DELETE /api/cards/{id}: removes the card and its versions (spec RN-26). */
+export function deleteCard(id: string): Promise<void> {
+  return requestJson<void>(`/api/cards/${encodeURIComponent(id)}`, "DELETE");
 }
 
 const HEARTBEAT_BODY: HeartbeatRequest = {};

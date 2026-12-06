@@ -40,6 +40,11 @@ function isCount(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
+/** A version number: 1, 2, ... (an edit or a restore sends it back as `based_on`). */
+function isVersionNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1;
+}
+
 /** An optional text field: absent, null and empty all read as null. */
 function optionalText(value: unknown): string | null | undefined {
   if (value === null || value === undefined || value === "") return null;
@@ -130,13 +135,15 @@ function readVersion(value: unknown): CardVersion | null {
   const revisionFailure = readRevisionFailure(value.revision_failure);
   if (manaCost === undefined || power === undefined || toughness === undefined || loyalty === undefined) return null;
   if (revisionFailure === undefined) return null;
-  if (!isPowerIndicator(value.power_indicator)) return null;
+  if (!isVersionNumber(value.number) || !isPowerIndicator(value.power_indicator)) return null;
   if (value.status !== "approved" && value.status !== "rejected") return null;
   if (!isRecord(validation)) return null;
   const comparables = readAll(value.comparables, readComparable);
   const causes = readAll(validation.causes, readCause);
   if (comparables === null || causes === null) return null;
   return {
+    number: value.number,
+    created_at: isString(value.created_at) ? value.created_at : "",
     name,
     mana_cost: manaCost,
     mana_value: isCount(value.mana_value) ? value.mana_value : 0,
@@ -153,6 +160,7 @@ function readVersion(value: unknown): CardVersion | null {
     comparables,
     power_indicator: value.power_indicator,
     power_justification,
+    power_outdated: value.power_outdated === true,
     origin: isString(value.origin) ? value.origin : "",
     status: value.status,
     validation: {
@@ -174,6 +182,7 @@ export function readCardResponse(value: unknown): CardResponse | null {
   if (text === null) return null;
   return {
     id: value.id,
+    favorite: value.favorite === true,
     idea: value.idea,
     color_identity: value.color_identity,
     power_level: value.power_level,

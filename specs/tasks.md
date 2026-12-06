@@ -261,7 +261,7 @@ them.
 - [ ] T52: Quick adjustment service
 - [ ] T57: Quick adjustment endpoint
 - [ ] T69: Adjustments and versions screen
-- [ ] T70: Library screen
+- [x] T70: Library screen
 - [ ] T121: Milestone 6 end-to-end flow test
 - [ ] T97: Milestone 6 review
 

@@ -100,6 +100,24 @@ def test_t188_rn26_usage_without_a_card_is_saved_under_the_owner(local):
     assert UsageRecord.objects.get().owner == local
 
 
+def test_t188_rn65_a_usage_record_of_a_card_never_gets_another_owner(local, stranger):
+    """RN-65 / plan 16.2: recording usage of a card for another owner is refused, so no record crosses accounts."""
+    from cards import services
+    from cards.models import UsageRecord
+
+    card = _create_card(local)
+
+    with pytest.raises(ValueError):
+        services.record_usage(stranger, direct=True, card=card, **USAGE)
+
+    assert UsageRecord.objects.filter(owner=stranger).count() == 0
+
+
+def test_t188_rn63_the_local_user_can_never_sign_in(local):
+    """RN-63 / plan 16.2: the single local user has an unusable password."""
+    assert not local.has_usable_password()
+
+
 def test_t188_rn26_selectors_list_the_owners_card_and_usage(local):
     """RN-26: the card, its current version and its usage are read back under the owner."""
     from cards import selectors
@@ -165,6 +183,44 @@ def test_t188_rn65_another_owners_card_answers_the_same_404_as_a_missing_one(api
     assert other == missing
 
 
+# Every route that takes a card id, with one call each; a new route must be added here (plan 16.2).
+FOREIGN_CARD_CALLS = {
+    "card": [("GET", "/api/cards/{id}", None), ("PATCH", "/api/cards/{id}", {"favorite": True}),
+             ("PATCH", "/api/cards/{id}", {"name": "Taken Name", "based_on": 1}), ("DELETE", "/api/cards/{id}", None)],
+    "card-versions": [("GET", "/api/cards/{id}/versions", None)],
+    "card-version-restore": [("POST", "/api/cards/{id}/versions/1/restore", {"based_on": 1})],
+}
+
+
+def test_t188_rn65_every_route_with_a_card_id_is_in_the_sweep():
+    """Plan 16.2: the sweep below covers every API route that takes a card id."""
+    from api import urls
+
+    routes = {pattern.name for pattern in urls.urlpatterns if "card_id" in str(pattern.pattern)}
+    assert routes == set(FOREIGN_CARD_CALLS)
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [call for calls in FOREIGN_CARD_CALLS.values() for call in calls] + [("GET", "/api/usage?card={id}", None)],
+)
+def test_t188_rn65_another_owners_card_is_not_found_and_unchanged_on_every_route(api, stranger, method, path, body):
+    """RN-65 / plan 16.2: each route answers 404 for another owner's card, as for a missing one, and changes nothing;
+    an owner id in the query or a header is never trusted."""
+    from cards.models import Card
+
+    foreign = _create_card(stranger)
+    before = (foreign.favorite, foreign.versions.count(), foreign.current_version.name)
+    url = path.format(id=foreign.pk)
+    url += ("&" if "?" in url else "?") + f"owner={stranger.pk}"
+
+    response = api.request(method, url, data=body, HTTP_X_OWNER=str(stranger.pk))
+
+    assert_error_envelope(response, 404, "not_found")
+    foreign = Card.objects.get(pk=foreign.pk)
+    assert (foreign.favorite, foreign.versions.count(), foreign.current_version.name) == before
+
+
 # --- Upgrade of a data folder from before the owner (RN-42, CA-105) ----------
 
 
@@ -207,6 +263,19 @@ def test_t188_ca105_upgrade_gives_earlier_cards_versions_and_usage_to_the_local_
     local_id = users[0][0]
     for table in ("cards_card", "cards_cardversion", "cards_usagerecord"):
         assert _owner_ids(upgrade_home, table) == [local_id] * 2, table
+
+
+def test_t188_rn63_the_local_user_made_by_the_upgrade_can_never_sign_in(upgrade_home):
+    """RN-63: the local user created while upgrading an earlier data folder has an unusable password."""
+    from core.startup import upgrade_database
+
+    _build_pre_owner_database(upgrade_home)
+
+    upgrade_database()
+
+    connections.close_all()
+    [(password,)] = _query(upgrade_home.database, "SELECT password FROM auth_user")
+    assert password.startswith("!")
 
 
 def test_t188_rn63_upgrading_twice_creates_no_second_user(upgrade_home):

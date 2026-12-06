@@ -222,6 +222,9 @@ def record_usage(owner, *, provider, model, input_tokens, output_tokens, outcome
     # bool is an int in Python, but True is never a number of seconds.
     if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or not 0 <= seconds < float("inf"):
         raise ValueError("seconds must be a non-negative number.")
+    # A record of a card belongs to the card's owner, never to another account (plan section 16.2).
+    if card is not None and card.owner_id != owner.pk:
+        raise ValueError("The usage record of a card must have the card's owner.")
 
     def write():
         UsageRecord.objects.create(

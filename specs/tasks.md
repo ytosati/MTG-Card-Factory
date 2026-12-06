@@ -237,7 +237,7 @@ them.
 - [x] T178: Seconds of each call in the usage
 - [x] T179: Result screen: seconds of each call
 - [x] T147: Milestone 3b end-to-end flow test
-- [ ] T148: Milestone 3b review
+- [x] T148: Milestone 3b review
 
 ### Milestone 4 — Text providers
 

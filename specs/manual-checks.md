@@ -552,7 +552,12 @@ Run record: version ______ · date ______ · model ______ · fast model ______
 
 - [ ] Passed
 
-Notes:
+Notes: on 2026-12-06, from the development server with `gpt-5` and no fast
+model, the connection test answered (5.2 s) and a medium-effort request was
+approved on its draft (design 886 / 1,043 tokens, draft 2,678 / 4,674). An
+earlier run had found that a 50-token output limit left a reasoning model no
+room to answer; the connection test now allows 2,000. Not yet run from the
+zip, and not yet with a fast model.
 
 #### Anthropic
 
@@ -560,7 +565,10 @@ Run record: version ______ · date ______ · model ______ · fast model ______
 
 - [ ] Passed
 
-Notes:
+Notes: not run; no key was available when Milestone 4 closed. To check with
+a real key: the API version header, `output_config.format` with the
+configured model, `effort: low`, cache reads on the revision (the draft and
+the revision use different effort hints), a 404 for an unknown model.
 
 #### Google
 
@@ -568,7 +576,10 @@ Run record: version ______ · date ______ · model ______ · fast model ______
 
 - [ ] Passed
 
-Notes:
+Notes: not run; no key was available when Milestone 4 closed. To check with
+a real key: `responseJsonSchema` with the design and card schemas,
+`thinkingLevel: low`, the revision without a thought signature, the usage
+numbers, and the bodies of an invalid key, an unknown model and a daily 429.
 
 ### CA-47: Last tab closed during a database build or a generation
 

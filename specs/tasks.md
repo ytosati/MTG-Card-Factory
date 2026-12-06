@@ -250,7 +250,7 @@ them.
 - [x] T159: Keys with whitespace or # are settings to fix
 - [x] T184: Fast text model setting
 - [x] T185: Fast text model in the pipeline
-- [ ] T119: Milestone 4 review
+- [x] T119: Milestone 4 review
 
 ### Milestone 6 — Library and versions
 

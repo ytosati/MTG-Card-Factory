@@ -24,7 +24,7 @@ def fake_text_adapter(monkeypatch):
 
     adapter = FakeTextAdapter()
 
-    def _fake_text_adapter():
+    def _fake_text_adapter(fast=False):
         return factory.AdapterResult(adapter=adapter)
 
     monkeypatch.setattr(factory, "text_adapter", _fake_text_adapter)

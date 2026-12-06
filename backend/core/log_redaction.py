@@ -39,10 +39,8 @@ class KeyRedactionFilter(logging.Filter):
 
 def remember_keys(config):
     """Add the key values of `config` long enough to redact; core.config calls it on every read."""
-    values = (
-        secret.reveal()
-        for secret in (config.llm_api_key, config.image_api_key, config.ignored_image_api_key)
-    )
+    secrets = (config.llm_api_key, config.image_api_key, config.ignored_image_api_key, *config.dropped_api_keys)
+    values = (secret.reveal() for secret in secrets)
     long_enough = {value for value in values if len(value) >= MIN_KEY_LENGTH}
     with _seen_keys_lock:
         _seen_keys.update(long_enough)

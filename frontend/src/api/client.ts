@@ -1,6 +1,7 @@
 // Typed API client base: every request goes to the local application under /api/.
 // Details: specs/plan.md, section 6.
 import type {
+  ConnectionTestResponse,
   ErrorEnvelope,
   GenerationJobResponse,
   GenerationRequest,
@@ -95,6 +96,14 @@ function postJson<T>(path: string, body: object): Promise<T> {
 /** GET /api/status: the current configuration, read again on every call. */
 export function getStatus(): Promise<StatusResponse> {
   return getJson<StatusResponse>("/api/status");
+}
+
+/**
+ * POST /api/status/connection-test: one minimal call per text model, answered when they are done (spec RN-08).
+ * A text setting to fix rejects with ApiError `config_invalid` naming the setting, and no call is made.
+ */
+export function testConnection(): Promise<ConnectionTestResponse> {
+  return postJson<ConnectionTestResponse>("/api/status/connection-test", {});
 }
 
 /** GET /api/setup: database readiness, build job, sizes and settings to fix (spec RN-28). */

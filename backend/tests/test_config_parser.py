@@ -102,11 +102,12 @@ def test_t4_rn05_quotes_with_spaces_outside(tmp_path):
 
 
 def test_t4_rn05_quoted_value_keeps_hash_sign(tmp_path):
-    """RN-05 / T4: a `#` inside a quoted value is part of the value, not a comment."""
+    """RN-08 / T159: a `#` inside a quoted key is a setting to fix, not a comment and not kept."""
     key = "sk-fake#hash#0000"
     config = _load(write_settings(tmp_path, full_text_settings(key=f'"{key}"')))
 
-    assert config.llm_api_key.reveal() == key
+    assert config.llm_api_key.reveal() == ""
+    assert [e.setting for e in config.settings_to_fix] == ["LLM_API_KEY"]
 
 
 def test_t4_rn05_value_keeps_equals_signs(tmp_path):
@@ -368,11 +369,12 @@ def test_t4_rn05_no_inline_comment_on_unquoted_value(tmp_path):
 
 
 def test_t4_rn05_unquoted_key_with_hash_is_kept_whole(tmp_path):
-    """RN-05 / RN-06 / T4: a key that contains `#` is read whole, without quotes."""
+    """RN-08 / T159: an unquoted key that contains `#` is a setting to fix and not kept."""
     key = "sk-fake#0000#hash"
     config = _load(write_settings(tmp_path, full_text_settings(key=key)))
 
-    assert config.llm_api_key.reveal() == key
+    assert config.llm_api_key.reveal() == ""
+    assert [e.setting for e in config.settings_to_fix] == ["LLM_API_KEY"]
 
 
 def test_t4_rn05_repeated_setting_last_line_wins(tmp_path):

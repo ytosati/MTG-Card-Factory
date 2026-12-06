@@ -199,7 +199,8 @@ screen, and the banner on the old tab disappears.
 Notes:
 
 The part of CA-47 about the database build or a generation keeping the
-application running is checked by the milestone that adds those jobs.
+application running is checked in Milestone 4 (see "CA-47: Last tab closed
+during a database build or a generation").
 
 ### CA-17: Startup problems show the problem and the fix
 
@@ -459,3 +460,177 @@ file.
 Not yet observed with a real key: a revision call (and whether the provider
 reports cached tokens for the shared prefix), a provider refusal, and a read
 timeout.
+
+## Milestone 4 — Text providers
+
+Run record: version ______ · date ______ · Windows version ______
+
+Demo (specs/tasks.md, Milestone 4): with each text provider and a real key,
+run the connection test on the Status screen, then send a request and read the
+Result screen.
+
+What you need:
+
+- The Card Factory folder of the locally built zip, as in "Prepare", on the
+  test computer.
+- A real key and a model name for each provider you check: OpenAI, Anthropic
+  and Google. Each provider is a separate check; tick only the ones you ran.
+- Optional: a second, cheaper model of the same provider for `LLM_MODEL_FAST`.
+  Without it, the connection test tries only the main model.
+- The reference database ready (Setup screen finished). If it is not, finish
+  the Setup screen first.
+
+Never paste a key into this file or into the Notes. If a key appears on any
+screen during a check, the check fails; write where it appeared.
+
+### Real-key generation, one provider at a time
+
+Repeat the section below once per provider, using the values of the table.
+Use the model names that the provider's documentation lists at the time of the
+run; they change.
+
+| Provider | `LLM_PROVIDER` | `LLM_API_KEY` | `LLM_MODEL` | `LLM_MODEL_FAST` (optional) |
+|---|---|---|---|---|
+| OpenAI | `openai` | your OpenAI key | a main model | a cheaper OpenAI model |
+| Anthropic | `anthropic` | your Anthropic key | a main model | a cheaper Anthropic model |
+| Google | `google` | your Google key | a main model | a cheaper Google model |
+
+**Set the values and start**
+
+1. Make sure Card Factory is not running (no `pythonw.exe` in **Task Manager >
+   Details**).
+2. In the Card Factory folder, open `.env` in Notepad. Set `LLM_PROVIDER`,
+   `LLM_API_KEY`, `LLM_MODEL` and, optionally, `LLM_MODEL_FAST` from the table.
+   Leave `IMAGE_PROVIDER` empty. Save and close Notepad.
+3. Double-click `Start Card Factory.cmd`.
+
+Expected: the browser opens the Status screen. It shows the provider you set
+and that the text key is set. The key appears nowhere on the screen.
+
+**Connection test**
+
+4. On the Status screen, use the connection test button.
+
+Expected: the test reports success for the main model and, when
+`LLM_MODEL_FAST` is set, for the fast model too. The key is not shown. The
+call counts as usage that belongs to no card.
+
+**Request and result**
+
+5. Open the Request screen. Write one idea (for example, "A patient river
+   spirit that returns what the tide takes"), choose one color, power level
+   medium and effort medium. Send the request.
+6. Follow the step names until the job ends, without closing the tab.
+7. On the Result screen, read the card.
+
+Expected: the job ends with a card on the Result screen. The card is approved,
+or rejected with the causes of each failed check listed. The screen shows the
+design intent, the rationale, the comparables, the power indicator with its
+justification, and the text usage with the seconds of each call. The key
+appears nowhere. The card is shaped like the cards of the other providers: the
+same fields, in English.
+
+**Negative step (once, with any one provider)**
+
+8. Close every Card Factory tab and wait until `pythonw.exe` disappears. In
+   `.env`, change `LLM_MODEL` to a name that does not exist, such as
+   `model-that-does-not-exist`. Save and start Card Factory again.
+9. Use the connection test button, then send a request as in step 5.
+
+Expected (CA-25, CA-76): the connection test fails and names `LLM_MODEL` as
+the setting to fix. The request does not produce a card, and the message
+names `LLM_MODEL` too. No card is saved. The key appears nowhere.
+
+10. Restore the correct `LLM_MODEL`. If `LLM_MODEL_FAST` is set, you may also
+    change it to a name that does not exist and use the connection test.
+    Expected: the failure names `LLM_MODEL_FAST`, not `LLM_MODEL`. Restore
+    the value afterwards.
+
+#### OpenAI
+
+Run record: version ______ · date ______ · model ______ · fast model ______
+
+- [ ] Passed
+
+Notes: on 2026-12-06, from the development server with `gpt-5` and no fast
+model, the connection test answered (5.2 s) and a medium-effort request was
+approved on its draft (design 886 / 1,043 tokens, draft 2,678 / 4,674). An
+earlier run had found that a 50-token output limit left a reasoning model no
+room to answer; the connection test now allows 2,000. Not yet run from the
+zip, and not yet with a fast model.
+
+#### Anthropic
+
+Run record: version ______ · date ______ · model ______ · fast model ______
+
+- [ ] Passed
+
+Notes: not run; no key was available when Milestone 4 closed. To check with
+a real key: the API version header, `output_config.format` with the
+configured model, `effort: low`, cache reads on the revision (the draft and
+the revision use different effort hints), a 404 for an unknown model.
+
+#### Google
+
+Run record: version ______ · date ______ · model ______ · fast model ______
+
+- [ ] Passed
+
+Notes: not run; no key was available when Milestone 4 closed. To check with
+a real key: `responseJsonSchema` with the design and card schemas,
+`thinkingLevel: low`, the revision without a thought signature, the usage
+numbers, and the bodies of an invalid key, an unknown model and a daily 429.
+
+### CA-47: Last tab closed during a database build or a generation
+
+Run these two cases after one of the provider checks above, so a working key
+is in `.env`. They check RN-41 and CA-70: a running job keeps the application
+alive, and the four-minute countdown starts when the job ends.
+
+**During a database build**
+
+What you need: permission to rebuild the reference database. If the Setup
+screen offers the build only before the first one, use a copy of the Card
+Factory folder whose `data` folder is empty, or the refresh of the database if
+the interface offers it.
+
+1. Make sure Card Factory is not running.
+2. Double-click `Start Card Factory.cmd`. On the Setup screen, start the
+   database build.
+3. While the progress shows the build running, close every Card Factory tab
+   (or the browser). Note the time.
+4. Watch **Task Manager > Details** for at least five minutes. Note when the
+   build would end if you cannot see it: open `http://127.0.0.1:47821/` in a
+   new tab after about one minute to check its progress, then close the tab
+   again.
+5. After the build ends, close every tab again, if you opened one, and note
+   the time.
+
+Expected: at step 4, `pythonw.exe` stays listed while the build runs, even
+with no tab open. After the build ends with no tab open, `pythonw.exe`
+disappears within four minutes. When you open a tab during the build, it shows
+the build still running or ready, not a stopped application, and the database
+is complete.
+
+- [ ] Passed
+
+**During a generation**
+
+1. Make sure Card Factory is not running. Double-click `Start Card Factory.cmd`.
+2. Send a request as in step 5 of the provider check, with effort high so it
+   runs for a while.
+3. As soon as the step names show the generation running, close every Card
+   Factory tab (or the browser). Note the time.
+4. Watch **Task Manager > Details** for at least five minutes.
+5. Open `http://127.0.0.1:47821/` in a new tab after the generation should
+   have ended, if `pythonw.exe` is still listed, and check the result in the
+   library. If `pythonw.exe` already disappeared, double-click
+   `Start Card Factory.cmd` and check the library.
+
+Expected: `pythonw.exe` stays listed while the generation runs, with no tab
+open. It disappears within four minutes after the generation ends. The card
+of the generation is saved and available in the library.
+
+- [ ] Passed
+
+Notes:

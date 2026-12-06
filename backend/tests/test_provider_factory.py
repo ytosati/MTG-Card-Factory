@@ -23,9 +23,6 @@ API under test:
       - `config_invalid`: a text setting (LLM_PROVIDER, LLM_API_KEY, LLM_MODEL)
         is a setting to fix, or `.env` cannot be read (setting `.env`, CA-77).
         Problems in image settings or APP_PORT never block text (RN-08).
-      - `provider_not_available_yet`: `anthropic` or `google` with an otherwise
-        valid text configuration, until T41 and T42; `setting` is None because
-        the value is valid.
 
     `openai` returns providers.openai_text.OpenAITextAdapter built with the
     revealed text key and LLM_MODEL (`OpenAITextAdapter(api_key, model, send=None)`).
@@ -62,7 +59,6 @@ TEXT_SETTINGS = ("LLM_PROVIDER", "LLM_API_KEY", "LLM_MODEL")
 MODEL = "gpt-fictional-4"
 
 CODE_CONFIG_INVALID = "config_invalid"
-CODE_NOT_AVAILABLE_YET = "provider_not_available_yet"
 
 # The only application modules allowed to call Secret.reveal() (plan sections 5 and 8).
 REVEAL_ALLOWED = {
@@ -171,6 +167,46 @@ def test_rn05_the_adapter_gets_the_revealed_text_key_and_the_model(clean_environ
     assert arguments["api_key"] == FAKE_TEXT_KEY
     assert not hasattr(arguments["api_key"], "reveal"), "The adapter gets the key value, not the Secret."
     assert arguments["model"] == MODEL
+
+
+FAST_MODEL = "gpt-fictional-4-quick"
+
+
+def test_t185_rn05_the_fast_adapter_has_the_fast_model_and_the_same_provider_and_key(clean_environment, recorder):
+    """RN-05 / CA-133 / T185: with LLM_MODEL_FAST set, `text_adapter(fast=True)` is built with it, the
+    same key and provider; `text_adapter()` keeps LLM_MODEL. No provider is called."""
+    _configure(clean_environment, LLM_MODEL_FAST=FAST_MODEL)
+    fast = _factory().text_adapter(fast=True)
+    main = _factory().text_adapter()
+    assert (fast.provider, fast.model) == ("openai", FAST_MODEL)
+    assert (main.provider, main.model) == ("openai", MODEL)
+    assert [(built["api_key"], built["model"]) for built in recorder.constructions] == [
+        (FAKE_TEXT_KEY, FAST_MODEL),
+        (FAKE_TEXT_KEY, MODEL),
+    ]
+    assert recorder.sends == []
+
+
+@pytest.mark.parametrize("fast_model", [None, ""], ids=["unset", "empty"])
+def test_t185_rn05_without_a_fast_model_the_fast_adapter_has_the_main_model(clean_environment, recorder, fast_model):
+    """RN-05 / CA-133 / T185: with no fast model, the fast adapter is built with LLM_MODEL."""
+    _configure(clean_environment, LLM_MODEL_FAST=fast_model)
+    result = _factory().text_adapter(fast=True)
+    assert result.adapter is not None and result.model == MODEL
+    assert [built["model"] for built in recorder.constructions] == [MODEL]
+
+
+@pytest.mark.parametrize("fast", [False, True], ids=["main", "fast"])
+@pytest.mark.parametrize("fast_model", [FAKE_TEXT_KEY, FAKE_AIZA_MODEL_VALUE], ids=["text-key", "aiza-prefix"])
+def test_t185_rn08_a_key_like_fast_model_blocks_text_and_is_never_shown(clean_environment, recorder, fast_model, fast):
+    """RN-08 / RN-06 / T185: a key-like LLM_MODEL_FAST is a text setting to fix: no adapter, no call, and
+    the value is never shown nor used as a model name."""
+    _configure(clean_environment, LLM_MODEL_FAST=fast_model)
+    result = _factory().text_adapter(fast=fast)
+    _assert_no_adapter(result, CODE_CONFIG_INVALID, "LLM_MODEL_FAST")
+    assert recorder.constructions == []
+    assert recorder.sends == []
+    _assert_text_is_clean(result, fast_model, FAKE_TEXT_KEY)
 
 
 def test_rn07_the_factory_returns_an_adapter_of_the_text_adapter_protocol(clean_environment, recorder):
@@ -371,30 +407,43 @@ def test_ca78_a_key_like_model_returns_no_adapter_and_calls_nothing(clean_enviro
 
 @pytest.mark.parametrize("provider", ["anthropic", "google"])
 def test_ca78_a_key_like_model_is_a_setting_to_fix_for_every_provider(clean_environment, recorder, provider):
-    """CA-78 / T36: the key-like model wins over the development state of the other providers."""
+    """CA-78 / T36: a key-like model is a setting to fix whatever the provider."""
     _configure(clean_environment, LLM_PROVIDER=provider, LLM_MODEL=FAKE_TEXT_KEY)
     result = _factory().text_adapter()
     _assert_no_adapter(result, CODE_CONFIG_INVALID, "LLM_MODEL")
     _assert_text_is_clean(result, FAKE_TEXT_KEY)
 
 
-# --- anthropic and google until T41 and T42 -------------------------------------
+# --- google returns its adapter (T42); anthropic until T41 ----------------------
 
 
-@pytest.mark.parametrize("provider", ["anthropic", "google", "Anthropic", "GOOGLE"])
-def test_rn07_anthropic_and_google_are_not_available_yet(clean_environment, recorder, provider):
-    """RN-07 / T36: a valid value with no adapter yet: `provider_not_available_yet`, no setting."""
+@pytest.mark.parametrize("provider", ["google", "GOOGLE"])
+def test_t42_rn07_google_returns_the_google_text_adapter(clean_environment, recorder, provider):
+    """RN-07 / T42: `google` returns the Google adapter, built with the key value and LLM_MODEL."""
+    from providers.google_text import GoogleTextAdapter
+
     _configure(clean_environment, LLM_PROVIDER=provider)
     result = _factory().text_adapter()
-    _assert_no_adapter(result, CODE_NOT_AVAILABLE_YET, None)
-    assert recorder.constructions == []
+    assert isinstance(result.adapter, GoogleTextAdapter)
+    assert (result.code, result.setting, result.message) == (None, None, None)
     assert recorder.sends == []
-    _assert_text_is_clean(result, FAKE_TEXT_KEY)
+
+
+@pytest.mark.parametrize("provider", ["anthropic", "Anthropic"])
+def test_t41_rn07_anthropic_returns_the_anthropic_text_adapter(clean_environment, recorder, provider):
+    """RN-07 / T41: `anthropic` returns the Anthropic adapter, built with the key value and LLM_MODEL."""
+    from providers.anthropic_text import AnthropicTextAdapter
+
+    _configure(clean_environment, LLM_PROVIDER=provider)
+    result = _factory().text_adapter()
+    assert isinstance(result.adapter, AnthropicTextAdapter)
+    assert (result.code, result.setting, result.message) == (None, None, None)
+    assert recorder.sends == []
 
 
 @pytest.mark.parametrize("provider", ["anthropic", "google"])
-def test_rn08_an_invalid_setting_wins_over_not_available_yet(clean_environment, recorder, provider):
-    """RN-08 / T36: with a missing key, the setting to fix is named before the development state."""
+def test_rn08_an_invalid_setting_names_the_setting_for_every_provider(clean_environment, recorder, provider):
+    """RN-08 / T36: with a missing key, the setting to fix is named for every provider."""
     _configure(clean_environment, LLM_PROVIDER=provider, LLM_API_KEY=None)
     result = _factory().text_adapter()
     _assert_no_adapter(result, CODE_CONFIG_INVALID, "LLM_API_KEY")

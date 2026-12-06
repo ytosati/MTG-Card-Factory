@@ -5,11 +5,12 @@
 // Then review the diff and run again without CARDFACTORY_UPDATE_CONTRACT.
 // Details: specs/plan.md, section 6 (Contract samples).
 
-import type { CardResponse, ErrorEnvelope, GenerationJobResponse, HeartbeatRequest, InstanceResponse, JobResponse, SetupResponse, StatusResponse } from "../types";
+import type { CardResponse, ConnectionTestResponse, ErrorEnvelope, GenerationJobResponse, HeartbeatRequest, InstanceResponse, JobResponse, SetupResponse, StatusResponse } from "../types";
 
 export const statusFullConfiguration = {
   text_provider: "openai",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: true,
   image_provider: "google",
   image_model: "fake-image-model-1",
@@ -22,6 +23,7 @@ export const statusFullConfiguration = {
 export const statusMissingTextKey = {
   text_provider: "openai",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: false,
   image_provider: null,
   image_model: null,
@@ -40,6 +42,7 @@ export const statusMissingTextKey = {
 export const statusInvalidImageProvider = {
   text_provider: "openai",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: true,
   image_provider: null,
   image_model: "fake-image-model-1",
@@ -58,6 +61,7 @@ export const statusInvalidImageProvider = {
 export const statusImageKeyIgnored = {
   text_provider: "anthropic",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: true,
   image_provider: null,
   image_model: null,
@@ -76,6 +80,7 @@ export const statusImageKeyIgnored = {
 export const statusImageModelIgnored = {
   text_provider: "anthropic",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: true,
   image_provider: null,
   image_model: null,
@@ -94,6 +99,7 @@ export const statusImageModelIgnored = {
 export const statusNextStartPort = {
   text_provider: "openai",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: true,
   image_provider: null,
   image_model: null,
@@ -106,6 +112,7 @@ export const statusNextStartPort = {
 export const statusUnreadableConfiguration = {
   text_provider: null,
   text_model: null,
+  text_model_fast: null,
   text_key_configured: false,
   image_provider: null,
   image_model: null,
@@ -168,6 +175,7 @@ export const jobBuildFailed = {
 export const statusNotReady = {
   text_provider: "openai",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: true,
   image_provider: null,
   image_model: null,
@@ -180,6 +188,7 @@ export const statusNotReady = {
 export const statusWithSources = {
   text_provider: "openai",
   text_model: "fake-text-model-1",
+  text_model_fast: null,
   text_key_configured: true,
   image_provider: null,
   image_model: null,
@@ -397,6 +406,66 @@ export const jobGenerationKeyRejected = {
     },
   },
 } satisfies GenerationJobResponse;
+
+export const connectionTestWorking = {
+  text: [
+    {
+      setting: "LLM_MODEL",
+      model: "fake-text-model-1",
+      ok: true,
+      code: null,
+      message: null,
+      setting_to_fix: null,
+      seconds: 0.2,
+    },
+    {
+      setting: "LLM_MODEL_FAST",
+      model: "fake-fast-model-1",
+      ok: true,
+      code: null,
+      message: null,
+      setting_to_fix: null,
+      seconds: 0.2,
+    },
+  ],
+} satisfies ConnectionTestResponse;
+
+export const connectionTestKeyRejected = {
+  text: [
+    {
+      setting: "LLM_MODEL",
+      model: "fake-text-model-1",
+      ok: false,
+      code: "auth",
+      message: "The provider rejected the API key.",
+      setting_to_fix: "LLM_API_KEY",
+      seconds: 0.0,
+    },
+  ],
+} satisfies ConnectionTestResponse;
+
+export const connectionTestFastModelUnknown = {
+  text: [
+    {
+      setting: "LLM_MODEL",
+      model: "fake-text-model-1",
+      ok: true,
+      code: null,
+      message: null,
+      setting_to_fix: null,
+      seconds: 0.2,
+    },
+    {
+      setting: "LLM_MODEL_FAST",
+      model: "fake-fast-model-1",
+      ok: false,
+      code: "model_not_found",
+      message: "The provider does not know the configured model.",
+      setting_to_fix: "LLM_MODEL_FAST",
+      seconds: 0.0,
+    },
+  ],
+} satisfies ConnectionTestResponse;
 
 export const cardGenerated = {
   id: "00000000-0000-4000-8000-000000000001",

@@ -437,19 +437,6 @@ def test_t49_rn08_configuration_is_read_again_before_each_generation(api, rows, 
     assert real_provider_calls == []
 
 
-def test_t49_rn08_text_provider_not_available_yet_is_refused_before_any_call(api, rows, real_provider_calls):
-    """RN-08 (Milestone 3 state, plan section 6): a valid provider with no adapter yet answers
-    `provider_not_available_yet`, with no job, no call and no card."""
-    api.configure(full_text_settings(provider="anthropic"))
-
-    response = _post(api, GREEN_WHITE_REQUEST)
-
-    assert 400 <= response.status_code < 600 and response.status_code != 500, response.content[:500]
-    assert_error_envelope(response, response.status_code, "provider_not_available_yet")
-    assert real_provider_calls == []
-    _nothing_started()
-
-
 def test_t49_rn08_image_setting_to_fix_does_not_block_text_generation(api, fake, rows):
     """RN-08: a problem in the image settings makes art unavailable but text generation keeps working."""
     api.configure(full_text_settings(provider=PROVIDER, model=MODEL) | {"IMAGE_PROVIDER": "anthropic"})

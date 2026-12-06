@@ -118,7 +118,8 @@ def _save_marks(path, marks):
 def _provider_adapter():
     from providers import factory
 
-    result = factory.text_adapter()
+    # The design call is the step this tool measures; it runs on the fast text model when one is set (spec RN-05).
+    result = factory.text_adapter(fast=True)
     if result.adapter is None:
         print(f"The text provider cannot be used: {result.message}")
         return None

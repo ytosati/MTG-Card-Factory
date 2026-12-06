@@ -190,19 +190,20 @@ branches on `code`, never on `message`: `config_invalid`, `origin_refused`,
 `not_found`, `method_not_allowed`, `validation`, `database_not_ready`,
 `database_busy`, `insufficient_space`, `source_unreachable`, `auth`, `quota`,
 `rate_limited`, `model_not_found`, `provider_unavailable`, `provider_rejected`,
-`provider_not_available_yet`
-(development state of Milestone 3 only), `invalid_response`,
+`invalid_response`,
 `content_refused`, `art_unavailable`, `card_changed`, `generation_running`,
 `bad_request`, `internal`.
 `bad_request` answers a malformed JSON body (400), an unsupported media type
 (415) and an unacceptable `Accept` header (406), with a fixed message and the
 original status. `origin_refused` answers 403. `database_not_ready` and `database_busy` answer 503,
-`insufficient_space` 507, `source_unreachable` 502, `generation_running` 409, and `validation`, `config_invalid` and `provider_not_available_yet` 400. The messages in `fields` are fixed texts chosen by the error kind; they never quote the submitted value. A settings
+`insufficient_space` 507, `source_unreachable` 502, `generation_running` 409, and `validation` and `config_invalid` 400. The messages in `fields` are fixed texts chosen by the error kind; they never quote the submitted value. A settings
 list (status, generation, setup) uses the same objects, `{setting, code,
 message}`, with codes as stable as the error codes: `config_invalid` for a
 setting to fix and `ignored` for a setting ignored with a notice (RN-08). A
 configuration file that cannot be read is the single item `config_invalid`
 with `setting` equal to `.env` and a message for its cause (RN-40, CA-77).
+
+**Connection test.** `POST /api/status/connection-test` runs synchronously: one minimal call per text model (a tiny schema, a small `max_output_tokens`, effort low) and answers 200 with `{"text": [{setting: "LLM_MODEL" | "LLM_MODEL_FAST", model, ok, code | null, message | null, setting_to_fix: "LLM_API_KEY" | "LLM_MODEL" | "LLM_MODEL_FAST" | null, seconds}]}`: an entry for the main model, and one for the fast model only when it is set and differs. When the main key is rejected the fast model is not tried (same key). A text setting to fix answers 400 `config_invalid` with its setting and makes no call. When the main model fails with a rejected key or the usage limit the fast model is not tried either. Messages are the fixed messages of the codes, never provider text. Each attempt sent is recorded as usage with no card (RN-09). It is allowed while a generation runs (RN-50 limits generations only). Trying the image key is added by T91.
 
 **Jobs.** `GET /api/jobs/{id}` returns `{id, kind, status, progress, step,
 result, error}`, where `step` names the running step (RN-55: design, search,
@@ -228,8 +229,7 @@ where `[]` is colorless chosen explicitly and null or missing is no choice
 (CA-26); `power_level` is `casual`, `medium` or `strong`. Each invalid field is
 named in `fields` of `validation`. The text configuration is then checked with
 no provider call: a text setting to fix answers `config_invalid` with that
-`setting`, and a provider with no adapter yet `provider_not_available_yet`, both
-400 with no job (RN-08, CA-05). Otherwise the generation is submitted through
+`setting`, 400 with no job (RN-08, CA-05). Otherwise the generation is submitted through
 `core.jobs.submit` as a `generate` job (`api.services.start_generation`) and the
 answer is 202 with the job; while a generation-type job is queued or running
 the answer is 409 `generation_running` (RN-50). `GET /api/cards/{id}` returns
@@ -254,7 +254,7 @@ serializers and the client types with no new dependency.
 | Method and path | Purpose | RN |
 |---|---|---|
 | GET `status` | providers, models, key configured (bool), art availability and reason, settings to fix, sources, database readiness | 08, 01, 07 |
-| POST `status/connection-test` | tries the text key and, when set, the image key | 08 |
+| POST `status/connection-test` | tries the text key with each text model and, when set, the image key (see Connection test) | 08 |
 | GET `setup` / POST `setup/build` | build progress / start build | 28, 03 |
 | GET `catalog/cards?q=` | base card search by name | 36 |
 | GET `catalog/cards/{oracle_id}/printings` | printings and faces | 36 |
@@ -609,7 +609,8 @@ provider" with the elapsed time.
   schema has no rarity (the pipeline sets it from the power level) and, having
   no null, answers a starting loyalty of 0 for a card with none.
 - The fast text model (RN-05, `LLM_MODEL_FAST`) serves the design intent step
-  and quick adjustments when set.
+  and quick adjustments when set; `factory.text_adapter(fast=True)` returns it
+  with the same provider and key, or the main model when it is unset.
 - `Usage` carries the seconds of the call (RN-09) and, when the provider
   reports them, the cached input tokens and the reasoning tokens; the two
   last are written to the application log only.

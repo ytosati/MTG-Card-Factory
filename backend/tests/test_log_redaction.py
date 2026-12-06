@@ -274,7 +274,7 @@ def test_rn06_image_key_containing_text_key_leaves_neither(home, redacted_logger
     [
         "sk-fake.*+?[](){}|\\$^-0000",
         "sk-fake-%s%d%(name)s-1111",
-        "sk-fake#hash;semi'quote-2222",
+        "sk-fake-hash;semi'quote-2222",
         "sk-fake-çãõ-ключ-密钥-3333",
     ],
     ids=["regex-characters", "percent-format", "hash-and-quotes", "non-ascii"],
@@ -451,6 +451,26 @@ def test_rn06_ignored_image_key_is_still_redacted(home, redacted_logger, text_pr
     assert IGNORED_IMAGE_KEY not in output
     assert FAKE_TEXT_KEY not in output
     assert handler.lines == ["WARNING|ignored key ***, text key ***"]
+
+
+DROPPED_TEXT_KEY = "sk-fake-dropped-6666-DROPPEDKEY#comment-not-real"
+DROPPED_IMAGE_KEY = "AIzaFakeDropped7777 DROPPEDIMAGE-not-real"
+
+
+def test_t159_rn06_keys_dropped_for_a_space_or_hash_are_still_redacted(home, redacted_logger):
+    """RN-06 / RN-08 / T159: a text or image key not kept because it holds a space or # never reaches a log."""
+    settings = full_text_settings(provider="openai", key=DROPPED_TEXT_KEY)
+    settings.update({"IMAGE_PROVIDER": "google", "IMAGE_MODEL": "fake-image-model", "IMAGE_API_KEY": DROPPED_IMAGE_KEY})
+    write_settings(home, settings)
+    from core.config import get_config
+
+    fix = {issue.setting for issue in get_config().settings_to_fix}
+    assert {"LLM_API_KEY", "IMAGE_API_KEY"} <= fix
+    logger, handler = redacted_logger
+
+    logger.warning("text %s image %s", DROPPED_TEXT_KEY, DROPPED_IMAGE_KEY)
+
+    assert handler.lines == ["WARNING|text *** image ***"]
 
 
 def test_rn06_short_ignored_image_key_changes_nothing(home, redacted_logger):

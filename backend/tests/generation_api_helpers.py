@@ -223,7 +223,7 @@ def install_fake(monkeypatch):
     from providers.fake import FakeTextAdapter
 
     adapter = FakeTextAdapter()
-    monkeypatch.setattr(factory, "text_adapter", lambda: factory.AdapterResult(adapter=adapter))
+    monkeypatch.setattr(factory, "text_adapter", lambda fast=False: factory.AdapterResult(adapter=adapter))
     return adapter
 
 

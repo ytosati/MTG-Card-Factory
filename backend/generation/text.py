@@ -33,6 +33,7 @@ STEP_CALLS = {
     "design": {"effort": EFFORT_LOW, "max_output_tokens": 8_000},
     "draft": {"effort": EFFORT_DEFAULT, "max_output_tokens": 16_000},
     "revision": {"effort": EFFORT_LOW, "max_output_tokens": 12_000},
+    "adjust": {"effort": EFFORT_LOW, "max_output_tokens": 12_000},
 }
 
 # How many related cards the draft call receives per generation effort (see spec RN-53).
@@ -85,7 +86,7 @@ def design_call(request: Mapping[str, Any], adapter: TextAdapter) -> tuple[dict[
     data, usage = adapter.complete_json(
         load_prompt("design"), [{"role": "user", "content": message}], DESIGN_SCHEMA, **STEP_CALLS["design"]
     )
-    _check_schema(data, DESIGN_SCHEMA, usage)
+    check_schema(data, DESIGN_SCHEMA, usage)
     return data, usage
 
 
@@ -179,7 +180,7 @@ def _card_call(
 ) -> Draft:
     schema = card_schema(request)
     data, usage = adapter.complete_json(load_prompt("card"), messages, schema, **STEP_CALLS[step])
-    _check_schema(data, schema, usage)
+    check_schema(data, schema, usage)
     comparables = kept_comparables(data["comparables"], design.candidates)
     if not comparables:
         # No ids or names in the text: they are the provider's output.
@@ -232,7 +233,7 @@ def kept_comparables(cited: list[dict[str, str]], candidates: list[dict[str, Any
     return kept
 
 
-def _check_schema(data: Any, schema: dict[str, Any], usage: Usage) -> None:
+def check_schema(data: Any, schema: dict[str, Any], usage: Usage) -> None:
     # Adapters already check the schema; checked again so no adapter bug lets bad data through.
     if validate_json(data, schema):
         raise InvalidResponse("The provider answer did not match the requested format.", usage=usage)
@@ -268,8 +269,8 @@ def run_generation(owner, request: Mapping[str, Any], report: Callable[..., None
     recorded, whatever happens after it (see spec RN-09).
     """
     # The design call uses the fast text model when one is set; the draft and the revision the main one (spec RN-05).
-    main, fast = _step_adapter(fast=False), _step_adapter(fast=True)
-    usage = _UsageLog(owner, provider=main.provider)
+    main, fast = step_adapter(fast=False), step_adapter(fast=True)
+    usage = UsageLog(owner, provider=main.provider)
     try:
         # The card and its usage records are saved together inside _generate.
         return _generate(owner, request, main, fast, usage, report or _no_report)
@@ -284,7 +285,7 @@ def run_generation(owner, request: Mapping[str, Any], report: Callable[..., None
 
 
 @dataclass(frozen=True)
-class _StepAdapter:
+class StepAdapter:
     """The adapter of a step, with the provider and model its usage records name (see spec RN-09)."""
 
     adapter: TextAdapter
@@ -292,16 +293,16 @@ class _StepAdapter:
     model: str
 
 
-def _step_adapter(fast: bool) -> _StepAdapter:
+def step_adapter(fast: bool) -> StepAdapter:
     result = factory.text_adapter(fast=fast)
     if result.adapter is None:
-        raise RuntimeError("run_generation needs a text adapter; the configuration is checked before it runs.")
+        raise RuntimeError("A text step needs a text adapter; the configuration is checked before it runs.")
     if result.provider is None:
         # An adapter result with no provider (the test fake) falls back to the configuration.
         config = get_config()
         model = (config.llm_model_fast or config.llm_model) if fast else config.llm_model
-        return _StepAdapter(adapter=result.adapter, provider=config.llm_provider, model=model)
-    return _StepAdapter(adapter=result.adapter, provider=result.provider, model=result.model)
+        return StepAdapter(adapter=result.adapter, provider=config.llm_provider, model=model)
+    return StepAdapter(adapter=result.adapter, provider=result.provider, model=result.model)
 
 
 def _no_report(progress: float, step: str | None = None) -> None:
@@ -311,9 +312,9 @@ def _no_report(progress: float, step: str | None = None) -> None:
 def _generate(
     owner,
     request: Mapping[str, Any],
-    main: _StepAdapter,
-    fast: _StepAdapter,
-    usage: "_UsageLog",
+    main: StepAdapter,
+    fast: StepAdapter,
+    usage: "UsageLog",
     report: Callable[..., None],
 ) -> GenerationOutcome:
     validator_request = {"requested_color_identity": list(request["color_identity"]), "idea": request["idea"]}
@@ -358,7 +359,7 @@ def _validated_fields(draft: Draft) -> dict[str, Any]:
     return {field: getattr(draft, field) for field in _VALIDATED_FIELDS}
 
 
-def _save_card(owner, request: Mapping[str, Any], draft: Draft, origin: str, checked, usage: "_UsageLog", revision_failure=None) -> Card:
+def _save_card(owner, request: Mapping[str, Any], draft: Draft, origin: str, checked, usage: "UsageLog", revision_failure=None) -> Card:
     """The card with the request and its first version, written together."""
     fields = asdict(draft)
     # The services compute the mana value from the cost (spec RN-17).
@@ -380,12 +381,16 @@ def _save_card(owner, request: Mapping[str, Any], draft: Draft, origin: str, che
     return card
 
 
-class _UsageLog:
-    """The usage of every answered call of one generation, written once the card is known (see spec RN-09)."""
+class UsageLog:
+    """The usage of every answered call of one generation, written once the card is known (see spec RN-09).
 
-    def __init__(self, owner, provider: str):
+    `card` links the records left unsaved to a card that already exists, such as an adjusted one.
+    """
+
+    def __init__(self, owner, provider: str, card: Card | None = None):
         self.owner = owner
         self.provider = provider
+        self.card = card
         self.entries: list[tuple[Usage, str, str]] = []
 
     def answered(self, step, model: str, usage_of=lambda answer: answer.usage):
@@ -415,8 +420,12 @@ class _UsageLog:
 
     def write_unsaved(self) -> None:
         entries, self.entries = self.entries, []
+        if not entries:
+            return
+        # A card deleted while its call ran can no longer hold a record; the record is kept without it.
+        card = self.card if self.card is not None and Card.objects.filter(pk=self.card.pk).exists() else None
         for entry in entries:
-            services.record_usage(self.owner, card=None, **self._fields(*entry))
+            services.record_usage(self.owner, card=card, **self._fields(*entry))
 
     def _fields(self, usage: Usage, outcome: str, model: str) -> dict[str, Any]:
         return {

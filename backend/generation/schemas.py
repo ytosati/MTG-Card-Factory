@@ -1,4 +1,5 @@
-"""JSON schemas of the generation calls: design intent, and the card of the draft and the revision.
+"""JSON schemas of the generation calls: design intent, the card of the draft and the revision, and
+the card of a quick adjustment.
 
 Details: specs/plan.md, sections 9.1 and 9.2. Only the keyword subset every
 provider accepts in strict structured output; every property is required.
@@ -57,3 +58,10 @@ CARD_SCHEMA = _object(_CARD_PROPERTIES)
 
 # High effort only: the card with its design notes (spec RN-53).
 CARD_WITH_NOTES_SCHEMA = _object({**_CARD_PROPERTIES, "design_notes": _STRING})
+
+# A quick adjustment keeps the card's comparables, so its answer is the same card without them (spec RN-24).
+_ADJUSTED_PROPERTIES = {name: value for name, value in _CARD_PROPERTIES.items() if name != "comparables"}
+ADJUSTED_CARD_SCHEMA = _object(_ADJUSTED_PROPERTIES)
+
+# The adjusted card of a card that has design notes, which are written again (spec RN-23).
+ADJUSTED_CARD_WITH_NOTES_SCHEMA = _object({**_ADJUSTED_PROPERTIES, "design_notes": _STRING})

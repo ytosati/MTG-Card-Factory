@@ -258,7 +258,7 @@ them.
 - [x] T54: Library API
 - [x] T55: Edit with revalidation
 - [x] T56: Versions and restore API
-- [ ] T52: Quick adjustment service
+- [x] T52: Quick adjustment service
 - [ ] T57: Quick adjustment endpoint
 - [ ] T69: Adjustments and versions screen
 - [x] T70: Library screen

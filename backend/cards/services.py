@@ -37,7 +37,9 @@ def save_version(card: Card, **fields) -> CardVersion:
     # number read here cannot be taken by another thread before the insert.
     with transaction.atomic():
         last = CardVersion.objects.filter(card_id=card.pk).aggregate(last=Max("number"))["last"]
-        version = CardVersion.objects.create(card_id=card.pk, number=(last or 0) + 1, **fields)
+        version = CardVersion.objects.create(
+            card_id=card.pk, owner_id=card.owner_id, number=(last or 0) + 1, **fields
+        )
         Card.objects.filter(pk=card.pk).update(current_version=version)
     card.current_version = version
     return version
@@ -45,6 +47,7 @@ def save_version(card: Card, **fields) -> CardVersion:
 
 
 def create_card(
+    owner,
     *,
     idea,
     requested_color_identity,
@@ -62,6 +65,7 @@ def create_card(
     _check_version_fields(version_fields)
     with transaction.atomic():
         card = Card.objects.create(
+            owner=owner,
             idea=idea,
             requested_color_identity=list(requested_color_identity),
             power_level=power_level,
@@ -69,7 +73,7 @@ def create_card(
         )
         save_version(card, **version_fields)
         for fields in usage:
-            record_usage(card=card, direct=True, **fields)
+            record_usage(owner, card=card, direct=True, **fields)
     return card
 
 def _check_version_fields(fields):
@@ -90,7 +94,7 @@ def _check_version_fields(fields):
         raise ValueError(f"Unknown power indicator: {fields.get('power_indicator')!r}.")
 
 
-def record_usage(*, provider, model, input_tokens, output_tokens, outcome, seconds=0.0, card=None, direct=False):
+def record_usage(owner, *, provider, model, input_tokens, output_tokens, outcome, seconds=0.0, card=None, direct=False):
     """Record one attempt sent to a text provider, with its card or none (see spec RN-09).
 
     `seconds` is how long the attempt took, from sending the request to its end.
@@ -110,6 +114,7 @@ def record_usage(*, provider, model, input_tokens, output_tokens, outcome, secon
 
     def write():
         UsageRecord.objects.create(
+            owner=owner,
             card=card,
             kind=UsageRecord.Kind.TEXT,
             provider=provider,

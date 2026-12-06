@@ -19,7 +19,7 @@ RESULT_CARD = "card"
 RESULT_REVISION_FAILURE = "revision_failure"
 
 
-def start_generation(request):
+def start_generation(owner, request):
     """Check the text configuration, then submit the generation as a job (see spec RN-08, RN-50).
 
     `request` holds `idea`, `color_identity`, `power_level` and `generation_effort`. A text setting
@@ -31,15 +31,15 @@ def start_generation(request):
     if adapter.adapter is None:
         raise MappedError(adapter.code, adapter.message, adapter.setting)
     try:
-        return jobs.submit(Job.Kind.GENERATE, lambda report: _run_generation(request, report))
+        return jobs.submit(Job.Kind.GENERATE, lambda report: _run_generation(owner, request, report))
     except jobs.GenerationRunning as error:
         raise MappedError(error.code, error.message) from error
 
 
-def _run_generation(request, report=None):
+def _run_generation(owner, request, report=None):
     """The job result `{card, revision_failure}`; a provider failure becomes the job's error envelope."""
     try:
-        outcome = text.run_generation(request, report)
+        outcome = text.run_generation(owner, request, report)
     except ProviderError as error:
         # The fixed message of the code, never the provider's text (see spec RN-10).
         # A rejected key names the setting to fix (see spec RN-08).
@@ -70,7 +70,7 @@ _PING_SCHEMA = {
 _PING_MAX_OUTPUT_TOKENS = 2_000
 
 
-def run_connection_test():
+def run_connection_test(owner):
     """Try the text key with one minimal call per text model and report each (see spec RN-08, RN-09).
 
     A text setting to fix raises MappedError with that setting before any provider call. The fast
@@ -80,16 +80,16 @@ def run_connection_test():
     main = factory.text_adapter()
     if main.adapter is None:
         raise MappedError(main.code, main.message, main.setting)
-    entries = [_try_model(main, MODEL_SETTING)]
+    entries = [_try_model(owner, main, MODEL_SETTING)]
     config = get_config()
     # The same key and account serve the fast model, so a rejected key or the usage limit ends the test.
     account_failed = entries[0]["code"] in (CODE_AUTH, CODE_QUOTA)
     if config.llm_model_fast and config.llm_model_fast != config.llm_model and not account_failed:
-        entries.append(_try_model(factory.text_adapter(fast=True), FAST_MODEL_SETTING))
+        entries.append(_try_model(owner, factory.text_adapter(fast=True), FAST_MODEL_SETTING))
     return {"text": entries}
 
 
-def _try_model(result, setting):
+def _try_model(owner, result, setting):
     config = get_config()
     provider = result.provider or config.llm_provider
     model = result.model or (config.llm_model_fast if setting == FAST_MODEL_SETTING else config.llm_model)
@@ -112,6 +112,7 @@ def _try_model(result, setting):
         seconds = time.monotonic() - started
     for attempt, outcome in attempts:
         card_services.record_usage(
+            owner,
             provider=provider,
             model=model,
             input_tokens=attempt.input_tokens,

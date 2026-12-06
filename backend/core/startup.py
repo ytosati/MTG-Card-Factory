@@ -66,9 +66,18 @@ def upgrade_database():
     finally:
         connections.close_all()
     try:
+        # The single local user owns everything saved (see spec RN-63); a new data folder gets it here.
+        _ensure_local_user()
         _fail_orphan_jobs()
     finally:
         connections.close_all()
+
+
+def _ensure_local_user():
+    # Imported here: the models load only once Django is set up.
+    from core.owners import ensure_local_user
+
+    ensure_local_user()
 
 
 def _fail_orphan_jobs():

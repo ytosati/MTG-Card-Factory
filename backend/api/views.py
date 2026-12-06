@@ -21,6 +21,7 @@ from api.serializers import (
 from api.services import run_connection_test, start_generation
 from cards.selectors import card_detail, get_card, usage_for
 from catalog.setup import request_build, setup_snapshot
+from core.owners import request_owner
 from core import watchdog
 from core.errors import CODE_NOT_FOUND, MappedError
 from core.instance import instance_snapshot
@@ -47,7 +48,7 @@ class ConnectionTestView(APIView):
     def post(self, request):
         # Reading the body makes a non-JSON or malformed one answer bad_request before any call.
         request.data
-        return Response(ConnectionTestSerializer(run_connection_test()).data)
+        return Response(ConnectionTestSerializer(run_connection_test(request_owner(request))).data)
 
 
 class InstanceView(APIView):
@@ -107,12 +108,13 @@ class UsageView(APIView):
     """The text usage records of a card (see spec RN-09)."""
 
     def get(self, request):
+        owner = request_owner(request)
         query = UsageQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
-        card = get_card(query.validated_data["card"])
+        card = get_card(owner, query.validated_data["card"])
         if card is None:
             raise MappedError(CODE_NOT_FOUND, CARD_NOT_FOUND_MESSAGE)
-        return Response(UsageSerializer({"card": card.pk, "text": usage_for(card)}).data)
+        return Response(UsageSerializer({"card": card.pk, "text": usage_for(owner, card)}).data)
 
 
 class GenerationsView(APIView):
@@ -121,7 +123,7 @@ class GenerationsView(APIView):
     def post(self, request):
         serializer = GenerationRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        job = start_generation(serializer.validated_data)
+        job = start_generation(request_owner(request), serializer.validated_data)
         return Response(JobSerializer(job).data, status=status.HTTP_202_ACCEPTED)
 
 
@@ -129,7 +131,7 @@ class CardView(APIView):
     """A card with its current version and its text usage (see spec RN-26)."""
 
     def get(self, request, card_id):
-        detail = card_detail(card_id)
+        detail = card_detail(request_owner(request), card_id)
         if detail is None:
             raise MappedError(CODE_NOT_FOUND, CARD_NOT_FOUND_MESSAGE)
         return Response(CardSerializer(detail).data)

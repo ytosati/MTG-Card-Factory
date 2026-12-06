@@ -4,6 +4,7 @@ Details: specs/plan.md, sections 4 and 7.
 
 import uuid
 
+from django.conf import settings
 from django.db import models
 
 
@@ -21,6 +22,7 @@ class Card(models.Model):
         HIGH = "high"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
     current_version = models.ForeignKey(
         "CardVersion", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
@@ -54,6 +56,7 @@ class CardVersion(models.Model):
         IN_RANGE = "in_range"
         TOO_WEAK = "too_weak"
 
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="versions")
     number = models.PositiveIntegerField()
     origin = models.CharField(max_length=16, choices=Origin.choices, default=Origin.GENERATED)
@@ -103,6 +106,7 @@ class UsageRecord(models.Model):
         OK = "ok"
         FAILED = "failed"
 
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     card = models.ForeignKey(Card, null=True, blank=True, on_delete=models.SET_NULL, related_name="usage")
     kind = models.CharField(max_length=16, choices=Kind.choices)
     provider = models.CharField(max_length=32)

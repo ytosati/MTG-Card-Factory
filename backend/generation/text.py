@@ -254,12 +254,12 @@ class GenerationOutcome:
     revision_failure: RevisionFailure | None = None
 
 
-def generate_card(request: Mapping[str, Any]) -> Card:
+def generate_card(owner, request: Mapping[str, Any]) -> Card:
     """The card saved by run_generation()."""
-    return run_generation(request).card
+    return run_generation(owner, request).card
 
 
-def run_generation(request: Mapping[str, Any], report: Callable[..., None] | None = None) -> GenerationOutcome:
+def run_generation(owner, request: Mapping[str, Any], report: Callable[..., None] | None = None) -> GenerationOutcome:
     """Design, draft, validate, revise once when rejected, and save one card (see spec RN-14, RN-15).
 
     `report(progress, step)` is the job's report function; each step of STEP_PROGRESS is reported
@@ -269,10 +269,10 @@ def run_generation(request: Mapping[str, Any], report: Callable[..., None] | Non
     """
     # The design call uses the fast text model when one is set; the draft and the revision the main one (spec RN-05).
     main, fast = _step_adapter(fast=False), _step_adapter(fast=True)
-    usage = _UsageLog(provider=main.provider)
+    usage = _UsageLog(owner, provider=main.provider)
     try:
         # The card and its usage records are saved together inside _generate.
-        return _generate(request, main, fast, usage, report or _no_report)
+        return _generate(owner, request, main, fast, usage, report or _no_report)
     except OperationalError as error:
         # A busy database would refuse the fallback writes too: the job ends with database_busy and records nothing.
         if database_busy_error(error) is not None:
@@ -309,6 +309,7 @@ def _no_report(progress: float, step: str | None = None) -> None:
 
 
 def _generate(
+    owner,
     request: Mapping[str, Any],
     main: _StepAdapter,
     fast: _StepAdapter,
@@ -346,7 +347,7 @@ def _generate(
             draft, origin = revision, CardVersion.Origin.REVISED
             checked = validate(_validated_fields(draft), None, validator_request)
 
-    card = _save_card(request, draft, origin, checked, usage, revision_failure)
+    card = _save_card(owner, request, draft, origin, checked, usage, revision_failure)
     return GenerationOutcome(card=card, revision_failure=revision_failure)
 
 
@@ -357,12 +358,13 @@ def _validated_fields(draft: Draft) -> dict[str, Any]:
     return {field: getattr(draft, field) for field in _VALIDATED_FIELDS}
 
 
-def _save_card(request: Mapping[str, Any], draft: Draft, origin: str, checked, usage: "_UsageLog", revision_failure=None) -> Card:
+def _save_card(owner, request: Mapping[str, Any], draft: Draft, origin: str, checked, usage: "_UsageLog", revision_failure=None) -> Card:
     """The card with the request and its first version, written together."""
     fields = asdict(draft)
     # The services compute the mana value from the cost (spec RN-17).
     del fields["usage"], fields["messages"]
     card = services.create_card(
+        owner,
         idea=request["idea"],
         requested_color_identity=request["color_identity"],
         power_level=request["power_level"],
@@ -381,7 +383,8 @@ def _save_card(request: Mapping[str, Any], draft: Draft, origin: str, checked, u
 class _UsageLog:
     """The usage of every answered call of one generation, written once the card is known (see spec RN-09)."""
 
-    def __init__(self, provider: str):
+    def __init__(self, owner, provider: str):
+        self.owner = owner
         self.provider = provider
         self.entries: list[tuple[Usage, str, str]] = []
 
@@ -413,7 +416,7 @@ class _UsageLog:
     def write_unsaved(self) -> None:
         entries, self.entries = self.entries, []
         for entry in entries:
-            services.record_usage(card=None, **self._fields(*entry))
+            services.record_usage(self.owner, card=None, **self._fields(*entry))
 
     def _fields(self, usage: Usage, outcome: str, model: str) -> dict[str, Any]:
         return {

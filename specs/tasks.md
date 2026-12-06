@@ -254,7 +254,7 @@ them.
 
 ### Milestone 6 — Library and versions
 
-- [ ] T188: Owner of saved data
+- [x] T188: Owner of saved data
 - [ ] T54: Library API
 - [ ] T55: Edit with revalidation
 - [ ] T56: Versions and restore API

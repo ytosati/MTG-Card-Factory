@@ -43,7 +43,7 @@ import uuid
 import pytest
 
 from providers.errors import AuthError, MESSAGES, ModelNotFound, ProviderUnavailable, QuotaError
-from tests.cards_helpers import REJECTED_VALIDATION, new_card, save_version, version_fields
+from tests.cards_helpers import REJECTED_VALIDATION, local_owner, new_card, save_version, version_fields
 from tests.config_files import FAKE_TEXT_KEY, full_text_settings
 from tests.configured_api import assert_error_envelope, configured_api  # noqa: F401 (fixture)
 from tests.generation_api_helpers import (
@@ -720,9 +720,9 @@ def test_t49_rn14_rejected_card_shows_its_causes_and_only_its_own_usage(api):
     services.save_version(card, **version_fields(status="rejected", validation=REJECTED_VALIDATION))
     other = new_card(idea="Another fictional idea about lighthouse spirits.")
     services.save_version(other, **version_fields(name="Harborlight Wisp"))
-    services.record_usage(provider=PROVIDER, model=MODEL, input_tokens=11, output_tokens=7, outcome="ok", card=card)
-    services.record_usage(provider=PROVIDER, model=MODEL, input_tokens=99, output_tokens=9, outcome="ok", card=other)
-    services.record_usage(provider=PROVIDER, model=MODEL, input_tokens=55, output_tokens=5, outcome="failed")
+    services.record_usage(local_owner(), provider=PROVIDER, model=MODEL, input_tokens=11, output_tokens=7, outcome="ok", card=card)
+    services.record_usage(local_owner(), provider=PROVIDER, model=MODEL, input_tokens=99, output_tokens=9, outcome="ok", card=other)
+    services.record_usage(local_owner(), provider=PROVIDER, model=MODEL, input_tokens=55, output_tokens=5, outcome="failed")
 
     body = _card(api, card.pk)
 

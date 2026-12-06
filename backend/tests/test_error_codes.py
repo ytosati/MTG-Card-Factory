@@ -61,6 +61,15 @@ def _wire_constants(tree):
     return nodes
 
 
+def _step_constants(tree):
+    """Job step names, kept as module-level `STEP_*` constants, are not codes; "validation" is both (T141)."""
+    nodes = set()
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and all(isinstance(t, ast.Name) and t.id.startswith("STEP_") for t in node.targets):
+            nodes.add(id(node.value))
+    return nodes
+
+
 def test_every_plan_code_exists_in_core():
     missing = _plan_codes() - _core_codes()
     assert not missing, f"Codes of plan section 6 missing from core.errors: {sorted(missing)}"
@@ -77,7 +86,7 @@ def test_no_code_literal_outside_core_errors():
         if path == DEFINITION:
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        skipped = _docstring_nodes(tree) | _lookup_keys(tree)
+        skipped = _docstring_nodes(tree) | _lookup_keys(tree) | _step_constants(tree)
         if path.parent.name == "providers":
             skipped |= _wire_constants(tree)
         for node in ast.walk(tree):

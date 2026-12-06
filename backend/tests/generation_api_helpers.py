@@ -54,7 +54,7 @@ CARD_VERSION_FIELDS = {
     "validation",
 }
 COMPARABLE_FIELDS = {"oracle_id", "name", "role"}
-TEXT_RECORD_FIELDS = {"provider", "model", "input_tokens", "output_tokens", "outcome", "created_at"}
+TEXT_RECORD_FIELDS = {"provider", "model", "input_tokens", "output_tokens", "seconds", "outcome", "created_at"}
 
 PROVIDER = "openai"
 MODEL = "fake-text-model-1"
@@ -69,16 +69,18 @@ GREEN_WHITE_REQUEST = {
     "idea": "An elf that makes the lanterns of the forest glow and grows the army.",
     "color_identity": ["G", "W"],
     "power_level": "medium",
+    "generation_effort": "medium",
 }
 
 COLORLESS_REQUEST = {
     "idea": "A clockwork lantern that builds small servants.",
     "color_identity": [],
     "power_level": "casual",
+    "generation_effort": "low",
 }
 
-# A rejected draft: the stated mana value does not match the cost {2}{G}{W}.
-MISMATCH = {"mana_value": 5}
+# A rejected draft: the symbols of the cost {2}{G}{W} are out of printed order (RN-17).
+MISMATCH = {"mana_cost": "{G}{W}{2}"}
 
 _CLEAR_FTS = "DELETE FROM oracle_fts"
 _FILL_FTS = (
@@ -149,8 +151,18 @@ def design_answer(intent=DESIGN_INTENT, keywords=("lantern", "token")):
     }
 
 
-def cite(row, role="token maker at three mana"):
-    return {"oracle_id": str(row.oracle_id), "name": row.name, "role": role}
+def alias_of(row, request=GREEN_WHITE_REQUEST, design=None):
+    """The alias of `row` among the candidates the pipeline finds for `request`, or one that names none."""
+    from generation import text
+
+    step = text.search_candidates(request, design or design_answer(), DESIGN_USAGE)
+    ids = [str(candidate["oracle_id"]) for candidate in step.candidates]
+    return f"c{ids.index(str(row.oracle_id)) + 1}" if str(row.oracle_id) in ids else "c99"
+
+
+def cite(row, role="token maker at three mana", **search):
+    """A comparable cited by alias, as the model answers (plan section 9.2)."""
+    return {"alias": alias_of(row, **search), "role": role}
 
 
 def card_answer(rows, comparables=None, **overrides):
@@ -161,12 +173,11 @@ def card_answer(rows, comparables=None, **overrides):
         "comparables": comparables,
         "name": "Vellwood Lanternkeeper",
         "mana_cost": "{2}{G}{W}",
-        "mana_value": 4,
         "type_line": "Creature — Elf Druid",
         "rules_text": "Whenever another creature you control enters, create a 1/1 green Elf creature token.",
         "power": "2",
         "toughness": "3",
-        "rarity": "rare",
+        "starting_loyalty": 0,
         "rationale": "A four-mana token engine in line with Lanternroot Shaman, costed one higher for the trigger.",
         "power_justification": "Slightly stronger than Lanternroot Shaman, close to Glowmoss Herder in value.",
         "power_indicator": "in_range",
@@ -178,10 +189,16 @@ def card_answer(rows, comparables=None, **overrides):
 def colorless_card_answer(rows):
     return card_answer(
         rows,
-        [cite(rows["rustgear"], "colorless token maker")],
+        [
+            cite(
+                rows["rustgear"],
+                "colorless token maker",
+                request=COLORLESS_REQUEST,
+                design=design_answer(keywords=("servo",)),
+            )
+        ],
         name="Cogwick Lampwright",
         mana_cost="{3}",
-        mana_value=3,
         type_line="Artifact Creature — Construct",
         rules_text="When this creature enters, create a 1/1 colorless Servo artifact creature token.",
     )

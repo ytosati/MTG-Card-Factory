@@ -1,4 +1,4 @@
-"""The mana cost check: official symbols in printed order and a matching mana value (see spec RN-17)."""
+"""The mana cost check: official symbols in printed order (see spec RN-17)."""
 
 import re
 
@@ -32,7 +32,7 @@ ORDER_MESSAGE = (
     "then the colored, hybrid and Phyrexian symbols."
 )
 REPEATED_GENERIC_MESSAGE = "The mana cost has more than one generic number; write them as a single number."
-INVALID_VALUE_MESSAGE = "The stated mana value is missing or is not a whole number."
+ZERO_MESSAGE = "The cost {0} is written alone, with no other symbol."
 
 
 def _symbol(symbol):
@@ -73,7 +73,7 @@ def mana_value(cost):
 
 
 def check(card, inputs):
-    """The causes that reject the card's mana cost or its stated mana value."""
+    """The causes that reject the card's mana cost; a stated mana value is never read (the services compute it)."""
     symbols, cause = _parse(card.get("mana_cost"))
     if cause is not None:
         return [cause]
@@ -81,20 +81,9 @@ def check(card, inputs):
     ranks = [rank for rank, _value in symbols]
     if any(later < earlier for earlier, later in zip(ranks, ranks[1:])):
         causes.append(Cause(CHECK, "symbol_order", ORDER_MESSAGE))
+    if len(symbols) > 1 and "{0}" in card["mana_cost"]:
+        causes.append(Cause(CHECK, "zero_not_alone", ZERO_MESSAGE))
     if ranks.count(RANK_GENERIC) > 1:
         causes.append(Cause(CHECK, "repeated_generic", REPEATED_GENERIC_MESSAGE))
 
-    computed = sum(value for _rank, value in symbols)
-    stated = card.get("mana_value")
-    # bool is an int in Python, but True is never a stated mana value.
-    if not isinstance(stated, int) or isinstance(stated, bool):
-        causes.append(Cause(CHECK, "mana_value_invalid", INVALID_VALUE_MESSAGE))
-    elif stated != computed:
-        causes.append(
-            Cause(
-                CHECK,
-                "mana_value_mismatch",
-                f"The stated mana value {stated} does not match the mana value of the cost, {computed}.",
-            )
-        )
     return causes

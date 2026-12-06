@@ -32,7 +32,7 @@ names = sorted(
 for name in names:
     importlib.import_module(name)
 result = validators.validate(
-    {"name": "Bramblegate Wayfinder", "mana_cost": "{2}{G}", "mana_value": 4,
+    {"name": "Bramblegate Wayfinder", "mana_cost": "{G}{2}", "mana_value": 4,
      "type_line": "Creature \\u2014 Elf Scout", "rules_text": "", "power": "2",
      "toughness": "2", "rarity": "common"},
     None,

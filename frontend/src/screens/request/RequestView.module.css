@@ -241,6 +241,53 @@
   flex-direction: column;
 }
 
+/* A choice of one read as a chart's legend: one ruled line per option, its meaning set under its name. */
+.legend {
+  display: grid;
+}
+
+.legend .option + .option {
+  border-top: 1px solid var(--color-border);
+}
+
+.legend .choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) 0;
+}
+
+.legend .orbit {
+  margin-top: -1px;
+}
+
+.choiceText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.choiceHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 26px;
+}
+
+.meaning {
+  max-width: var(--measure-prose);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-snug);
+  color: var(--color-text-faint);
+  transition: color var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+.option[data-checked="true"] .meaning {
+  color: var(--color-text-muted);
+}
+
 .option {
   display: flex;
   min-width: 0;
@@ -289,6 +336,7 @@
   .choice:not(:has(input:disabled)):hover .choiceName {
     color: var(--color-text);
   }
+
 }
 
 /* The orbit: a hollow body at rest; the chosen one fills with violet and gains its tilted ring and moon. */
@@ -344,31 +392,27 @@
   display: none;
 }
 
-/* The tokens of the effort: three short bars, lit up to the chosen level. */
-.tokens {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: var(--space-3) 0 0;
-  font-size: var(--font-size-small);
-  color: var(--color-text-muted);
-}
-
+/* Each effort's stars, one to three lit of three: unlit faint (5.7:1 on the ground), lit in starlight, violet once
+   the effort is chosen. */
 .meter {
   display: inline-flex;
   flex: none;
-  gap: 3px;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .meter > span {
-  width: 0.875rem;
-  height: 3px;
-  background: var(--color-border);
-  transition: background-color var(--motion-duration-fast) var(--motion-easing-out);
+  display: inline-flex;
+  color: var(--color-text-faint);
+  transition: color var(--motion-duration-fast) var(--motion-easing-out);
 }
 
 .meter > span[data-on="true"] {
-  background: var(--color-accent-ink);
+  color: var(--color-text);
+}
+
+.option[data-checked="true"] .meter > span[data-on="true"] {
+  color: var(--color-accent-ink);
 }
 
 /* Two small groups side by side in a column: the request kind and the card language. */
@@ -687,6 +731,15 @@
   font-family: var(--font-ui);
   font-size: var(--font-size-small);
   color: var(--color-text-muted);
+  animation: stepIn var(--motion-duration-medium) var(--motion-easing-out) both;
+}
+
+/* A step reached: its name rises into place while it fades in. */
+@keyframes stepIn {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-enter-offset));
+  }
 }
 
 /* The request while the card is made: the idea set in the serif, then each choice on a ruled row. */
@@ -941,6 +994,7 @@
   .advancedPanel,
   .problem,
   .forgeStar,
+  .stepNow,
   .generate[aria-disabled="true"] .generateStar {
     animation: none;
   }

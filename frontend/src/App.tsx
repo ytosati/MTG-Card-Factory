@@ -9,10 +9,11 @@ import { BrandMark } from "./components/BrandMark";
 import { cx } from "./components/classNames";
 import { Starfield } from "./components/Starfield";
 import { StatusIcon, toneStyles } from "./components/StatusIcon";
-import type { GenerationResult, RevisionFailure, StatusResponse } from "./api/types";
+import type { GenerationResult, StatusResponse } from "./api/types";
 import { Screen } from "./components/Screen";
 import { useHeartbeat } from "./hooks/useHeartbeat";
 import { StarfieldWarpContext } from "./hooks/useStarfieldWarp";
+import { RequestFromCardScreen } from "./screens/RequestFromCardScreen";
 import { RequestScreen } from "./screens/RequestScreen";
 import { ResultScreen } from "./screens/ResultScreen";
 import { SetupScreen } from "./screens/SetupScreen";
@@ -24,8 +25,6 @@ interface ShellActions {
   onReady: () => void;
   /** Opens the Result screen for a generated card. */
   onGenerated: (result: GenerationResult) => void;
-  /** The revision failure of the card shown on Result, when it was just generated (spec RN-15). */
-  revisionFailureOf: (cardId: string) => RevisionFailure | null;
 }
 
 interface ScreenEntry {
@@ -57,7 +56,21 @@ function resultEntry(hash: string): ScreenEntry | null {
   return {
     route: hash,
     label: "Result",
-    render: ({ revisionFailureOf }) => <ResultScreen cardId={cardId} revisionFailure={revisionFailureOf(cardId)} />,
+    render: () => <ResultScreen cardId={cardId} />,
+  };
+}
+
+const FROM_CARD_PREFIX = "#/request/from/";
+
+/** A new request from a saved card, filled in with that card's request (see spec RN-58). */
+function requestFromCardEntry(hash: string): ScreenEntry | null {
+  if (!hash.startsWith(FROM_CARD_PREFIX)) return null;
+  const cardId = hash.slice(FROM_CARD_PREFIX.length);
+  if (!CARD_ID.test(cardId)) return null;
+  return {
+    route: hash,
+    label: "Request",
+    render: ({ onGenerated }) => <RequestFromCardScreen cardId={cardId} onGenerated={onGenerated} />,
   };
 }
 
@@ -208,24 +221,18 @@ function Shell() {
     readAgain();
   }, [readAgain]);
 
-  const [generated, setGenerated] = useState<GenerationResult | null>(null);
   // Set by the screen shown while a card is generated, so the sky travels faster behind it.
   const [warp, setWarp] = useState(false);
 
+  // The card carries its own revision failure, so Result reads it from the card, also after a reload (spec CA-11).
   const onGenerated = useCallback((result: GenerationResult) => {
-    setGenerated(result);
     window.location.hash = `${RESULT_PREFIX}${result.card}`;
   }, []);
-
-  const revisionFailureOf = useCallback(
-    (cardId: string) => (generated !== null && generated.card === cardId ? generated.revision_failure : null),
-    [generated],
-  );
 
   const { screens, fallback } = gate(readiness);
   const ready = readiness.kind === "known" && readiness.ready;
   // Kept per address, so the effects below see one entry while the screen stays the same.
-  const result = useMemo(() => resultEntry(hash), [hash]);
+  const result = useMemo(() => resultEntry(hash) ?? requestFromCardEntry(hash), [hash]);
   const current = (ready ? result : null) ?? screens.find((entry) => entry.route === hash) ?? fallback;
 
   // The address names the screen shown, so reloading or going back opens it again.
@@ -247,6 +254,8 @@ function Shell() {
     const previous = shownRouteRef.current;
     shownRouteRef.current = current.route;
     if (previous === null || previous === current.route) return;
+    // A new screen opens at its top, also when the link that opened it was far down the previous one.
+    document.documentElement.scrollTop = 0;
     const focusLost = document.activeElement === null || document.activeElement === document.body;
     if (!focusHeadingRef.current && !focusLost) return;
     focusHeadingRef.current = false;
@@ -289,7 +298,7 @@ function Shell() {
           </Screen>
         ) : (
           <StarfieldWarpContext.Provider value={setWarp}>
-            {current.render({ onReady: readAgain, onGenerated, revisionFailureOf })}
+            {current.render({ onReady: readAgain, onGenerated })}
           </StarfieldWarpContext.Provider>
         )}
       </div>

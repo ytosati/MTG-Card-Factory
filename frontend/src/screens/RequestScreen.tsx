@@ -1,19 +1,42 @@
 // Request screen container: checks the request, sends it, follows the generation job until it ends.
-// Details: specs/spec.md, RN-11, RN-49, CA-26, CA-80 and "Screens" (Request); specs/plan.md, section 6.
+// Details: specs/spec.md, RN-11, RN-49, RN-55, RN-56, RN-58, CA-26, CA-80, CA-85 and "Screens" (Request); specs/plan.md,
+// section 6.
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { ApiError, startGeneration } from "../api/client";
-import type { ColorLetter, GenerationJobResponse, GenerationResult, JobResponse, PowerLevel } from "../api/types";
+import type {
+  ColorLetter,
+  GenerationEffort,
+  GenerationJobResponse,
+  GenerationRequest,
+  GenerationResult,
+  JobResponse,
+  PowerLevel,
+} from "../api/types";
 import { useJob } from "../hooks/useJob";
 import { requestCopy } from "./request/copy";
-import { FIELD_ORDER, GenerationProgress, IDEA_MAX_CHARACTERS, RequestView, characterCount } from "./request/RequestView";
+import type { GenerationStep } from "./request/copy";
+import {
+  FIELD_ORDER,
+  GenerationProgress,
+  GenerationSteps,
+  IDEA_MAX_CHARACTERS,
+  RequestView,
+  characterCount,
+  stepIndexOf,
+} from "./request/RequestView";
 import type { RequestFieldErrors, RequestProblem } from "./request/RequestView";
 
 interface RequestScreenProps {
   /** Called once with the result of a generation job that ended done. */
   onGenerated: (result: GenerationResult) => void;
+  /** The request of a saved card to start from (spec RN-58); every other field keeps its default. */
+  prefill?: GenerationRequest | null | undefined;
 }
+
+/** The job's error code for a provider that refused to write the card (plan section 6; spec RN-56). */
+const CONTENT_REFUSED = "content_refused";
 
 type FieldErrors = RequestFieldErrors;
 
@@ -46,18 +69,27 @@ function generationResultOf(job: JobResponse): GenerationResult | null {
   return { card: result.card, revision_failure: { code: failure.code, message: failure.message } };
 }
 
+/** The running step of a generation, when the job names one this screen lists (spec RN-55). */
+function generationStepOf(job: JobResponse | null): GenerationStep | null {
+  if (job === null || job.status !== "running" || job.step === null) return null;
+  const known = requestCopy.steps.find((entry) => entry.value === job.step && entry.value !== "art");
+  return known?.value ?? null;
+}
+
 function problemOf(reason: unknown): Problem {
   if (reason instanceof ApiError) return { message: reason.message, setting: reason.setting };
   if (reason instanceof Error) return { message: reason.message, setting: null };
   return { message: requestCopy.unknownFailure, setting: null };
 }
 
-/** The Request screen. Nothing is chosen when it opens (see spec CA-26). */
-export function RequestScreen({ onGenerated }: RequestScreenProps) {
-  const [idea, setIdea] = useState("");
-  const [colors, setColors] = useState<ColorLetter[]>([]);
-  const [colorless, setColorless] = useState(false);
-  const [power, setPower] = useState<PowerLevel | null>(null);
+/** The Request screen. Nothing is chosen when it opens (see spec CA-26), unless it starts from a card (RN-58). */
+export function RequestScreen({ onGenerated, prefill = null }: RequestScreenProps) {
+  const [idea, setIdea] = useState(prefill?.idea ?? "");
+  const [colors, setColors] = useState<ColorLetter[]>(prefill?.color_identity ?? []);
+  const [colorless, setColorless] = useState(prefill !== null && prefill.color_identity.length === 0);
+  const [power, setPower] = useState<PowerLevel | null>(prefill?.power_level ?? null);
+  const [effort, setEffort] = useState<GenerationEffort | null>(prefill?.generation_effort ?? null);
+  const [step, setStep] = useState<GenerationStep | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [refusedByServer, setRefusedByServer] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -93,6 +125,7 @@ export function RequestScreen({ onGenerated }: RequestScreenProps) {
     else if (ideaLength > IDEA_MAX_CHARACTERS) found.idea = requestCopy.ideaTooLong(IDEA_MAX_CHARACTERS);
     if (colors.length === 0 && !colorless) found.color_identity = requestCopy.colorMissing;
     if (power === null) found.power_level = requestCopy.powerMissing;
+    if (effort === null) found.generation_effort = requestCopy.effortMissing;
     return found;
   }
 
@@ -111,7 +144,7 @@ export function RequestScreen({ onGenerated }: RequestScreenProps) {
     event.preventDefault();
     if (busy) return;
     const found = validate();
-    if (Object.keys(found).length > 0 || power === null) {
+    if (Object.keys(found).length > 0 || power === null || effort === null) {
       showErrors(found, false);
       return;
     }
@@ -124,6 +157,7 @@ export function RequestScreen({ onGenerated }: RequestScreenProps) {
           ? []
           : requestCopy.colors.map((color) => color.letter).filter((letter) => colors.includes(letter)),
         power_level: power,
+        generation_effort: effort,
       });
       attempts.current += 1;
       setPhase({ kind: "following", run: { attempt: attempts.current, jobId: job.id } });
@@ -146,10 +180,14 @@ export function RequestScreen({ onGenerated }: RequestScreenProps) {
 
   const finish = (result: GenerationResult) => {
     setPhase({ kind: "finished" });
+    setStep(null);
     onGenerated(result);
   };
 
-  const fail = (problem: Problem) => setPhase({ kind: "failed", problem });
+  const fail = (problem: Problem) => {
+    setPhase({ kind: "failed", problem });
+    setStep(null);
+  };
 
   return (
     <RequestView
@@ -157,15 +195,24 @@ export function RequestScreen({ onGenerated }: RequestScreenProps) {
       colors={colors}
       colorless={colorless}
       power={power}
+      effort={effort}
       errors={errors}
       refusedByServer={refusedByServer}
       busy={busy}
       sending={phase.kind === "sending"}
       progress={
         phase.kind === "following" ? (
-          <GenerationFollower key={phase.run.attempt} jobId={phase.run.jobId} onDone={finish} onFailed={fail} />
+          <GenerationFollower
+            key={phase.run.attempt}
+            jobId={phase.run.jobId}
+            colors={colors}
+            onStep={setStep}
+            onDone={finish}
+            onFailed={fail}
+          />
         ) : null
       }
+      forgingStep={phase.kind === "following" && step !== null ? stepIndexOf(step) : undefined}
       failure={phase.kind === "failed" ? phase.problem : null}
       formRef={formRef}
       onIdeaChange={(value) => {
@@ -178,6 +225,10 @@ export function RequestScreen({ onGenerated }: RequestScreenProps) {
         setPower(value);
         clearError("power_level");
       }}
+      onEffortChange={(value) => {
+        setEffort(value);
+        clearError("generation_effort");
+      }}
       onSubmit={submit}
     />
   );
@@ -185,14 +236,22 @@ export function RequestScreen({ onGenerated }: RequestScreenProps) {
 
 interface FollowerProps {
   jobId: string;
+  colors: ColorLetter[];
+  /** Called when the running step changes; null while the job names none. */
+  onStep: (step: GenerationStep | null) => void;
   onDone: (result: GenerationResult) => void;
   onFailed: (problem: Problem) => void;
 }
 
 /** Follows one generation job and reports its end once. */
-function GenerationFollower({ jobId, onDone, onFailed }: FollowerProps) {
+function GenerationFollower({ jobId, colors, onStep, onDone, onFailed }: FollowerProps) {
   const { job, error } = useJob(jobId);
   const reported = useRef(false);
+  const step = generationStepOf(job);
+
+  useEffect(() => {
+    onStep(step);
+  }, [step, onStep]);
 
   useEffect(() => {
     if (reported.current) return;
@@ -205,6 +264,10 @@ function GenerationFollower({ jobId, onDone, onFailed }: FollowerProps) {
     if (job.status === "failed") {
       reported.current = true;
       const envelope = job.error?.error;
+      if (envelope?.code === CONTENT_REFUSED) {
+        onFailed({ message: requestCopy.providerRefused, setting: null, refused: true });
+        return;
+      }
       onFailed({ message: envelope?.message ?? requestCopy.failed, setting: envelope?.setting ?? null });
       return;
     }
@@ -215,5 +278,5 @@ function GenerationFollower({ jobId, onDone, onFailed }: FollowerProps) {
     else onDone(result);
   }, [job, error, onDone, onFailed]);
 
-  return <GenerationProgress job={job} />;
+  return step !== null ? <GenerationSteps step={step} withArt={false} colors={colors} /> : <GenerationProgress job={job} />;
 }

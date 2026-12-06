@@ -185,3 +185,27 @@ def test_t13_job_endpoint_works_without_configuration(configured_api):
     job = _submit("build", lambda report: None)
 
     assert _ok_json(_get(configured_api, job.id))["status"] == "done"
+
+
+def test_t142_rn55_step_reported_by_the_job_function_is_read_back(configured_api):
+    """RN-55: a running job reports its named step; a job with no step, and an ended job, answer null."""
+    from core.models import Job
+
+    configured_api.configure(full_text_settings())
+    seen = {}
+
+    def work(report):
+        job_id = Job.objects.get().id
+        seen["before"] = _ok_json(_get(configured_api, job_id))
+        report(0.25, "design")
+        seen["running"] = _ok_json(_get(configured_api, job_id))
+        report(0.5)
+        seen["kept"] = _ok_json(_get(configured_api, job_id))
+
+    job = _submit("generate", work)
+    ended = _ok_json(_get(configured_api, job.id))
+
+    assert seen["before"]["step"] is None
+    assert (seen["running"]["step"], seen["running"]["progress"]) == ("design", 0.25)
+    assert seen["kept"]["step"] == "design"
+    assert ended["step"] is None

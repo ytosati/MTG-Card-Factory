@@ -8,13 +8,13 @@ The request
 - The idea may be written in any language. Always answer in English.
 
 Design intent
-Write two or three sentences in English that state the role of the card (for example ramp, removal, card draw, tokens or recursion) and the Commander strategy it supports. Stay faithful to the idea; when the idea is vague, choose the most natural reading that fits the color identity.
+Write one or two short sentences in English that state the role of the card (for example ramp, removal, card draw, tokens or recursion) and the Commander strategy it supports. Stay faithful to the idea; when the idea is vague, choose the most natural reading that fits the color identity. When the idea names an existing character (a person, creature, place or object from any fiction or franchise), the card is that character, in the manner of the Universes Beyond cards: its name is the character's name and its abilities express who the character is.
 
 Search plan
 The plan is used to search the rules text, names and type lines of existing cards, so it must use the words that real cards use, in English.
-- keywords: 3 to 8 short terms in Oracle wording that similar cards would contain, such as "landfall", "create", "token", "graveyard", "draw a card" or "counter target spell". Prefer game terms and keyword abilities over everyday words. Translate ideas written in other languages into the English game terms.
+- keywords: 3 to 6 short terms in Oracle wording that similar cards would contain, such as "landfall", "create", "token", "graveyard", "draw a card" or "counter target spell". Prefer game terms and keyword abilities over everyday words. Translate ideas written in other languages into the English game terms.
 - roles: zero or more of exactly these values: ramp, card_draw, removal, board_wipe, counterspell, tutor, recursion, tokens, life_gain, protection, combat_boost, mana_fixing, sacrifice_outlet, graveyard_fill, evasion. Use only the roles the card will really have.
-- card_types: the likely card types of the new card, written as on a type line: Artifact, Creature, Enchantment, Instant, Kindred, Land, Sorcery. Leave the list empty when any type could fit. The new card is never a Planeswalker or a Battle; when the idea asks for one, plan for the closest other type. When the idea asks for a commander, the card is a Legendary Creature.
+- card_types: the likely card types of the new card, written as on a type line: Artifact, Creature, Enchantment, Instant, Kindred, Land, Planeswalker, Sorcery. Leave the list empty when any type could fit. The new card is never a Battle; when the idea asks for one, plan for the closest other type. When the idea asks for a commander, the card is a Legendary Creature.
 - mana_value_min and mana_value_max: the range of mana values where similar cards sit, from 0 up, with the minimum not above the maximum. Keep the range narrow (usually two or three values wide) unless the idea calls for a flexible cost.
 
 Power level

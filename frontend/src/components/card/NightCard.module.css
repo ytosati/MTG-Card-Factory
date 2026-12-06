@@ -163,6 +163,68 @@
   margin: 0 0 1.4cqi;
 }
 
+/* A loyalty ability (also in the card text beside the card, which sets its own size): the cost as a small mark at
+   the left, the text hanging beside it. Sized in em, so it follows the rules text wherever it is set. */
+.ability {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: first baseline;
+  column-gap: 0.55em;
+}
+
+/* The mark: a narrow shield with a control-edge outline round an indigo body, the cost in starlight mono. It points
+   up for a cost that adds loyalty, down for one that removes it, and is flat for zero. */
+.abilityCost {
+  --cost-shape: polygon(50% 0, 100% 26%, 100% 100%, 0 100%, 0 26%);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.5em;
+  height: 1.6em;
+  padding: 0.18em 0.3em 0;
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--color-text);
+}
+
+.abilityCost[data-direction="down"] {
+  --cost-shape: polygon(0 0, 100% 0, 100% 74%, 50% 100%, 0 74%);
+  padding: 0 0.3em 0.18em;
+}
+
+.abilityCost[data-direction="flat"] {
+  --cost-shape: polygon(14% 0, 86% 0, 100% 50%, 86% 100%, 14% 100%, 0 50%);
+  padding: 0 0.3em;
+}
+
+.abilityCost::before,
+.abilityCost::after {
+  content: "";
+  position: absolute;
+  clip-path: var(--cost-shape);
+}
+
+.abilityCost::before {
+  inset: 0;
+  background: var(--color-border-control);
+}
+
+.abilityCost::after {
+  inset: 1px;
+  background: var(--color-indigo);
+}
+
+.abilityCost > span {
+  position: relative;
+  z-index: 1;
+}
+
+.abilityText {
+  min-width: 0;
+}
+
 .inline {
   display: inline-block;
   vertical-align: -0.14em;
@@ -192,13 +254,14 @@
   font-size: 4.4cqi;
 }
 
-/* Starting loyalty sits in a small diamond. */
+/* Starting loyalty sits in a small diamond, in starlight within the card's own line. */
 .loyalty {
   display: grid;
   place-items: center;
   width: 7.4cqi;
   height: 7.4cqi;
-  border: 1px solid var(--color-accent-ink);
+  border: 1px solid var(--color-rule-strong);
+  color: var(--color-text);
   transform: rotate(45deg);
   font-family: var(--font-mono);
   font-size: 4.2cqi;

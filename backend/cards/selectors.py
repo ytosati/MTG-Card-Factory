@@ -20,4 +20,12 @@ def card_detail(card_id):
     card = Card.objects.select_related("current_version").filter(pk=card_id).first()
     if card is None:
         return None
-    return {"id": card.pk, "current_version": card.current_version, "usage": {"text": usage_for(card)}}
+    return {
+        "id": card.pk,
+        "idea": card.idea,
+        "color_identity": card.requested_color_identity,
+        "power_level": card.power_level,
+        "generation_effort": card.generation_effort,
+        "current_version": card.current_version,
+        "usage": {"text": usage_for(card)},
+    }

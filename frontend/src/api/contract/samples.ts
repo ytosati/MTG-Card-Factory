@@ -143,6 +143,7 @@ export const jobBuildDone = {
   kind: "build",
   status: "done",
   progress: 1.0,
+  step: null,
   result: null,
   error: null,
 } satisfies JobResponse;
@@ -152,6 +153,7 @@ export const jobBuildFailed = {
   kind: "build",
   status: "failed",
   progress: 0.0,
+  step: null,
   result: null,
   error: {
     error: {
@@ -237,6 +239,7 @@ export const setupBuilding = {
     kind: "build",
     status: "running",
     progress: 0.05,
+    step: null,
     result: null,
     error: null,
   },
@@ -254,6 +257,7 @@ export const setupBuildFailed = {
     kind: "build",
     status: "failed",
     progress: 0.0,
+    step: null,
     result: null,
     error: {
       error: {
@@ -293,6 +297,7 @@ export const setupBuildAccepted = {
   kind: "build",
   status: "queued",
   progress: 0.0,
+  step: null,
   result: null,
   error: null,
 } satisfies JobResponse;
@@ -311,6 +316,7 @@ export const generationAccepted = {
   kind: "generate",
   status: "queued",
   progress: 0.0,
+  step: null,
   result: null,
   error: null,
 } satisfies GenerationJobResponse;
@@ -328,6 +334,9 @@ export const generationMissingFields = {
         "This field is required.",
       ],
       power_level: [
+        "This field is required.",
+      ],
+      generation_effort: [
         "This field is required.",
       ],
     },
@@ -348,6 +357,7 @@ export const jobGenerationDone = {
   kind: "generate",
   status: "done",
   progress: 1.0,
+  step: null,
   result: {
     card: "00000000-0000-4000-8000-000000000002",
     revision_failure: null,
@@ -360,6 +370,7 @@ export const jobGenerationRevisionFailed = {
   kind: "generate",
   status: "done",
   progress: 1.0,
+  step: null,
   result: {
     card: "00000000-0000-4000-8000-000000000002",
     revision_failure: {
@@ -375,6 +386,7 @@ export const jobGenerationKeyRejected = {
   kind: "generate",
   status: "failed",
   progress: 0.0,
+  step: null,
   result: null,
   error: {
     error: {
@@ -388,6 +400,13 @@ export const jobGenerationKeyRejected = {
 
 export const cardGenerated = {
   id: "00000000-0000-4000-8000-000000000001",
+  idea: "An elf that makes the lanterns of the forest glow and grows the army.",
+  color_identity: [
+    "G",
+    "W",
+  ],
+  power_level: "medium",
+  generation_effort: "medium",
   current_version: {
     name: "Vellwood Lanternkeeper",
     mana_cost: "{2}{G}{W}",
@@ -396,9 +415,12 @@ export const cardGenerated = {
     rules_text: "Whenever another creature you control enters, create a 1/1 green Elf creature token.",
     power: "2",
     toughness: "3",
+    starting_loyalty: null,
     rarity: "rare",
     design_intent: "Token maker for a go-wide green-white deck that rewards lanterns entering.",
     rationale: "A four-mana token engine in line with Lanternroot Shaman, costed one higher for the trigger.",
+    design_notes: "",
+    design_notes_outdated: false,
     comparables: [
       {
         oracle_id: "00000000-0000-4000-8000-000000000002",
@@ -420,11 +442,12 @@ export const cardGenerated = {
       checks_run: [
         "mana_cost",
         "color_identity",
-        "name",
+        "card_type",
       ],
       causes: [],
       skipped: [],
     },
+    revision_failure: null,
   },
   usage: {
     text: [
@@ -433,6 +456,7 @@ export const cardGenerated = {
         model: "fake-text-model-1",
         input_tokens: 812,
         output_tokens: 143,
+        seconds: 0.0,
         outcome: "ok",
         created_at: "2000-01-01T00:00:00Z",
       },
@@ -441,6 +465,7 @@ export const cardGenerated = {
         model: "fake-text-model-1",
         input_tokens: 2405,
         output_tokens: 388,
+        seconds: 0.0,
         outcome: "ok",
         created_at: "2000-01-01T00:00:00Z",
       },

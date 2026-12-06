@@ -13,7 +13,6 @@ the real thread pool, so the database is a file shared by the request and job th
 """
 
 import json
-import uuid
 from urllib.parse import urlencode
 
 import pytest
@@ -86,7 +85,7 @@ def _revision_answer(rows, **overrides):
 
 
 def _invented_comparables():
-    return [{"oracle_id": str(uuid.uuid4()), "name": "Imaginary Lantern Titan", "role": "token maker"}]
+    return [{"alias": "c41", "role": "token maker"}]
 
 
 def _generate(app, body=GREEN_WHITE_REQUEST):

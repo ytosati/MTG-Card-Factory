@@ -48,9 +48,12 @@ class InstanceSerializer(serializers.Serializer):
 class JobSerializer(serializers.ModelSerializer):
     """A job's progress and outcome; `result` is the job's JSON result and `error` the error envelope, or None."""
 
+    # In memory while the job runs (see core.jobs); null otherwise.
+    step = serializers.CharField(allow_null=True, read_only=True)
+
     class Meta:
         model = Job
-        fields = ["id", "kind", "status", "progress", "result", "error"]
+        fields = ["id", "kind", "status", "progress", "step", "result", "error"]
 
 
 class SetupSerializer(serializers.Serializer):
@@ -76,7 +79,7 @@ class TextUsageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UsageRecord
-        fields = ["provider", "model", "input_tokens", "output_tokens", "outcome", "created_at"]
+        fields = ["provider", "model", "input_tokens", "output_tokens", "seconds", "outcome", "created_at"]
 
 
 class UsageSerializer(serializers.Serializer):
@@ -115,6 +118,7 @@ class GenerationRequestSerializer(serializers.Serializer):
     # An empty list is a colorless request chosen explicitly; null or a missing value is no choice.
     color_identity = ColorIdentityField(allow_empty=True)
     power_level = serializers.ChoiceField(choices=Card.PowerLevel.choices)
+    generation_effort = serializers.ChoiceField(choices=Card.GenerationEffort.choices)
 
     def validate_idea(self, value):
         if not value.strip():
@@ -132,15 +136,19 @@ class CardVersionSerializer(serializers.Serializer):
     rules_text = serializers.CharField()
     power = serializers.CharField()
     toughness = serializers.CharField()
+    starting_loyalty = serializers.IntegerField(allow_null=True)
     rarity = serializers.CharField()
     design_intent = serializers.CharField()
     rationale = serializers.CharField()
+    design_notes = serializers.CharField()
+    design_notes_outdated = serializers.BooleanField()
     comparables = serializers.JSONField()
     power_indicator = serializers.CharField()
     power_justification = serializers.CharField()
     origin = serializers.CharField()
     status = serializers.CharField()
     validation = serializers.JSONField()
+    revision_failure = serializers.JSONField(allow_null=True)
 
 
 class CardUsageSerializer(serializers.Serializer):
@@ -153,5 +161,9 @@ class CardSerializer(serializers.Serializer):
     """A card with its current version and its usage (see spec RN-26, RN-09)."""
 
     id = serializers.UUIDField()
+    idea = serializers.CharField()
+    color_identity = serializers.ListField(child=serializers.CharField())
+    power_level = serializers.CharField()
+    generation_effort = serializers.CharField()
     current_version = CardVersionSerializer(allow_null=True)
     usage = CardUsageSerializer()

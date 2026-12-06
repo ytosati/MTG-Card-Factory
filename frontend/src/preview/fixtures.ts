@@ -15,6 +15,7 @@ const usage: TextUsageRecord[] = [
     output_tokens: 236,
     outcome: "ok",
     created_at: CREATED_AT,
+    seconds: 3.4,
   },
 ];
 
@@ -27,21 +28,29 @@ function version(fields: Partial<CardVersion> & Pick<CardVersion, "name">): Card
     rules_text: "When this creature enters, look at the top two cards of your library.",
     power: "2",
     toughness: "2",
+    starting_loyalty: null,
     rarity: "common",
     design_intent: "",
     rationale: "",
+    design_notes: "",
+    design_notes_outdated: false,
     comparables: [],
     power_indicator: "in_range",
     power_justification: "",
     origin: "generated",
     status: "approved",
     validation: { status: "approved", checks_run: ["mana_cost", "color_identity"], causes: [], skipped: [] },
+    revision_failure: null,
     ...fields,
   };
 }
 
 export const approvedCard: PreviewCard = {
   id: "00000000-0000-4000-8000-0000000000a1",
+  idea: "A card for the preview gallery.",
+  color_identity: ["G"],
+  power_level: "medium",
+  generation_effort: "medium",
   current_version: version({
     name: "Mossgate Pathfinder",
     mana_cost: "{2}{G}",
@@ -59,6 +68,10 @@ export const approvedCard: PreviewCard = {
 
 export const rejectedCard: PreviewCard = {
   id: "00000000-0000-4000-8000-0000000000a2",
+  idea: "A card for the preview gallery.",
+  color_identity: ["G"],
+  power_level: "medium",
+  generation_effort: "medium",
   current_version: version({
     name: "Cinderwake Hound",
     mana_cost: "{1}{R}{U}",
@@ -90,7 +103,7 @@ export const rejectedCard: PreviewCard = {
   usage: {
     text: [
       ...usage,
-      { ...usage[0]!, input_tokens: 1530, output_tokens: 0, outcome: "failed" },
+      { ...usage[0]!, input_tokens: 1530, output_tokens: 0, outcome: "failed", seconds: 30.0 },
     ],
   },
   image: null,
@@ -98,6 +111,10 @@ export const rejectedCard: PreviewCard = {
 
 export const planeswalkerCard: PreviewCard = {
   id: "00000000-0000-4000-8000-0000000000a3",
+  idea: "A card for the preview gallery.",
+  color_identity: ["G"],
+  power_level: "medium",
+  generation_effort: "medium",
   current_version: version({
     name: "Ilvara, Keeper of Tides",
     mana_cost: "{3}{U}{U}",
@@ -107,6 +124,7 @@ export const planeswalkerCard: PreviewCard = {
       "+1: Draw a card, then discard a card.\n−2: Return target nonland permanent to its owner's hand.\n−7: You get an emblem with \"At the beginning of your upkeep, draw two cards.\"",
     power: null,
     toughness: null,
+    starting_loyalty: 4,
     rarity: "mythic",
   }),
   usage: { text: usage },
@@ -115,6 +133,10 @@ export const planeswalkerCard: PreviewCard = {
 
 export const designNotesCard: PreviewCard = {
   id: "00000000-0000-4000-8000-0000000000a4",
+  idea: "A card for the preview gallery.",
+  color_identity: ["G"],
+  power_level: "medium",
+  generation_effort: "high",
   current_version: version({
     name: "Thornveil Archivist",
     mana_cost: "{1}{G}{W}",
@@ -127,17 +149,23 @@ export const designNotesCard: PreviewCard = {
     design_intent: "A counters engine for a go-wide green-white deck that rewards a steady stream of small creatures.",
     rationale: "Three mana keeps it below the token makers it feeds, and one counter per trigger limits the swing.",
     power_justification: "Close to the comparables in value; stronger only in decks with many creatures.",
+    design_notes:
+      "The archivist turns a wide board into a tall one over a few turns, so the deck can switch plans when a sweeper is likely. The counter goes on any creature you control, which keeps the choice in the player's hands.",
     comparables: [
       { oracle_id: "00000000-0000-4000-8000-0000000000b1", name: "Fernhollow Warden", role: "counters at three mana" },
       { oracle_id: "00000000-0000-4000-8000-0000000000b2", name: "Brightfield Herald", role: "go-wide payoff" },
     ],
   }),
-  usage: { text: [...usage, { ...usage[0]!, input_tokens: 2310, output_tokens: 402 }] },
+  usage: { text: [...usage, { ...usage[0]!, input_tokens: 2310, output_tokens: 402, seconds: 8.7 }] },
   image: null,
 };
 
 export const cardWithImage: PreviewCard = {
   id: "00000000-0000-4000-8000-0000000000a5",
+  idea: "A card for the preview gallery.",
+  color_identity: ["G"],
+  power_level: "medium",
+  generation_effort: "medium",
   current_version: version({
     name: "Lanternhollow Sentry",
     mana_cost: "{3}{W}",
@@ -153,6 +181,10 @@ export const cardWithImage: PreviewCard = {
 
 export const cardWithoutImage: PreviewCard = {
   id: "00000000-0000-4000-8000-0000000000a6",
+  idea: "A card for the preview gallery.",
+  color_identity: ["G"],
+  power_level: "medium",
+  generation_effort: "medium",
   current_version: version({
     name: "Quietbrook Ferryman",
     mana_cost: "{1}{U}",

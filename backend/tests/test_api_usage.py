@@ -32,7 +32,7 @@ from tests.job_helpers import inline_runner
 from tests.setup_api_helpers import mark_ready
 
 USAGE_URL = "/api/usage"
-TEXT_RECORD_FIELDS = {"provider", "model", "input_tokens", "output_tokens", "outcome", "created_at"}
+TEXT_RECORD_FIELDS = {"provider", "model", "input_tokens", "output_tokens", "seconds", "outcome", "created_at"}
 
 pytestmark = pytest.mark.django_db
 

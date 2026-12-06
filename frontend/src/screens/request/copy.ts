@@ -1,10 +1,9 @@
 // UI text of the Request screen (spec "Screens", Request).
-import type { ColorLetter, PowerLevel } from "../../api/types";
+import type { ColorLetter, GenerationEffort, PowerLevel } from "../../api/types";
 
-export type RequestField = "idea" | "color_identity" | "power_level";
+export type { GenerationEffort };
 
-/** Draft until the request carries it (RN-53). */
-export type GenerationEffort = "low" | "medium" | "high";
+export type RequestField = "idea" | "color_identity" | "power_level" | "generation_effort";
 
 /** Draft until the request carries it (RN-30). */
 export type CardLanguage = "en" | "pt-BR";
@@ -16,11 +15,12 @@ const COUNT_FORMAT = new Intl.NumberFormat("en-US");
 
 export const requestCopy = {
   title: "Request",
-  summary: "Describe the card, choose its color identity and power level, then generate it.",
+  summary: "Describe the card, choose its color identity, power level and effort, then generate it.",
   fieldLabels: {
     idea: "Idea or theme",
     color_identity: "Color identity",
     power_level: "Power level",
+    generation_effort: "Generation effort",
   } as Record<RequestField, string>,
   colors: [
     { letter: "W", name: "White" },
@@ -39,9 +39,13 @@ export const requestCopy = {
   ] as { value: PowerLevel; name: string; meaning: string }[],
   effortLabel: "Generation effort",
   efforts: [
-    { value: "low", name: "Low", meaning: "Compares with up to 8 related cards. The quickest." },
-    { value: "medium", name: "Medium", meaning: "Compares with up to 20 related cards." },
-    { value: "high", name: "High", meaning: "Compares with up to 40 related cards and adds design notes." },
+    { value: "low", name: "Low", meaning: "Quickest and lightest. Compares with up to 8 related cards." },
+    { value: "medium", name: "Medium", meaning: "Balanced. Compares with up to 20 related cards." },
+    {
+      value: "high",
+      name: "High",
+      meaning: "Slowest and heaviest. Compares with up to 40 related cards and explains its choices in design notes.",
+    },
   ] as { value: GenerationEffort; name: string; meaning: string }[],
   languageLabel: "Card language",
   languageHint: "The language of the card text. The idea can be written in any language.",
@@ -49,14 +53,6 @@ export const requestCopy = {
     { value: "en", name: "English" },
     { value: "pt-BR", name: "Portuguese (Brazil)" },
   ] as { value: CardLanguage; name: string }[],
-  effortHint: "Higher effort compares more related cards and uses more tokens.",
-  effortTokens: {
-    low: "Uses the fewest tokens.",
-    medium: "Uses more tokens than Low.",
-    high: "Uses the most tokens: more cards compared, and design notes.",
-  } as Record<GenerationEffort, string>,
-  /** Said before a disabled choice whose visible name repeats one of another group, such as Medium. */
-  effortNamePrefix: "Generation effort:",
   /** The quiet note of a group the request cannot send yet. */
   soon: "Available soon",
   required: "Required",
@@ -121,6 +117,7 @@ export const requestCopy = {
   ideaTooLong: (max: number): string => `Shorten the idea to ${COUNT_FORMAT.format(max)} characters or fewer.`,
   colorMissing: "Choose one or more colors, or Colorless.",
   powerMissing: "Choose a power level.",
+  effortMissing: "Choose a generation effort.",
   generate: "Generate card",
   sending: "Sending the request…",
   waiting: "Waiting to start…",
@@ -134,7 +131,7 @@ export const requestCopy = {
   failed: "The generation failed. Try again.",
   alreadyRunning: "A generation is already running. Wait for it to finish, then generate this card.",
   providerRefused:
-    "The provider refused the request. Card Factory sends the idea as you wrote it; edit it and try again.",
+    "The provider declined this idea, usually because of its content rules. Reword the idea and generate again.",
   lost: "Card Factory lost track of the generation. Try again.",
   unreadableResult: "The generation finished, but Card Factory could not read which card it saved. Try again.",
   unknownFailure: "Something went wrong in Card Factory. Try again.",

@@ -12,7 +12,7 @@ JOB_TABLE = "core_job"
 
 ENVELOPE_FIELDS = {"code", "message", "setting", "fields"}
 
-JOB_FIELDS = {"id", "kind", "status", "progress", "result", "error"}
+JOB_FIELDS = {"id", "kind", "status", "progress", "step", "result", "error"}
 
 GENERATION_KINDS = ("generate", "adjust", "art")
 BUILD_KIND = "build"

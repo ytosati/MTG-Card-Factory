@@ -11,14 +11,6 @@ from django.db.models.expressions import RawSQL
 from catalog import sources
 from catalog.models import BuildRun, OracleCard, SourceRecord
 
-TYPOGRAPHIC_APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'"})
-
-
-def normalize_name(name):
-    """A card name as names are compared: case folded, single spaces, no surrounding spaces, straight apostrophes."""
-    # Kept equal to validators.name.normalize_name: catalog does not import the validators (plan section 3).
-    return " ".join(name.translate(TYPOGRAPHIC_APOSTROPHES).casefold().split())
-
 
 def is_ready() -> bool:
     """True when a completed build of the current catalog version exists (see spec RN-03)."""
@@ -34,19 +26,6 @@ def power_toughness(oracle_ids):
     """Power and toughness by oracle id, for the cards that have them (None for the others)."""
     rows = OracleCard.objects.filter(oracle_id__in=list(oracle_ids)).values_list("oracle_id", "power", "toughness")
     return {str(oracle_id): (power, toughness) for oracle_id, power, toughness in rows}
-
-
-def existing_card_names():
-    """The normalized names of every reference card and of each of its faces (see spec RN-51)."""
-    names = set()
-    for name, faces in OracleCard.objects.values_list("name", "faces").iterator():
-        names.add(normalize_name(name))
-        for face in faces or []:
-            face_name = face.get("name") if isinstance(face, dict) else None
-            if isinstance(face_name, str):
-                names.add(normalize_name(face_name))
-    names.discard("")
-    return frozenset(names)
 
 
 # Fewer comparables than this widen the filters (plan section 9.1).

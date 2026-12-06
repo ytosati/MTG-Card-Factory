@@ -417,3 +417,45 @@ Failed requests: 01, 08, 13 and 20. Observed while marking: generic mana
 creatures outrank the cards that scale with Forests or Elves (01); most
 candidates cover only one part of a compound request (08, 20); the search
 plan of 13 names no creature type, so no Demon is ranked first.
+
+## Milestone 3b — Generation controls
+
+Run record: version 0.1.0 · date 2026-11-29 · Windows 11 Pro, development
+machine, development server, OpenAI as text provider (`gpt-5`) with a real key.
+
+Demo (specs/tasks.md, Milestone 3b): the same idea generated with low, medium
+and high effort, tokens compared, design notes only on high; the step names
+change while a generation runs; a card named after an existing card is
+accepted; casual, medium and strong cards come out common, rare and mythic; a
+planeswalker is generated with its starting loyalty.
+
+From the development server, observed: the step names advanced from design
+intent to validation; the high-effort card showed design notes and the low
+and medium cards did not; a medium card was rare and a strong planeswalker was
+mythic, legendary, with a starting loyalty of 4; every card was approved on
+its draft, so no revision call was made.
+
+### Tokens per effort
+
+Idea "An old elf druid who wakes the forest's ancient treefolk to defend the
+grove", green, medium power. Each card was approved on its draft (two calls).
+
+| Effort | Design call (in / out) | Draft call (in / out) | Seconds (design + draft) | Design notes |
+|---|---|---|---|---|
+| Low | 891 / 1,067 | 2,269 / 2,946 | 8.7 + 27.5 | no |
+| Medium | 891 / 939 | 3,046 / 4,180 | 7.8 + 29.2 | no |
+| High | 891 / 1,010 | 4,439 / 4,631 | 9.4 + 29.7 | yes |
+
+The draft's input grows with the number of candidates (at most 8, 20 and 40);
+the design call does not depend on the effort.
+
+### Demo from the zip
+
+Same steps from the locally built zip, with a real key in its configuration
+file.
+
+- [x] Passed (2026-12-06, run by the maintainer)
+
+Not yet observed with a real key: a revision call (and whether the provider
+reports cached tokens for the shared prefix), a provider refusal, and a read
+timeout.

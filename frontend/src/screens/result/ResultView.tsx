@@ -1,7 +1,7 @@
 // Result screen view: the generated card as the center of a card page, its text in rules format beside it, the
 // validation, power indicator and comparables around it, then the design and the text usage.
-// Details: specs/spec.md, RN-09, RN-12–RN-15, RN-22, RN-48 and "Screens" (Result); frontend/DESIGN.md, "The card
-// presentation".
+// Details: specs/spec.md, RN-09, RN-12–RN-15, RN-22, RN-48, RN-53 and "Screens" (Result); frontend/DESIGN.md, "The
+// card presentation".
 import { useId } from "react";
 import type { ReactNode, RefObject } from "react";
 
@@ -25,8 +25,6 @@ export type ResultViewState =
 
 interface ResultViewProps {
   state: ResultViewState;
-  /** A failed automatic revision handed over by the generation job (spec RN-15), or null. */
-  revisionFailure: RevisionFailure | null;
   headingRef?: RefObject<HTMLHeadingElement | null> | undefined;
   onReload: () => void;
 }
@@ -35,16 +33,19 @@ const POWER_SCALE: PowerIndicator[] = ["too_weak", "in_range", "too_strong"];
 
 const COUNT_FORMAT = new Intl.NumberFormat("en-US");
 
+/** See spec RN-09: the seconds of a call are shown with one decimal. */
+function secondsOf(value: number): string {
+  return value.toFixed(1);
+}
+
 /** The Result screen for one state of its read. */
-export function ResultView({ state, revisionFailure, headingRef, onReload }: ResultViewProps) {
-  const notice = revisionFailure !== null ? <RevisionNotice failure={revisionFailure} /> : null;
+export function ResultView({ state, headingRef, onReload }: ResultViewProps) {
   return (
     <Screen>
       <h1 ref={headingRef} tabIndex={-1}>
         {copy.title}
       </h1>{" "}
       <p className={screenStyles.summary}>{copy.summary}</p>{" "}
-      {state.kind !== "loaded" && notice}
       {state.kind === "loading" && <p role="status">{copy.loading}</p>}
       {state.kind === "failed" && (
         <div className={screenStyles.errorPanel}>
@@ -56,12 +57,12 @@ export function ResultView({ state, revisionFailure, headingRef, onReload }: Res
           </button>
         </div>
       )}
-      {state.kind === "loaded" && <CardResult card={state.card} notice={notice} />}
+      {state.kind === "loaded" && <CardResult card={state.card} />}
     </Screen>
   );
 }
 
-/** A failed automatic revision handed over by the generation job (spec RN-15). */
+/** The failed automatic revision saved with the current version (spec RN-15, CA-11). */
 function RevisionNotice({ failure }: { failure: RevisionFailure }) {
   return (
     <div className={cx(styles.revisionFailure, toneStyles.tone)} role="alert">
@@ -77,8 +78,9 @@ function RevisionNotice({ failure }: { failure: RevisionFailure }) {
 // The card holds the place it had on Request: its text on the left, the verdicts on the right, the design and the
 // text usage along the bottom. The spaces between blocks keep words apart when the screen text is copied or read as
 // one string.
-function CardResult({ card, notice }: { card: CardResponse; notice: ReactNode }) {
+function CardResult({ card }: { card: CardResponse }) {
   const version = card.current_version;
+  const failure = version.revision_failure;
   return (
     <CardStage
       phase="result"
@@ -102,7 +104,8 @@ function CardResult({ card, notice }: { card: CardResponse; notice: ReactNode })
       }
       right={
         <aside className={styles.side} aria-label={copy.validationHeading}>
-          {notice} <Verdict version={version} /> <PowerLine version={version} /> <Comparables version={version} />
+          {failure !== null && <RevisionNotice failure={failure} />} <Verdict version={version} />{" "}
+          <PowerLine version={version} /> <Comparables version={version} />
         </aside>
       }
       bottom={
@@ -118,16 +121,30 @@ function CardResult({ card, notice }: { card: CardResponse; notice: ReactNode })
               <Row title={copy.rationaleHeading}>
                 <TextOrMissing text={version.rationale} missing={copy.noRationale} />
               </Row>
+              {version.design_notes.trim() !== "" && (
+                <>
+                  {" "}
+                  <DesignNotes notes={version.design_notes} outdated={version.design_notes_outdated} />
+                </>
+              )}
             </div>
           </section>{" "}
           <Usage records={card.usage.text} />
         </>
       }
       under={
-        <a className={styles.action} href="#/request">
-          <StarGlyph size={10} className={styles.actionStar} />
-          {copy.newRequest}
-        </a>
+        <div className={styles.actions}>
+          <a className={styles.action} href={`#/request/from/${card.id}`} aria-describedby="result-from-card-hint">
+            <StarGlyph size={10} className={styles.actionStar} />
+            {copy.requestFromCard}
+          </a>{" "}
+          <p id="result-from-card-hint" className={styles.actionHint}>
+            {copy.requestFromCardHint}
+          </p>{" "}
+          <a className={styles.quietAction} href="#/request">
+            {copy.newRequest}
+          </a>
+        </div>
       }
     />
   );
@@ -242,15 +259,53 @@ function Comparables({ version }: { version: CardVersion }) {
   );
 }
 
+/** The design notes of a high-effort card (spec RN-53), marked when an edit may have left them behind. */
+function DesignNotes({ notes, outdated }: { notes: string; outdated: boolean }) {
+  return (
+    <div className={styles.row} data-outdated={outdated ? "true" : undefined}>
+      <h3 className={styles.rowTitle}>{copy.notesHeading}</h3>{" "}
+      <div className={styles.rowBody}>
+        {outdated && (
+          <p className={styles.outdated}>
+            <StatusIcon tone="notice" className={styles.outdatedIcon} />
+            {copy.notesOutdated}
+            <span className={styles.outdatedHint}>
+              {" "}
+              {copy.notesOutdatedHint}
+            </span>
+          </p>
+        )}{" "}
+        <p className={cx(styles.prose, styles.notes)}>{notes}</p>
+      </div>
+    </div>
+  );
+}
+
 function TextOrMissing({ text, missing, className }: { text: string; missing: string; className?: string | undefined }) {
   if (text.trim() === "") return <p className={styles.quiet}>{missing}</p>;
   return <p className={cx(styles.prose, className)}>{text}</p>;
+}
+
+/**
+ * A column name of the usage table: the full name, and a short one a phone shows in its place. The full name stays
+ * the accessible name on every width; the short one is drawn only.
+ */
+function ColumnName({ full, short }: { full: string; short: string }) {
+  return (
+    <>
+      <span className={styles.fullName}>{full}</span>
+      <span className={styles.shortName} aria-hidden="true">
+        {short}
+      </span>
+    </>
+  );
 }
 
 /** The text usage of the card, one row per provider call (spec RN-09, CA-16). */
 function Usage({ records }: { records: TextUsageRecord[] }) {
   const input = records.reduce((sum, record) => sum + record.input_tokens, 0);
   const output = records.reduce((sum, record) => sum + record.output_tokens, 0);
+  const seconds = records.reduce((sum, record) => sum + record.seconds, 0);
   return (
     <section className={styles.section} aria-labelledby="result-usage">
       <h2 id="result-usage" className={styles.sectionHeading}>
@@ -264,13 +319,20 @@ function Usage({ records }: { records: TextUsageRecord[] }) {
             <table className={styles.usageTable}>
               <thead>
                 <tr>
-                  <th scope="col">{copy.usageCall}</th>
-                  <th scope="col">{copy.usageProviderModel}</th>
-                  <th scope="col" className={styles.number}>
-                    {copy.usageInput}
+                  <th scope="col">
+                    <ColumnName full={copy.usageCall} short={copy.usageShort.call} />
+                  </th>
+                  <th scope="col">
+                    <ColumnName full={copy.usageProviderModel} short={copy.usageShort.model} />
                   </th>
                   <th scope="col" className={styles.number}>
-                    {copy.usageOutput}
+                    <ColumnName full={copy.usageInput} short={copy.usageShort.input} />
+                  </th>
+                  <th scope="col" className={styles.number}>
+                    <ColumnName full={copy.usageOutput} short={copy.usageShort.output} />
+                  </th>
+                  <th scope="col" className={styles.number}>
+                    <ColumnName full={copy.usageSeconds} short={copy.usageShort.seconds} />
                   </th>
                 </tr>
               </thead>
@@ -287,6 +349,7 @@ function Usage({ records }: { records: TextUsageRecord[] }) {
                     </td>
                     <td className={styles.number}>{COUNT_FORMAT.format(record.input_tokens)} </td>
                     <td className={styles.number}>{COUNT_FORMAT.format(record.output_tokens)} </td>
+                    <td className={cx(styles.number, styles.seconds)}>{secondsOf(record.seconds)} </td>
                   </tr>
                 ))}
               </tbody>
@@ -298,6 +361,7 @@ function Usage({ records }: { records: TextUsageRecord[] }) {
                     </th>
                     <td className={styles.number}>{COUNT_FORMAT.format(input)} </td>
                     <td className={styles.number}>{COUNT_FORMAT.format(output)} </td>
+                    <td className={styles.number}>{secondsOf(seconds)} </td>
                   </tr>
                 </tfoot>
               )}

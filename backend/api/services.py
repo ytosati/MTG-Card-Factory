@@ -17,7 +17,7 @@ RESULT_REVISION_FAILURE = "revision_failure"
 def start_generation(request):
     """Check the text configuration, then submit the generation as a job (see spec RN-08, RN-50).
 
-    `request` holds `idea`, `color_identity` and `power_level`. A text setting
+    `request` holds `idea`, `color_identity`, `power_level` and `generation_effort`. A text setting
     to fix raises MappedError with that setting before any provider call; a
     generation already running raises MappedError `generation_running`. Call it
     outside `transaction.atomic()` (see core.jobs.submit).
@@ -26,15 +26,15 @@ def start_generation(request):
     if adapter.adapter is None:
         raise MappedError(adapter.code, adapter.message, adapter.setting)
     try:
-        return jobs.submit(Job.Kind.GENERATE, lambda report: _run_generation(request))
+        return jobs.submit(Job.Kind.GENERATE, lambda report: _run_generation(request, report))
     except jobs.GenerationRunning as error:
         raise MappedError(error.code, error.message) from error
 
 
-def _run_generation(request):
+def _run_generation(request, report=None):
     """The job result `{card, revision_failure}`; a provider failure becomes the job's error envelope."""
     try:
-        outcome = text.run_generation(request)
+        outcome = text.run_generation(request, report)
     except ProviderError as error:
         # The fixed message of the code, never the provider's text (see spec RN-10).
         # A rejected key names the setting to fix (see spec RN-08).

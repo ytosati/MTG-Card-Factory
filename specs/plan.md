@@ -233,7 +233,7 @@ no provider call: a text setting to fix answers `config_invalid` with that
 `core.jobs.submit` as a `generate` job (`api.services.start_generation`) and the
 answer is 202 with the job; while a generation-type job is queued or running
 the answer is 409 `generation_running` (RN-50). `GET /api/cards/{id}` returns
-`{id, current_version: {text fields, design_intent, rationale, comparables,
+`{id, idea, color_identity, power_level, generation_effort, current_version: {text fields, design_intent, rationale, comparables,
 power_indicator, power_justification, origin, status, validation,
 revision_failure}, usage: {text:
 [records]}}`; an unknown or malformed id answers 404 `not_found`.
@@ -591,6 +591,7 @@ provider" with the elapsed time.
   `default`); the design intent, the revision and quick adjustments ask for
   `low`, the draft for `default`. Each adapter maps the hint to its provider's
   parameter and omits it for a model that does not accept one.
+- OpenAI accepts `reasoning_effort` on reasoning models only, recognized by name prefix (`o1`, `o3`, `o4`, `gpt-5`, `gpt-6`, not the `-chat` variants).
 - One system prompt for the draft, the revision and quick adjustments, so the
   later calls of a card repeat the prefix of the first and the provider's
   prompt cache can serve it. What differs per call (the causes, the
@@ -603,6 +604,10 @@ provider" with the elapsed time.
   word; the comparables output carries the alias only.
 - The mana value is not in the output schema; the application computes it
   (RN-17).
+- The revision's messages are the draft's user message, the draft answer as an
+  assistant message, then the causes and the revision instructions. The card
+  schema has no rarity (the pipeline sets it from the power level) and, having
+  no null, answers a starting loyalty of 0 for a card with none.
 - The fast text model (RN-05, `LLM_MODEL_FAST`) serves the design intent step
   and quick adjustments when set.
 - `Usage` carries the seconds of the call (RN-09) and, when the provider

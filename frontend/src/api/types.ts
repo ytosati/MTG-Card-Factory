@@ -64,6 +64,8 @@ export interface JobResponse {
   kind: JobKind;
   status: JobStatus;
   progress: number;
+  /** The running step, named by the job (plan section 6; RN-55), or null. */
+  step: string | null;
   /** JSON whose shape depends on the job kind; read it through the type of that kind. */
   result: unknown;
   error: ErrorEnvelope | null;
@@ -103,11 +105,15 @@ export type PowerLevel = "casual" | "medium" | "strong";
 /** Color letters of a color identity; the empty list is colorless chosen explicitly (spec CA-26). */
 export type ColorLetter = "W" | "U" | "B" | "R" | "G";
 
+/** Generation efforts of a request (spec RN-11, RN-53). */
+export type GenerationEffort = "low" | "medium" | "high";
+
 /** Body of POST /api/generations (spec RN-11). */
 export interface GenerationRequest {
   idea: string;
   color_identity: ColorLetter[];
   power_level: PowerLevel;
+  generation_effort: GenerationEffort;
 }
 
 /** A comparable card cited by the text model (spec RN-12, RN-13). */
@@ -138,7 +144,7 @@ export type CardStatus = "approved" | "rejected";
 /** Power indicator assessed by the text model (spec RN-22). */
 export type PowerIndicator = "too_strong" | "in_range" | "too_weak";
 
-/** The fields of a card version; an empty or null cost, power or toughness is absent. */
+/** The fields of a card version; an empty or null cost, power, toughness or loyalty is absent. */
 export interface CardVersion {
   name: string;
   mana_cost: string | null;
@@ -147,15 +153,23 @@ export interface CardVersion {
   rules_text: string;
   power: string | null;
   toughness: string | null;
+  /** A planeswalker's starting loyalty (spec RN-57). */
+  starting_loyalty: number | null;
   rarity: string;
   design_intent: string;
   rationale: string;
+  /** Empty unless the card was made with high effort (spec RN-53). */
+  design_notes: string;
+  /** The notes may no longer match the card after an edit. */
+  design_notes_outdated: boolean;
   comparables: Comparable[];
   power_indicator: PowerIndicator;
   power_justification: string;
   origin: string;
   status: CardStatus;
   validation: ValidationResult;
+  /** The failed automatic revision saved with this version (spec RN-15), or null. */
+  revision_failure: RevisionFailure | null;
 }
 
 /** One text provider call linked to a card (spec RN-09). */
@@ -166,11 +180,17 @@ export interface TextUsageRecord {
   output_tokens: number;
   outcome: "ok" | "failed";
   created_at: string;
+  /** From sending the request to the end of the answer or of the failure (spec RN-09). */
+  seconds: number;
 }
 
 /** GET /api/cards/{id}: a card with its current version and its usage. */
 export interface CardResponse {
   id: string;
+  idea: string;
+  color_identity: ColorLetter[];
+  power_level: PowerLevel;
+  generation_effort: GenerationEffort;
   current_version: CardVersion;
   usage: { text: TextUsageRecord[] };
 }

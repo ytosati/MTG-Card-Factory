@@ -45,7 +45,7 @@ from tests.cards_helpers import (
 
 pytestmark = pytest.mark.django_db
 
-CARD_REQUEST_FIELDS = {"id", "created_at", "current_version", "idea", "requested_color_identity", "power_level"}
+CARD_REQUEST_FIELDS = {"id", "created_at", "current_version", "idea", "requested_color_identity", "power_level", "generation_effort"}
 VERSION_FIELDS_M3 = {
     "card",
     "number",

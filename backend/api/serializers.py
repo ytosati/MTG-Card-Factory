@@ -6,6 +6,7 @@ from cards.models import Card, UsageRecord
 from cards.services import EDITABLE_FIELDS
 from catalog.models import SourceRecord
 from core.models import Job
+from generation.prompts import ADJUSTMENT_KINDS
 
 
 class SettingIssueSerializer(serializers.Serializer):
@@ -277,4 +278,11 @@ class CardPatchSerializer(serializers.Serializer):
 class RestoreSerializer(serializers.Serializer):
     """The body of `POST /api/cards/{id}/versions/{n}/restore`: the version the person is looking at."""
 
+    based_on = serializers.IntegerField(min_value=1)
+
+
+class AdjustmentRequestSerializer(serializers.Serializer):
+    """The body of `POST /api/cards/{id}/adjustments`: the adjustment and the version it starts from (see spec RN-24)."""
+
+    kind = serializers.ChoiceField(choices=ADJUSTMENT_KINDS)
     based_on = serializers.IntegerField(min_value=1)

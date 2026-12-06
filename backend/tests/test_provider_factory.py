@@ -187,6 +187,21 @@ def test_t185_rn05_the_fast_adapter_has_the_fast_model_and_the_same_provider_and
     assert recorder.sends == []
 
 
+def test_rn08_the_adapter_is_built_with_the_setting_of_its_model(clean_environment, recorder):
+    """RN-08: the fast model's adapter names LLM_MODEL_FAST; the main model's, and the fast call that falls
+    back to the main model, name LLM_MODEL."""
+    _configure(clean_environment, LLM_MODEL_FAST=FAST_MODEL)
+    _factory().text_adapter(fast=True)
+    _factory().text_adapter()
+    _configure(clean_environment, LLM_MODEL_FAST=None)
+    _factory().text_adapter(fast=True)
+    assert [built["model_setting"] for built in recorder.constructions] == [
+        "LLM_MODEL_FAST",
+        "LLM_MODEL",
+        "LLM_MODEL",
+    ]
+
+
 @pytest.mark.parametrize("fast_model", [None, ""], ids=["unset", "empty"])
 def test_t185_rn05_without_a_fast_model_the_fast_adapter_has_the_main_model(clean_environment, recorder, fast_model):
     """RN-05 / CA-133 / T185: with no fast model, the fast adapter is built with LLM_MODEL."""

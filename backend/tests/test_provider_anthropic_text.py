@@ -128,8 +128,8 @@ class FakeClock:
         return self.readings.pop(0)
 
 
-def _adapter(send, *, model=MODEL, clock=None):
-    return AnthropicTextAdapter(api_key=FAKE_KEY, model=model, send=send, clock=clock)
+def _adapter(send, *, model=MODEL, clock=None, **options):
+    return AnthropicTextAdapter(api_key=FAKE_KEY, model=model, send=send, clock=clock, **options)
 
 
 def _http(status, payload):
@@ -443,6 +443,16 @@ def test_ca76_an_unknown_model_raises_model_not_found_naming_llm_model():
     assert "LLM_MODEL" in str(caught.value)
     assert len(send.calls) == 1
     _assert_error_text_is_clean(caught.value)
+
+
+def test_rn08_the_fast_adapter_names_llm_model_fast_for_an_unknown_model():
+    """RN-08: an adapter built for the fast model names LLM_MODEL_FAST, not LLM_MODEL."""
+    send = FakeSend(_http(404, UNKNOWN_MODEL))
+    with pytest.raises(errors.ModelNotFound) as caught:
+        _adapter(send, model_setting="LLM_MODEL_FAST").complete_json(SYSTEM, MESSAGES, SCHEMA)
+    assert caught.value.setting == "LLM_MODEL_FAST"
+    assert "LLM_MODEL_FAST" in str(caught.value)
+
 
 
 @pytest.mark.parametrize(

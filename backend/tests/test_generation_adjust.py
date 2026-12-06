@@ -293,7 +293,7 @@ def test_t52_ca133_the_adjustment_uses_the_fast_model_when_set(home, monkeypatch
 
     script, built = FakeTextAdapter(), []
 
-    def adapter_class(api_key, model):
+    def adapter_class(api_key, model, model_setting):
         built.append(model)
         return script
 

@@ -5,7 +5,7 @@
 // Then review the diff and run again without CARDFACTORY_UPDATE_CONTRACT.
 // Details: specs/plan.md, section 6 (Contract samples).
 
-import type { CardResponse, ConnectionTestResponse, ErrorEnvelope, GenerationJobResponse, HeartbeatRequest, InstanceResponse, JobResponse, LibraryResponse, SetupResponse, StatusResponse, VersionsResponse } from "../types";
+import type { AdjustmentJobResponse, CardResponse, ConnectionTestResponse, ErrorEnvelope, GenerationJobResponse, HeartbeatRequest, InstanceResponse, JobResponse, LibraryResponse, SetupResponse, StatusResponse, VersionsResponse } from "../types";
 
 export const statusFullConfiguration = {
   text_provider: "openai",
@@ -407,6 +407,35 @@ export const jobGenerationKeyRejected = {
   },
 } satisfies GenerationJobResponse;
 
+export const jobAdjustmentDone = {
+  id: "00000000-0000-4000-8000-000000000001",
+  kind: "adjust",
+  status: "done",
+  progress: 1.0,
+  step: null,
+  result: {
+    card: "00000000-0000-4000-8000-000000000002",
+  },
+  error: null,
+} satisfies AdjustmentJobResponse;
+
+export const jobAdjustmentCardChanged = {
+  id: "00000000-0000-4000-8000-000000000001",
+  kind: "adjust",
+  status: "failed",
+  progress: 0.0,
+  step: null,
+  result: null,
+  error: {
+    error: {
+      code: "card_changed",
+      message: "The card changed since you opened it. Its current version is shown again.",
+      setting: null,
+      fields: null,
+    },
+  },
+} satisfies AdjustmentJobResponse;
+
 export const connectionTestWorking = {
   text: [
     {
@@ -461,7 +490,7 @@ export const connectionTestFastModelUnknown = {
       ok: false,
       code: "model_not_found",
       message: "The provider does not know the configured model.",
-      setting_to_fix: "LLM_MODEL_FAST",
+      setting_to_fix: "LLM_MODEL",
       seconds: 0.0,
     },
   ],

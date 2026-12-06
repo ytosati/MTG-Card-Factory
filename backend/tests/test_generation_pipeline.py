@@ -984,7 +984,7 @@ class _AdaptersByModel:
         self.script = FakeTextAdapter()
         self.models = []
 
-    def __call__(self, api_key, model):
+    def __call__(self, api_key, model, model_setting):
         built = self
 
         class _Adapter:

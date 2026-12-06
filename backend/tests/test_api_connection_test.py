@@ -102,7 +102,7 @@ def test_t45_ca25_a_rejected_key_or_usage_limit_names_the_setting_and_skips_the_
 def test_t45_rn08_an_unknown_fast_model_names_the_fast_model_setting(configured_api, fake):
     configured_api.configure(full_text_settings() | {"LLM_MODEL_FAST": FAST}, secrets=[FAKE_TEXT_KEY])
     fake.add_response({"ok": True}, Usage(9, 3))
-    fake.add_error(ModelNotFound(SELF_ECHO, "LLM_MODEL"))
+    fake.add_error(ModelNotFound(SELF_ECHO, "LLM_MODEL_FAST"))
 
     main, fast = _post(configured_api).json()["text"]
 
@@ -113,7 +113,7 @@ def test_t45_rn08_an_unknown_fast_model_names_the_fast_model_setting(configured_
 def test_t45_rn09_each_attempt_is_recorded_as_usage_with_no_card(configured_api, fake):
     configured_api.configure(full_text_settings() | {"LLM_MODEL_FAST": FAST}, secrets=[FAKE_TEXT_KEY])
     fake.add_response({"ok": True}, Usage(9, 3, seconds=0.4, earlier_attempts=(Usage(0, 0, seconds=0.1),)))
-    fake.add_error(ModelNotFound(SELF_ECHO, "LLM_MODEL"))
+    fake.add_error(ModelNotFound(SELF_ECHO, "LLM_MODEL_FAST"))
 
     _post(configured_api)
 

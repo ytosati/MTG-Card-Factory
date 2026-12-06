@@ -259,7 +259,7 @@ them.
 - [x] T55: Edit with revalidation
 - [x] T56: Versions and restore API
 - [x] T52: Quick adjustment service
-- [ ] T57: Quick adjustment endpoint
+- [x] T57: Quick adjustment endpoint
 - [ ] T69: Adjustments and versions screen
 - [x] T70: Library screen
 - [ ] T121: Milestone 6 end-to-end flow test

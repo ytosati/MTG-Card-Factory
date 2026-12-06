@@ -188,6 +188,7 @@ FOREIGN_CARD_CALLS = {
     "card": [("GET", "/api/cards/{id}", None), ("PATCH", "/api/cards/{id}", {"favorite": True}),
              ("PATCH", "/api/cards/{id}", {"name": "Taken Name", "based_on": 1}), ("DELETE", "/api/cards/{id}", None)],
     "card-versions": [("GET", "/api/cards/{id}/versions", None)],
+    "card-adjustments": [("POST", "/api/cards/{id}/adjustments", {"kind": "cheaper", "based_on": 1})],
     "card-version-restore": [("POST", "/api/cards/{id}/versions/1/restore", {"based_on": 1})],
 }
 

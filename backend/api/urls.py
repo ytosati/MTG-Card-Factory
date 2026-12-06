@@ -17,6 +17,7 @@ urlpatterns = [
     path("cards", views.CardsView.as_view(), name="cards"),
     path("cards/<uuid:card_id>", views.CardView.as_view(), name="card"),
     path("cards/<uuid:card_id>/versions", views.CardVersionsView.as_view(), name="card-versions"),
+    path("cards/<uuid:card_id>/adjustments", views.CardAdjustmentsView.as_view(), name="card-adjustments"),
     path(
         "cards/<uuid:card_id>/versions/<int:number>/restore",
         views.CardVersionRestoreView.as_view(),

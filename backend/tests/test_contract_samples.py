@@ -105,6 +105,7 @@ JOB_TYPE = "JobResponse"
 SETUP_TYPE = "SetupResponse"
 # A generation job (T49): its result is {card, revision_failure} instead of null.
 GENERATION_JOB_TYPE = "GenerationJobResponse"
+ADJUSTMENT_JOB_TYPE = "AdjustmentJobResponse"
 CARD_TYPE = "CardResponse"
 LIBRARY_TYPE = "LibraryResponse"
 VERSIONS_TYPE = "VersionsResponse"
@@ -224,6 +225,29 @@ def _ended_generation_job(script):
         accepted = _generation(api, script)
         assert accepted.status_code == 202, accepted.content[:500]
         return api.get(job_path(accepted.json()["id"]))
+
+    return obtain
+
+
+def _adjustment_job(based_on):
+    """The ended job of a quick adjustment of a generated card, scripted to succeed or, when stale, to be refused."""
+
+    def obtain(api, environment):
+        from providers.base import Usage
+        from tests.test_generation_adjust import _answer
+
+        card_id = _generated_card_id(api)
+        with pytest.MonkeyPatch.context() as patch:
+            fake = install_fake(patch)
+            fake.add_response(_answer(), Usage(input_tokens=1830, output_tokens=296, seconds=2.4))
+            accepted = api.request(
+                "POST",
+                f"/api/cards/{card_id}/adjustments",
+                data={"kind": "cheaper", "based_on": based_on},
+                **OWN_ORIGIN,
+            )
+            assert accepted.status_code == 202, accepted.content[:500]
+            return api.get(job_path(accepted.json()["id"]))
 
     return obtain
 
@@ -544,6 +568,20 @@ SAMPLE_REQUESTS = (
         obtain=_ended_generation_job(_key_rejected),
     ),
     SampleRequest(
+        name="jobAdjustmentDone",
+        client_type=ADJUSTMENT_JOB_TYPE,
+        configuration=full_text_settings(),
+        path=JOBS_URL,
+        obtain=_adjustment_job(based_on=1),
+    ),
+    SampleRequest(
+        name="jobAdjustmentCardChanged",
+        client_type=ADJUSTMENT_JOB_TYPE,
+        configuration=full_text_settings(),
+        path=JOBS_URL,
+        obtain=_adjustment_job(based_on=2),
+    ),
+    SampleRequest(
         name="connectionTestWorking",
         client_type=CONNECTION_TEST_TYPE,
         configuration=full_text_settings() | {"LLM_MODEL_FAST": "fake-fast-model-1"},
@@ -778,6 +816,7 @@ def test_t126_every_sample_name_and_type_is_declared_once():
         JOB_TYPE,
         SETUP_TYPE,
         GENERATION_JOB_TYPE,
+        ADJUSTMENT_JOB_TYPE,
         CARD_TYPE,
         LIBRARY_TYPE,
         VERSIONS_TYPE,

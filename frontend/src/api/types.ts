@@ -89,6 +89,16 @@ export interface GenerationJobResponse extends Omit<JobResponse, "result"> {
   result: GenerationResult | null;
 }
 
+/** The result of a quick adjustment job: the card whose current version is the new one. */
+export interface AdjustmentResult {
+  card: string;
+}
+
+/** A quick adjustment job: POST /api/cards/{id}/adjustments answers it, GET /api/jobs/{id} follows it. */
+export interface AdjustmentJobResponse extends Omit<JobResponse, "result"> {
+  result: AdjustmentResult | null;
+}
+
 /** GET /api/setup: build state, sizes in bytes and settings to fix (spec RN-28). */
 export interface SetupResponse {
   database_ready: boolean;

@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.serializers import (
+    AdjustmentRequestSerializer,
     CardListQuerySerializer,
     CardListSerializer,
     CardPatchSerializer,
@@ -22,7 +23,7 @@ from api.serializers import (
     UsageQuerySerializer,
     UsageSerializer,
 )
-from api.services import run_connection_test, start_generation
+from api.services import run_connection_test, start_adjustment, start_generation
 from cards import services as card_services
 from cards.selectors import card_detail, get_card, list_cards, list_versions, usage_for
 from catalog.setup import request_build, setup_snapshot
@@ -170,6 +171,20 @@ class CardView(APIView):
     def delete(self, request, card_id):
         card_services.delete_card(request_owner(request), card_id)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CardAdjustmentsView(APIView):
+    """Starts a quick adjustment of a card as a job (see spec RN-24, RN-50)."""
+
+    def post(self, request, card_id):
+        owner = request_owner(request)
+        body = AdjustmentRequestSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        if get_card(owner, card_id) is None:
+            raise MappedError(CODE_NOT_FOUND, CARD_NOT_FOUND_MESSAGE)
+        data = body.validated_data
+        job = start_adjustment(owner, card_id, data["kind"], data["based_on"])
+        return Response(JobSerializer(job).data, status=status.HTTP_202_ACCEPTED)
 
 
 class CardVersionsView(APIView):

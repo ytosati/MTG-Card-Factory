@@ -10,7 +10,7 @@ from core import jobs
 from core.config import get_config
 from core.errors import CODE_AUTH, CODE_QUOTA, MappedError, database_busy_error
 from core.models import Job
-from generation import text
+from generation import adjust, text
 from providers import factory
 from providers.base import EFFORT_LOW
 from providers.errors import AuthError, ProviderError, message_for
@@ -36,10 +36,32 @@ def start_generation(owner, request):
         raise MappedError(error.code, error.message) from error
 
 
-def _run_generation(owner, request, report=None):
-    """The job result `{card, revision_failure}`; a provider failure becomes the job's error envelope."""
+def start_adjustment(owner, card_id, kind, based_on):
+    """Check the text configuration, then submit the quick adjustment as a job (see spec RN-24, RN-50).
+
+    A text setting to fix raises MappedError with that setting before any provider call; a generation
+    or adjustment already running raises MappedError `generation_running`. Call it outside
+    `transaction.atomic()` (see core.jobs.submit). The card is checked by the job, which fails with `not_found`.
+    """
+    adapter = factory.text_adapter(fast=True)
+    if adapter.adapter is None:
+        raise MappedError(adapter.code, adapter.message, adapter.setting)
     try:
-        outcome = text.run_generation(owner, request, report)
+        return jobs.submit(Job.Kind.ADJUST, lambda report: _run_adjustment(owner, card_id, kind, based_on))
+    except jobs.GenerationRunning as error:
+        raise MappedError(error.code, error.message) from error
+
+
+def _run_adjustment(owner, card_id, kind, based_on):
+    """The job result `{card}`; a failure becomes the job's error envelope and saves no version."""
+    card = _mapped(lambda: adjust.quick_adjust(owner, card_id, kind, based_on))
+    return {RESULT_CARD: str(card.pk)}
+
+
+def _mapped(call):
+    """Run `call`, turning a provider error or a busy database into the job's MappedError."""
+    try:
+        return call()
     except ProviderError as error:
         # The fixed message of the code, never the provider's text (see spec RN-10).
         # A rejected key names the setting to fix (see spec RN-08).
@@ -50,6 +72,11 @@ def _run_generation(owner, request, report=None):
         if busy is None:
             raise
         raise busy from error
+
+
+def _run_generation(owner, request, report=None):
+    """The job result `{card, revision_failure}`; a provider failure becomes the job's error envelope."""
+    outcome = _mapped(lambda: text.run_generation(owner, request, report))
     failure = outcome.revision_failure
     return {
         RESULT_CARD: str(outcome.card.pk),
@@ -135,6 +162,5 @@ def _setting_to_fix(error, setting):
     """The setting the person should change for this failure, or None (see spec RN-08)."""
     if isinstance(error, AuthError):
         return "LLM_API_KEY"
-    named = getattr(error, "setting", None)
-    # An adapter names the model setting of the main call; on the fast call it is the fast one.
-    return setting if named == MODEL_SETTING else named
+    # The adapter already names the setting of the model it was built for.
+    return getattr(error, "setting", None)

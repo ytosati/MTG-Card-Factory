@@ -455,7 +455,7 @@ the design call does not depend on the effort.
 Same steps from the locally built zip, with a real key in its configuration
 file.
 
-- [ ] Passed
+- [x] Passed (2026-12-06, run by the maintainer)
 
 Not yet observed with a real key: a revision call (and whether the provider
 reports cached tokens for the shared prefix), a provider refusal, and a read

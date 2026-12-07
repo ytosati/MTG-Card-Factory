@@ -634,3 +634,33 @@ of the generation is saved and available in the library.
 - [ ] Passed
 
 Notes:
+
+## Milestone 6 — Library and versions
+
+Run record: version 0.1.0 · date 2026-12-07 · Windows 11 Pro, development
+machine, development server, OpenAI as text provider (`gpt-5`) with a real key.
+
+Demo (specs/tasks.md, Milestone 6): after a restart, find a card in the
+library, favorite it, edit its cost to a malformed value and see it rejected
+without a provider call, fix it, apply "cheaper", restore the first version,
+and delete another card.
+
+From the development server, observed: the favorite was listed under
+Favorites with no new version; the cost `{G}{G}{2}` was saved as version 2,
+rejected for the symbol order, with the power indicator marked possibly
+outdated; `{2}{G}{G}` was saved as version 3, approved; "cheaper" saved
+version 4 at `{1}{G}{G}`, approved, with the mark cleared (2,309 / 979
+tokens, 13.7 s); restoring version 1 saved version 5; another card was
+deleted and left the list.
+
+Upgrade on real data: the development data folder, with cards made by
+Milestones 3 to 4, was upgraded through the two new migrations; every card
+and version was kept and given to the local user. That run found that the
+new version date took the time of the upgrade; the migration now gives each
+earlier version its card's creation time.
+
+### Demo from the zip, with the data folder of the previous zip
+
+- [ ] Passed
+
+Notes: not run when Milestone 6 closed.

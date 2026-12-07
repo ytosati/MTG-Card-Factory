@@ -14,7 +14,7 @@ API under test:
         ok/failed or a negative token count raises ValueError and stores
         nothing. Image usage (kind "image") is added by T50.
 
-    cards.selectors.usage_for(card) -> iterable of UsageRecord
+    cards.selectors.usage_for(local_owner(), card) -> iterable of UsageRecord
         The usage records linked to `card`, oldest first. Records of other
         cards and records with no card are never included.
 
@@ -23,7 +23,7 @@ Every card, provider answer and model name below is fictional.
 
 import pytest
 
-from tests.cards_helpers import models, new_card
+from tests.cards_helpers import local_owner, models, new_card
 from tests.job_helpers import BUILD_KIND, inline_runner
 
 PROVIDER = "openai"
@@ -34,14 +34,14 @@ def record_usage(**values):
     """The single call site of the service under test (plan section 5, `cards.services`)."""
     from cards import services
 
-    return services.record_usage(**values)
+    return services.record_usage(local_owner(), **values)
 
 
 def usage_for(card):
     """The single call site of the selector under test (plan section 5, `cards.selectors`)."""
     from cards import selectors
 
-    return list(selectors.usage_for(card))
+    return list(selectors.usage_for(local_owner(), card))
 
 
 def text_usage(**overrides):

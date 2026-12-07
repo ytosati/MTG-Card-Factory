@@ -18,7 +18,7 @@ from providers.schema import validate_json
 
 ENDPOINT = "https://api.anthropic.com/v1/messages"
 API_VERSION = "2026-10-21"
-MODEL_SETTING = "LLM_MODEL"
+DEFAULT_MODEL_SETTING = "LLM_MODEL"
 PROVIDER = "anthropic"
 
 # The Messages API requires an output limit; this one serves a call that sets none.
@@ -56,11 +56,13 @@ class AnthropicTextAdapter:
         self,
         api_key: str,
         model: str,
+        model_setting: str = DEFAULT_MODEL_SETTING,
         send: transport.Sender | None = None,
         clock: Callable[[], float] | None = None,
     ):
         self._api_key = api_key
         self._model = model
+        self._model_setting = model_setting
         self._send = send
         self._clock = clock
 
@@ -115,7 +117,7 @@ class AnthropicTextAdapter:
             },
             body=json.dumps(payload).encode("utf-8"),
             read_timeout=transport.TEXT_READ_TIMEOUT,
-            model_setting=MODEL_SETTING,
+            model_setting=self._model_setting,
             is_quota_error=_is_quota_error,
             send=self._send,
             classify_error=_classify_error,

@@ -89,6 +89,16 @@ export interface GenerationJobResponse extends Omit<JobResponse, "result"> {
   result: GenerationResult | null;
 }
 
+/** The result of a quick adjustment job: the card whose current version is the new one. */
+export interface AdjustmentResult {
+  card: string;
+}
+
+/** A quick adjustment job: POST /api/cards/{id}/adjustments answers it, GET /api/jobs/{id} follows it. */
+export interface AdjustmentJobResponse extends Omit<JobResponse, "result"> {
+  result: AdjustmentResult | null;
+}
+
 /** GET /api/setup: build state, sizes in bytes and settings to fix (spec RN-28). */
 export interface SetupResponse {
   database_ready: boolean;
@@ -147,6 +157,9 @@ export type PowerIndicator = "too_strong" | "in_range" | "too_weak";
 
 /** The fields of a card version; an empty or null cost, power, toughness or loyalty is absent. */
 export interface CardVersion {
+  /** 1, 2, ...: an edit, an adjustment or a restore sends the number it starts from as `based_on`. */
+  number: number;
+  created_at: string;
   name: string;
   mana_cost: string | null;
   mana_value: number;
@@ -166,6 +179,8 @@ export interface CardVersion {
   comparables: Comparable[];
   power_indicator: PowerIndicator;
   power_justification: string;
+  /** True after a manual edit, until a quick adjustment reassesses the indicator (spec RN-23). */
+  power_outdated: boolean;
   origin: string;
   status: CardStatus;
   validation: ValidationResult;
@@ -188,12 +203,71 @@ export interface TextUsageRecord {
 /** GET /api/cards/{id}: a card with its current version and its usage. */
 export interface CardResponse {
   id: string;
+  favorite: boolean;
   idea: string;
   color_identity: ColorLetter[];
   power_level: PowerLevel;
   generation_effort: GenerationEffort;
   current_version: CardVersion;
   usage: { text: TextUsageRecord[] };
+}
+
+/** One row of the library (spec RN-26). */
+export interface LibraryCard {
+  id: string;
+  name: string;
+  mana_cost: string;
+  type_line: string;
+  rarity: string;
+  status: CardStatus;
+  favorite: boolean;
+  power_level: PowerLevel;
+  /** The number of the current version. */
+  version: number;
+  created_at: string;
+  /** When the current version was saved. */
+  updated_at: string;
+}
+
+/** GET /api/cards?favorite=: the cards of the library, newest first. */
+export interface LibraryResponse {
+  cards: LibraryCard[];
+}
+
+/** GET /api/cards/{id}/versions: every version of a card, newest first (spec RN-25). */
+export interface VersionsResponse {
+  versions: CardVersion[];
+}
+
+/** PATCH /api/cards/{id}: either a favorite change alone, or text fields edited from version `based_on`. */
+export type CardPatchRequest =
+  | { favorite: boolean }
+  | {
+      based_on: number;
+      name?: string;
+      mana_cost?: string;
+      type_line?: string;
+      rules_text?: string;
+      power?: string;
+      toughness?: string;
+      starting_loyalty?: number | null;
+    };
+
+/** PATCH /api/cards/{id} with edited text fields: only the fields that changed, and the version they start from. */
+export type CardEditRequest = Extract<CardPatchRequest, { based_on: number }>;
+
+/** POST /api/cards/{id}/versions/{n}/restore: `based_on` is the version the person is looking at. */
+export interface RestoreRequest {
+  based_on: number;
+}
+
+/** The quick adjustments of a card (spec RN-24). */
+export type AdjustmentKind = "stronger" | "weaker" | "cheaper" | "more_expensive" | "simplify_text";
+
+/** Body of POST /api/cards/{id}/adjustments: the adjustment and the version it starts from. */
+export interface AdjustmentRequest {
+  kind: AdjustmentKind;
+  based_on: number;
 }
 
 /** One text model tried by the connection test (spec RN-08). */

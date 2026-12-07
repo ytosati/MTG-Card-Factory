@@ -48,6 +48,23 @@
   border-color: var(--color-rule-strong);
 }
 
+.slot::before,
+.slot::after {
+  transition: border-color var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+/* A draft on the card, not a saved version: both marks turn violet while the person changes it. */
+.stage[data-draft="true"] .slot::before,
+.stage[data-draft="true"] .slot::after {
+  border-color: var(--color-accent-ink);
+}
+
+/* The boxes that hold the card add nothing to the layout until the card has a column of its own. */
+.hold,
+.held {
+  display: contents;
+}
+
 /* A thin tilted orbit behind the card while it is forged. */
 .orbit {
   position: absolute;
@@ -117,6 +134,34 @@
   margin-top: var(--space-12);
 }
 
+/* A wide window: the card and its action span the columns' height and stay in view while they scroll, when the
+   window is tall enough to show both whole. */
+@container (width > 73.5rem) {
+  .stage[data-hold="true"] {
+    grid-template-areas:
+      "left card right"
+      "left card right"
+      "bottom bottom bottom";
+  }
+
+  .hold {
+    grid-area: card;
+    display: block;
+    min-width: 0;
+  }
+
+  .held {
+    display: block;
+  }
+}
+
+@media (min-height: 46rem) {
+  .held {
+    position: sticky;
+    top: var(--space-6);
+  }
+}
+
 /* Narrower windows: the card first and centred, then the parts stacked; the action follows the card while it is
    forged or shown, and closes the settings while a request is written. */
 @container (max-width: 73.5rem) {
@@ -172,7 +217,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .orbit {
+  .orbit,
+  .slot::before,
+  .slot::after {
     transition: none;
   }
 }

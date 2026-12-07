@@ -106,6 +106,8 @@ def test_t178_rn09_the_usage_response_carries_the_seconds(fake, catalog):
     from api.serializers import UsageSerializer
     from cards.selectors import usage_for
 
-    body = UsageSerializer({"card": card.pk, "text": usage_for(card)}).data
+    from tests.cards_helpers import local_owner
+
+    body = UsageSerializer({"card": card.pk, "text": usage_for(local_owner(), card)}).data
 
     assert [record["seconds"] for record in body["text"]] == [1.5, 12.25]

@@ -23,8 +23,43 @@
   margin-bottom: 0;
 }
 
+/* The way up to the Library: a quiet place name over the title, in the screen's top margin. */
+.back {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  margin: calc(-1 * var(--space-10)) 0 var(--space-4) calc(-1 * var(--space-1));
+  padding: 0 var(--space-1);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-place);
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--color-text-muted);
+  transition: color var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+.backArrow {
+  font-size: var(--font-size-body);
+  letter-spacing: 0;
+  transition: transform var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .back:hover {
+    color: var(--color-text);
+  }
+
+  .back:hover .backArrow {
+    transform: translateX(calc(-1 * var(--motion-enter-offset)));
+  }
+}
+
 /* The finished card settles into the slot the card to come held on Request. */
 .figure {
+  position: relative;
   min-width: 0;
   animation: settle calc(var(--motion-duration-screen) * 2) var(--motion-easing-out) both;
 }
@@ -42,8 +77,161 @@
   box-shadow: var(--glow-card), var(--shadow-card);
 }
 
+/* While an adjustment runs, the card is written again in runes and keeps its light. */
+.forging {
+  border-radius: var(--radius-card);
+  box-shadow: var(--glow-card);
+}
+
+/* While the text is edited the face follows the fields: a small rubric over its top-right corner says it is a draft,
+   while the stage's corner marks turn violet. */
+.draftRubric {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-3));
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-accent-ink);
+  animation: rise var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.draftStar {
+  flex: none;
+}
+
 .text {
   min-width: 0;
+}
+
+/* Over the card text: the version shown and how it came to be, and the edit action at the right. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.versionLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.versionStar {
+  flex: none;
+  color: var(--color-highlight);
+}
+
+/* Edit: a quiet action in the accent ink, the pen leading the words. */
+.editButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  background: transparent;
+  border-color: var(--color-border-control);
+  font-size: var(--font-size-small);
+  color: var(--color-accent-ink);
+}
+
+.pen {
+  flex: none;
+  transition: transform var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .editButton:hover {
+    background: transparent;
+    border-color: var(--color-text);
+    color: var(--color-text);
+  }
+
+  .editButton:not([aria-disabled="true"]):hover .pen {
+    transform: rotate(-12deg) translateY(-1px);
+  }
+}
+
+.editButton[aria-disabled="true"] {
+  border-style: dashed;
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .editButton[aria-disabled="true"]:hover {
+    border-color: var(--color-border-control);
+    color: var(--color-text-muted);
+  }
+}
+
+/* What the last change saved: one line in the tone of its verdict, rising into place. Empty, it takes no room. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-enter-offset));
+  }
+}
+
+.outcome {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+.outcome:not(:empty) {
+  margin-bottom: var(--space-5);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  animation: rise var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.outcome[data-tone="approved"] {
+  color: var(--color-success-text);
+}
+
+.outcome[data-tone="rejected"] {
+  color: var(--color-danger-text);
+}
+
+.outcomeIcon {
+  margin-top: calc((var(--line-height-body) * 1em - var(--icon-size)) / 2);
+}
+
+.outcomeStar {
+  flex: none;
+  align-self: center;
+  color: var(--color-highlight);
+}
+
+/* A refused or failed change, under the part that asked for it. */
+.problem {
+  margin: var(--space-4) 0;
+}
+
+.problem code {
+  background: var(--color-background);
 }
 
 .facts {
@@ -276,6 +464,16 @@
   color: var(--color-accent-ink);
 }
 
+/* An assessment an edit may have left behind: the lit state turns muted until it is assessed again. */
+.power[data-outdated="true"] .scaleSteps > span[data-on="true"],
+.power[data-outdated="true"] .scaleStar {
+  color: var(--color-text-muted);
+}
+
+.power .outdated {
+  margin-bottom: var(--space-2);
+}
+
 /* The model's reasoning is the tool speaking: quiet sans, under the verdict and the scale. */
 .justification {
   max-width: var(--measure-prose);
@@ -338,6 +536,15 @@
 
 .sectionHeading {
   margin: 0 0 var(--space-6);
+}
+
+/* The versions take the whole width over the design and the usage, as the list of a card's history. */
+.versions {
+  grid-column: 1 / -1;
+}
+
+.versions .sectionBody {
+  max-width: var(--measure-wide);
 }
 
 .row {
@@ -508,6 +715,10 @@
 /* A phone: each row of a section stacks its name over its text; the usage table takes short column names (the full
    ones stay for assistive technology) and stacks provider over model, so it fits 360px with no sideways scroll. */
 @container (max-width: 37.5rem) {
+  .back {
+    margin-top: calc(-1 * var(--space-6));
+  }
+
   .row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -540,7 +751,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .figure {
+  .figure,
+  .draftRubric,
+  .outcome:not(:empty) {
     animation: none;
+  }
+
+  .pen,
+  .back,
+  .backArrow {
+    transition: none;
   }
 }

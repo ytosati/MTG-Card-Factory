@@ -1,0 +1,301 @@
+/* The quick adjustments as three ruled axes under the strong rule. On each, the lowering move at the left, the raising
+   one at the right and where the card stands now on the line between them, like a scale. Hairline boxes: the
+   secondary actions of the screen. */
+.adjust {
+  min-width: 0;
+  max-width: var(--measure-prose);
+  margin-top: var(--space-10);
+}
+
+/* The axes fold by their own width, so they read the same beside the card and under it. */
+.axes {
+  container: adjust-axes / inline-size;
+  border-top: 1px solid var(--color-rule-strong);
+}
+
+.axis {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name name name"
+    "lower value raise";
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.axis[data-single="true"] {
+  grid-template-areas:
+    "name name name"
+    "lower . .";
+}
+
+.axisName {
+  grid-area: name;
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+/* Where the card stands now: on the line between the two moves. */
+.value {
+  grid-area: value;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.value::before,
+.value::after,
+.track {
+  content: "";
+  flex: 1 1 var(--space-3);
+  min-width: var(--space-3);
+  height: 1px;
+  background: var(--color-rule-strong);
+}
+
+.valueText {
+  flex: none;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-place);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+/* An assessment an edit may have left behind reads muted, as on the power indicator. */
+.value[data-outdated="true"] .valueText {
+  color: var(--color-text-muted);
+}
+
+/* The cost keeps its natural width (the lines beside it give way); only a cost wider than the axis wraps. */
+.valueCost {
+  flex: 0 0 auto;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* The line between the moves when the value has moved up beside the axis name. */
+.track {
+  grid-area: track;
+  display: none;
+}
+
+/* The way the power indicator points: the line on that side brightens and ends in a small arrowhead at the move. */
+.axis[data-suggested="raise"] .value::after,
+.axis[data-suggested="raise"] .track {
+  height: 7px;
+  background: var(--color-text-muted);
+  clip-path: polygon(0 3px, calc(100% - 6px) 3px, calc(100% - 6px) 0, 100% 3.5px, calc(100% - 6px) 7px, calc(100% - 6px) 4px, 0 4px);
+}
+
+.axis[data-suggested="lower"] .value::before,
+.axis[data-suggested="lower"] .track {
+  height: 7px;
+  background: var(--color-text-muted);
+  clip-path: polygon(100% 3px, 6px 3px, 6px 0, 0 3.5px, 6px 7px, 6px 4px, 100% 4px);
+}
+
+.move {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0 var(--space-3);
+  background: transparent;
+  border-color: var(--color-border-control);
+  font-size: var(--font-size-small);
+  color: var(--color-text);
+}
+
+.move[data-side="lower"] {
+  grid-area: lower;
+  justify-self: start;
+}
+
+/* The raising move reads outward to the right: its words first, its mark at the end. */
+.move[data-side="raise"] {
+  grid-area: raise;
+  justify-self: end;
+  flex-direction: row-reverse;
+}
+
+/* The move the indicator points to keeps a brighter edge, at the end of the arrow. */
+.move[data-suggested="true"] {
+  border-color: var(--color-text-muted);
+}
+
+.glyph {
+  flex: none;
+  color: var(--color-text-muted);
+  transition: color var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .move:hover {
+    background: transparent;
+    border-color: var(--color-text);
+  }
+
+  .move:not([aria-disabled="true"]):hover .glyph {
+    color: var(--color-accent-ink);
+  }
+}
+
+/* Waiting for another change: still readable, the edge dashed, nothing to press. */
+.move[aria-disabled="true"] {
+  border-style: dashed;
+  border-color: var(--color-border-control);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .move[aria-disabled="true"]:hover {
+    border-color: var(--color-border-control);
+  }
+}
+
+/* The move the person chose, while it runs: the violet of a choice and the waiting star. */
+.move[data-running="true"],
+.move[data-running="true"]:hover {
+  border-style: solid;
+  border-color: var(--color-accent);
+  color: var(--color-accent-ink);
+  cursor: progress;
+}
+
+/* A narrow column: where the card stands moves up beside the axis name, and a plain line joins the two moves. */
+@container adjust-axes (max-width: 22.5rem) {
+  .axis {
+    grid-template-areas:
+      "name value value"
+      "lower track raise";
+  }
+
+  .value {
+    justify-self: end;
+  }
+
+  .value::before,
+  .value::after {
+    display: none;
+  }
+
+  .track {
+    display: block;
+  }
+}
+
+@keyframes twinkle {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7) rotate(45deg);
+  }
+}
+
+.runningStar,
+.workingStar {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  background: var(--color-highlight);
+  clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%);
+  animation: twinkle calc(var(--motion-duration-screen) * 5) var(--motion-easing-in-out) infinite;
+}
+
+.runningStar {
+  background: var(--color-accent-ink);
+}
+
+/* The running adjustment, read out as it starts: what runs, then that the rest waits. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-enter-offset));
+  }
+}
+
+.working {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  animation: rise var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+/* The star sits on the line of the title, the first line of the wait. */
+.working .workingStar {
+  align-self: flex-start;
+  margin-top: calc((1.1875rem * var(--line-height-tight) - 0.625rem) / 2);
+}
+
+.workingText {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.workingTitle {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+
+.workingDetail {
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+/* What the adjustment saved, under the moves that asked for it, in the tone of its verdict. */
+.saved {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  font-size: var(--font-size-small);
+  animation: rise var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.saved[data-tone="approved"] {
+  color: var(--color-success-text);
+}
+
+.saved[data-tone="rejected"] {
+  color: var(--color-danger-text);
+}
+
+.hint {
+  max-width: var(--measure-prose);
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-faint);
+}
+
+.adjust[data-running="true"] .hint {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runningStar,
+  .workingStar,
+  .working,
+  .saved {
+    animation: none;
+  }
+
+  .glyph {
+    transition: none;
+  }
+}

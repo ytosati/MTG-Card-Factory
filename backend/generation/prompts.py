@@ -4,19 +4,22 @@ Details: specs/plan.md, sections 2 and 9.1. Prompt texts live in
 `generation/prompts/<name>.txt`.
 """
 
+import json
 import re
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-PROMPT_NAMES = ("design", "card", "revision")
+PROMPT_NAMES = ("design", "card", "revision", "adjust")
 POWER_LEVELS = ("casual", "medium", "strong")
+# The quick adjustments a person can apply to a saved card (see spec RN-24).
+ADJUSTMENT_KINDS = ("stronger", "weaker", "cheaper", "more_expensive", "simplify_text")
 COLOR_NAMES = {"W": "white", "U": "blue", "B": "black", "R": "red", "G": "green"}
 
 _PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 
 # The tags that delimit data in the user messages.
-TAG_NAMES = ("idea", "design_intent", "candidates", "causes")
+TAG_NAMES = ("idea", "design_intent", "candidates", "causes", "comparables", "card")
 
 # Any spelling of an opening or closing data tag, so data cannot end or open a
 # block: ASCII, full-width and small-form brackets, HTML entities, and invisible
@@ -82,6 +85,36 @@ def revision_message(causes: Iterable[str]) -> str:
     return (
         "The rules checks rejected this card. The causes are between the causes tags, one per line.\n"
         f"<causes>\n{cause_lines}\n</causes>\n\n" + load_prompt("revision")
+    )
+
+
+def adjust_message(
+    request: Mapping[str, Any],
+    design_intent: str,
+    comparables: Iterable[Mapping[str, Any]],
+    card: Mapping[str, Any],
+    kind: str,
+) -> str:
+    """The user message of a quick adjustment: the request, the design intent, the card's comparables, the
+    current card as JSON, then the adjustment instructions with the adjustment last (see spec RN-24).
+
+    `card` holds the text fields the model rewrites. The stable parts come first, so the later
+    adjustments of a card repeat the prefix (plan section 9.2).
+    """
+    if kind not in ADJUSTMENT_KINDS:
+        raise ValueError("Unknown adjustment kind.")
+    comparable_lines = "\n".join(
+        f"- {_one_line(comparable['name'])}: {_one_line(comparable['role'])}" for comparable in comparables
+    )
+    # JSON keeps a field the person edited from forging another field; the tags keep it inside its block.
+    card_json = neutralize_tags(json.dumps(dict(card), ensure_ascii=False))
+    return (
+        request_message(request["idea"], request["color_identity"], request["power_level"])
+        + f"\n\n<design_intent>\n{neutralize_tags(design_intent)}\n</design_intent>\n\n"
+        f"<comparables>\n{comparable_lines}\n</comparables>\n\n"
+        f"<card>\n{card_json}\n</card>\n\n"
+        + load_prompt("adjust").rstrip()
+        + f"\nAdjustment: {kind.replace('_', ' ')}"
     )
 
 

@@ -68,6 +68,7 @@ from providers.errors import (
     ProviderUnavailable,
     QuotaError,
 )
+from tests.cards_helpers import local_owner
 from tests.config_files import FAKE_TEXT_KEY, full_text_settings, write_settings
 from tests.job_helpers import inline_runner
 from tests.project_environment import is_project_variable
@@ -266,7 +267,7 @@ MISMATCH = {"mana_cost": "{G}{W}{2}"}
 def _generate(request=GREEN_WHITE_REQUEST):
     from generation import text
 
-    return text.generate_card(request)
+    return text.generate_card(local_owner(), request)
 
 
 def _models():
@@ -983,7 +984,7 @@ class _AdaptersByModel:
         self.script = FakeTextAdapter()
         self.models = []
 
-    def __call__(self, api_key, model):
+    def __call__(self, api_key, model, model_setting):
         built = self
 
         class _Adapter:
@@ -1073,7 +1074,7 @@ def test_t48_rn09_usage_is_recorded_with_no_card_when_saving_the_card_fails(fake
 
     from cards import services
 
-    def broken_create_card(**fields):
+    def broken_create_card(owner, **fields):
         raise OperationalError("disk I/O error")
 
     monkeypatch.setattr(services, "create_card", broken_create_card)
@@ -1107,7 +1108,7 @@ PROVIDER_ERROR_CODES = {
 def _run(request=GREEN_WHITE_REQUEST):
     from generation import text
 
-    return text.run_generation(request)
+    return text.run_generation(local_owner(), request)
 
 
 def test_t48_ca11_run_generation_reports_a_quota_failure_of_the_revision(fake, catalog):
@@ -1251,7 +1252,7 @@ def test_t48_rn14_mana_value_added_by_the_model_anyway_is_ignored(fake, catalog)
 def _create_card(**fields):
     from cards import services
 
-    return services.create_card(**fields)
+    return services.create_card(local_owner(), **fields)
 
 
 def test_t48_rn26_create_card_saves_the_request_and_version_one():
@@ -1306,7 +1307,7 @@ def _run_job(request=GREEN_WHITE_REQUEST):
     from api import services
     from tests.job_helpers import wait_for_end
 
-    return wait_for_end(services.start_generation(request).id)
+    return wait_for_end(services.start_generation(local_owner(), request).id)
 
 
 def _busy_on_usage_write(monkeypatch, fail_on):
@@ -1317,11 +1318,11 @@ def _busy_on_usage_write(monkeypatch, fail_on):
     original = services.record_usage
     calls = []
 
-    def record_usage(**fields):
+    def record_usage(owner, **fields):
         calls.append(fields)
         if len(calls) == fail_on:
             raise database_locked_operational_error()
-        return original(**fields)
+        return original(owner, **fields)
 
     monkeypatch.setattr(services, "record_usage", record_usage)
     return calls
@@ -1433,12 +1434,12 @@ def _fail_on_card_usage_write(monkeypatch, fail_on):
     original = services.record_usage
     direct_calls = []
 
-    def record_usage(**fields):
+    def record_usage(owner, **fields):
         if fields.get("direct"):
             direct_calls.append(fields)
             if len(direct_calls) == fail_on:
                 raise ValueError("boom")
-        return original(**fields)
+        return original(owner, **fields)
 
     monkeypatch.setattr(services, "record_usage", record_usage)
 

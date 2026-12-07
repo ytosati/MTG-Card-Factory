@@ -86,7 +86,8 @@
   transition: color var(--motion-duration-fast) var(--motion-easing-out);
 }
 
-.nav a[aria-current="page"] {
+/* The screen shown, or the place a screen outside the navigation belongs to (Result belongs to the Library). */
+.nav a[aria-current] {
   color: var(--color-text);
 }
 
@@ -100,7 +101,7 @@
     transform var(--motion-duration-medium) var(--motion-easing-out);
 }
 
-.nav a[aria-current="page"] .placeStar {
+.nav a[aria-current] .placeStar {
   opacity: 1;
   transform: none;
 }

@@ -556,7 +556,12 @@ repository stays the download page, the user guide and the source code.
   justification and its possibly-outdated mark, and creates a new version.
   Restoring a version of a custom art version brings back its art and runs no
   validation (RN-60). Favoriting is not a change of
-  the card and creates no version.
+  the card and creates no version. An edit, a quick adjustment and a restore
+  each start from the version that was current when the person asked for
+  them; if another change made a newer version in the meantime (such as an
+  edit saved while a quick adjustment runs), the later one is refused with a
+  message that the card changed, nothing is saved, and the person sees the
+  current version.
 - RN-26: Cards are saved (in the data folder in local mode, in the person's
   account in hosted mode) and can be listed, favorited and deleted. Deleting
   a custom card that collection entries, deck entries or print queue items
@@ -936,7 +941,7 @@ repository stays the download page, the user guide and the source code.
 - RN-52: Each screen of the interface sets the browser tab title to the name
   of the screen shown, a space, a middle dot (·), a space and "Card Factory".
   Screen names: Home, Sign in, Create account, Account, Settings, Setup,
-  Status, Request, Result, Library, Versions, Collection, Decks, Deck,
+  Status, Request, Result, Library, Collection, Decks, Deck,
   Extras, Print, Import and export, Privacy, Terms. Before a
   screen is shown, the title is "Card Factory"; it does not change when the
   application stops. The tab shows the application's own icon, not a
@@ -1462,15 +1467,15 @@ file, the zip, the start file or the port apply to local mode.
   usage (text and art separately), the outdated-text notice, the print-quality
   notice for a small uploaded image, the notice when an uploaded image was not
   kept, the notice when art was generated without the base card template, the options to generate, retry or upload art, the option to start a new request from this card (RN-58), and to open the image at
-  full resolution; for a custom art version, the mark that names its base
+  full resolution. Beside the card, the Result screen also holds its changes:
+  editing, quick adjustments, new or uploaded art, and the list of versions
+  with restoration. For a custom art version, the mark that names its base
   card, the rarity, and no validation result, design sections, power
   indicator, editing or quick adjustments
 - Library: saved cards with an image thumbnail when present, custom art
   versions marked, favorites and deletion; from v2, from the Library and the Result
   screen, a card can be added to the collection, to a deck and to the print
   queue
-- Adjustments and versions: editing, quick adjustments, new or uploaded art and
-  restoration
 
 ## Definition of done (v1)
 v1 is done when every RN of v1 has a passing automated test or a recorded manual check

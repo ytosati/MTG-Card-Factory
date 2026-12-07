@@ -4,6 +4,7 @@ Details: specs/plan.md, sections 4 and 7.
 
 import uuid
 
+from django.conf import settings
 from django.db import models
 
 
@@ -21,7 +22,9 @@ class Card(models.Model):
         HIGH = "high"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
+    favorite = models.BooleanField(default=False)
     current_version = models.ForeignKey(
         "CardVersion", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
@@ -48,14 +51,19 @@ class CardVersion(models.Model):
     class Origin(models.TextChoices):
         GENERATED = "generated"
         REVISED = "revised"
+        EDITED = "edited"
+        ADJUSTED = "adjusted"
+        RESTORED = "restored"
 
     class PowerIndicator(models.TextChoices):
         TOO_STRONG = "too_strong"
         IN_RANGE = "in_range"
         TOO_WEAK = "too_weak"
 
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="versions")
     number = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
     origin = models.CharField(max_length=16, choices=Origin.choices, default=Origin.GENERATED)
     name = models.CharField(max_length=200)
     mana_cost = models.CharField(max_length=100, blank=True)
@@ -76,6 +84,8 @@ class CardVersion(models.Model):
     comparables = models.JSONField(default=list)
     power_indicator = models.CharField(max_length=16, choices=PowerIndicator.choices)
     power_justification = models.TextField(blank=True)
+    # True after a manual edit, until a quick adjustment reassesses the indicator (RN-23).
+    power_outdated = models.BooleanField(default=False)
     status = models.CharField(max_length=16, choices=Status.choices)
     # {status, checks_run, causes, skipped} (plan section 7).
     validation = models.JSONField(default=dict)
@@ -103,6 +113,7 @@ class UsageRecord(models.Model):
         OK = "ok"
         FAILED = "failed"
 
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     card = models.ForeignKey(Card, null=True, blank=True, on_delete=models.SET_NULL, related_name="usage")
     kind = models.CharField(max_length=16, choices=Kind.choices)
     provider = models.CharField(max_length=32)

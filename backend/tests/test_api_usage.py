@@ -25,7 +25,7 @@ from urllib.parse import urlencode
 
 import pytest
 
-from tests.cards_helpers import new_card
+from tests.cards_helpers import local_owner, new_card
 from tests.config_files import full_text_settings
 from tests.configured_api import assert_error_envelope, configured_api  # noqa: F401 (fixture)
 from tests.job_helpers import inline_runner
@@ -40,7 +40,7 @@ pytestmark = pytest.mark.django_db
 def record_usage(**values):
     from cards import services
 
-    return services.record_usage(**values)
+    return services.record_usage(local_owner(), **values)
 
 
 def _text(provider="openai", model="gpt-fictional-mini", input_tokens=900, output_tokens=300, outcome="ok", card=None):

@@ -171,6 +171,8 @@
   --card-list-cost-width: 7.5rem;
   --card-list-rarity-width: 7rem;
   --card-list-marks-width: 9rem;
+  /* The Library's facts of a card (rarity, status, power level), stacked in small tracked capitals. */
+  --card-list-facts-width: 8.5rem;
   --rarity-mark-size: 0.625rem;
   /* The printed table: count and cost columns, and the narrow count. */
   --table-count-width: 4rem;

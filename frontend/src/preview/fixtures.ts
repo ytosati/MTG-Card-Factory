@@ -22,6 +22,8 @@ const usage: TextUsageRecord[] = [
 /** A version with every field of the contract; each fixture changes what it needs. */
 function version(fields: Partial<CardVersion> & Pick<CardVersion, "name">): CardVersion {
   return {
+    number: 1,
+    created_at: CREATED_AT,
     mana_cost: "{1}{G}",
     mana_value: 2,
     type_line: "Creature — Elf Scout",
@@ -37,6 +39,7 @@ function version(fields: Partial<CardVersion> & Pick<CardVersion, "name">): Card
     comparables: [],
     power_indicator: "in_range",
     power_justification: "",
+    power_outdated: false,
     origin: "generated",
     status: "approved",
     validation: { status: "approved", checks_run: ["mana_cost", "color_identity"], causes: [], skipped: [] },
@@ -47,6 +50,7 @@ function version(fields: Partial<CardVersion> & Pick<CardVersion, "name">): Card
 
 export const approvedCard: PreviewCard = {
   id: "00000000-0000-4000-8000-0000000000a1",
+  favorite: false,
   idea: "A card for the preview gallery.",
   color_identity: ["G"],
   power_level: "medium",
@@ -68,6 +72,7 @@ export const approvedCard: PreviewCard = {
 
 export const rejectedCard: PreviewCard = {
   id: "00000000-0000-4000-8000-0000000000a2",
+  favorite: false,
   idea: "A card for the preview gallery.",
   color_identity: ["G"],
   power_level: "medium",
@@ -111,6 +116,7 @@ export const rejectedCard: PreviewCard = {
 
 export const planeswalkerCard: PreviewCard = {
   id: "00000000-0000-4000-8000-0000000000a3",
+  favorite: false,
   idea: "A card for the preview gallery.",
   color_identity: ["G"],
   power_level: "medium",
@@ -133,6 +139,7 @@ export const planeswalkerCard: PreviewCard = {
 
 export const designNotesCard: PreviewCard = {
   id: "00000000-0000-4000-8000-0000000000a4",
+  favorite: false,
   idea: "A card for the preview gallery.",
   color_identity: ["G"],
   power_level: "medium",
@@ -162,6 +169,7 @@ export const designNotesCard: PreviewCard = {
 
 export const cardWithImage: PreviewCard = {
   id: "00000000-0000-4000-8000-0000000000a5",
+  favorite: false,
   idea: "A card for the preview gallery.",
   color_identity: ["G"],
   power_level: "medium",
@@ -181,6 +189,7 @@ export const cardWithImage: PreviewCard = {
 
 export const cardWithoutImage: PreviewCard = {
   id: "00000000-0000-4000-8000-0000000000a6",
+  favorite: false,
   idea: "A card for the preview gallery.",
   color_identity: ["G"],
   power_level: "medium",

@@ -1,12 +1,13 @@
-// Result screen view: the generated card as the center of a card page, its text in rules format beside it, the
-// validation, power indicator and comparables around it, then the design and the text usage.
-// Details: specs/spec.md, RN-09, RN-12–RN-15, RN-22, RN-48, RN-53 and "Screens" (Result); frontend/DESIGN.md, "The
-// card presentation".
-import { useId } from "react";
+// Result screen view: the generated card as the center of a card page, its text in rules format beside it with its
+// edit and quick adjustments, the validation, power indicator and comparables around it, then the versions, the
+// design and the text usage.
+// Details: specs/spec.md, RN-09, RN-12–RN-15, RN-22–RN-25, RN-48, RN-53 and "Screens" (Result, Adjustments and
+// versions); frontend/DESIGN.md, "The card presentation".
+import { useEffect, useId } from "react";
 import type { ReactNode, RefObject } from "react";
 
 import type { CardResponse, CardVersion, PowerIndicator, RevisionFailure, TextUsageRecord } from "../../api/types";
-import { ChartCard } from "../../components/card/NightCard";
+import { ChartCard, ChartInProgress, colorsOfCost } from "../../components/card/NightCard";
 import { CardStage } from "../../components/CardStage";
 import { CardText } from "../../components/CardText";
 import { cx } from "../../components/classNames";
@@ -14,8 +15,15 @@ import { StarGlyph } from "../../components/Marks";
 import { Screen, screenStyles } from "../../components/Screen";
 import { StatusIcon, toneStyles } from "../../components/StatusIcon";
 import { VisuallyHidden } from "../../components/VisuallyHidden";
+import { useStarfieldWarp } from "../../hooks/useStarfieldWarp";
+import { CardEditor } from "./CardEditor";
+import { previewOf } from "./changes";
+import type { ChangeOutcome, ResultChanges } from "./changes";
 import { resultCopy as copy } from "./copy";
+import { ProblemNotice, Rubric } from "./parts";
+import { QuickAdjustments } from "./QuickAdjustments";
 import styles from "./ResultView.module.css";
+import { VersionHistory } from "./VersionHistory";
 
 /** What the Result screen shows: the card being read, the read that failed, or the card. */
 export type ResultViewState =
@@ -27,6 +35,8 @@ interface ResultViewProps {
   state: ResultViewState;
   headingRef?: RefObject<HTMLHeadingElement | null> | undefined;
   onReload: () => void;
+  /** The changes under way and the actions that make them: edit, quick adjustment, restore. */
+  changes: ResultChanges;
 }
 
 const POWER_SCALE: PowerIndicator[] = ["too_weak", "in_range", "too_strong"];
@@ -38,14 +48,31 @@ function secondsOf(value: number): string {
   return value.toFixed(1);
 }
 
+/** The forging card's step while an adjustment runs: the runes write the card again (the draft step of RN-55). */
+const ADJUSTING_STEP = 2;
+
 /** The Result screen for one state of its read. */
-export function ResultView({ state, headingRef, onReload }: ResultViewProps) {
+export function ResultView({ state, headingRef, onReload, changes }: ResultViewProps) {
+  const { focus } = changes;
+  useEffect(() => {
+    if (focus === null) return;
+    document.querySelector<HTMLElement>(`[data-focus="${focus.target}"]`)?.focus();
+  }, [focus]);
+  const shown = state.kind === "loaded" ? state.card.current_version : null;
+
   return (
     <Screen>
+      {/* Every card shown here is saved in the Library, so the way up leads there. */}
+      <a className={styles.back} href="#/library">
+        <span className={styles.backArrow} aria-hidden="true">
+          ←
+        </span>
+        {copy.backToLibrary}
+      </a>{" "}
       <h1 ref={headingRef} tabIndex={-1}>
         {copy.title}
       </h1>{" "}
-      <p className={screenStyles.summary}>{copy.summary}</p>{" "}
+      <p className={screenStyles.summary}>{copy.summary(shown?.number ?? null, shown?.origin ?? "")}</p>{" "}
       {state.kind === "loading" && <p role="status">{copy.loading}</p>}
       {state.kind === "failed" && (
         <div className={screenStyles.errorPanel}>
@@ -57,7 +84,7 @@ export function ResultView({ state, headingRef, onReload }: ResultViewProps) {
           </button>
         </div>
       )}
-      {state.kind === "loaded" && <CardResult card={state.card} />}
+      {state.kind === "loaded" && <CardResult card={state.card} changes={changes} />}
     </Screen>
   );
 }
@@ -75,31 +102,94 @@ function RevisionNotice({ failure }: { failure: RevisionFailure }) {
   );
 }
 
-// The card holds the place it had on Request: its text on the left, the verdicts on the right, the design and the
-// text usage along the bottom. The spaces between blocks keep words apart when the screen text is copied or read as
-// one string.
-function CardResult({ card }: { card: CardResponse }) {
+// The card holds the place it had on Request: its text on the left with the ways to change it, the verdicts on the
+// right, the versions, the design and the text usage along the bottom. The spaces between blocks keep words apart
+// when the screen text is copied or read as one string.
+function CardResult({ card, changes }: { card: CardResponse; changes: ResultChanges }) {
   const version = card.current_version;
   const failure = version.revision_failure;
+  const { activity, problem } = changes;
+  const editing = activity.kind === "editing" ? activity : null;
+  const adjusting = activity.kind === "adjusting";
+  // An adjustment is a text generation: the sky travels while the card is written again (frontend/DESIGN.md).
+  useStarfieldWarp(adjusting);
+  const shown = editing !== null ? previewOf(version, editing.draft) : version;
   return (
     <CardStage
-      phase="result"
+      phase={adjusting ? "generating" : "result"}
+      holdCard
+      draft={editing !== null}
       card={
-        // The card face repeats the words of the card text beside it, so only the text is read aloud.
-        <div className={styles.figure} role="img" aria-label={`${copy.cardLabel}: ${version.name}`}>
-          <ChartCard version={version} image={null} textHidden className={styles.face} />
-        </div>
+        adjusting ? (
+          <div className={cx(styles.figure, styles.forging)} role="img" aria-label={`${copy.cardLabel}: ${version.name}`}>
+            <ChartInProgress step={ADJUSTING_STEP} colors={colorsOfCost(version.mana_cost).filter((color) => color !== "C")} />
+          </div>
+        ) : (
+          // Keyed by the version, so a new version settles into the slot. The face repeats the words beside it, so
+          // only the text is read aloud.
+          <div key={version.number} className={styles.figure}>
+            {editing !== null && (
+              <p className={styles.draftRubric}>
+                <StarGlyph size={8} className={styles.draftStar} />
+                {copy.draftPreview}
+              </p>
+            )}
+            <div role="img" aria-label={`${copy.cardLabel}: ${shown.name}`}>
+              <ChartCard version={shown} image={null} textHidden className={styles.face} />
+            </div>
+          </div>
+        )
       }
       left={
         <div className={styles.text}>
-          <CardText version={version} />{" "}
+          {editing === null && (
+            <>
+              <div className={styles.toolbar}>
+                <p className={styles.versionLine}>
+                  <StarGlyph size={8} className={styles.versionStar} />
+                  {copy.versionLine(version.number, version.origin)}
+                </p>{" "}
+                {/* aria-disabled, not disabled: focus stays on the button while another change runs. */}
+                <button
+                  type="button"
+                  className={styles.editButton}
+                  data-focus="edit-open"
+                  aria-disabled={activity.kind !== "idle" || undefined}
+                  onClick={activity.kind !== "idle" ? undefined : changes.onEdit}
+                >
+                  <PenGlyph />
+                  {copy.edit}
+                </button>
+              </div>{" "}
+            </>
+          )}
+          <Outcome outcome={changes.outcome} />
+          {problem?.area === "edit" && <ProblemNotice problem={problem} />}
+          {editing !== null ? (
+            <CardEditor
+              version={version}
+              editing={editing}
+              onChange={changes.onDraftChange}
+              onSave={changes.onSaveEdit}
+              onCancel={changes.onCancelEdit}
+            />
+          ) : (
+            <CardText version={version} />
+          )}{" "}
           {version.rarity !== "" && (
             <dl className={styles.facts}>
               <div>
                 <dt>{copy.rarityLabel}</dt> <dd className={styles.capital}>{version.rarity}</dd>
               </div>
             </dl>
-          )}
+          )}{" "}
+          <QuickAdjustments
+            version={version}
+            activity={activity}
+            outcome={changes.outcome?.kind === "adjusted" ? changes.outcome : null}
+            problem={problem?.area === "adjust" ? problem : null}
+            onAdjust={changes.onAdjust}
+          />
         </div>
       }
       right={
@@ -110,6 +200,23 @@ function CardResult({ card }: { card: CardResponse }) {
       }
       bottom={
         <>
+          <section className={cx(styles.section, styles.versions)} aria-labelledby="result-versions">
+            <h2 id="result-versions" className={styles.sectionHeading}>
+              {copy.versionsHeading}
+            </h2>{" "}
+            <div className={styles.sectionBody}>
+              <VersionHistory
+                labelledBy="result-versions"
+                currentNumber={version.number}
+                versions={changes.versions}
+                activity={activity}
+                outcome={changes.outcome?.kind === "restored" ? changes.outcome : null}
+                problem={problem?.area === "restore" ? problem : null}
+                onRestore={changes.onRestore}
+                onReload={changes.onReloadVersions}
+              />
+            </div>
+          </section>{" "}
           <section className={styles.section} aria-labelledby="result-design">
             <h2 id="result-design" className={styles.sectionHeading}>
               {copy.designHeading}
@@ -150,14 +257,47 @@ function CardResult({ card }: { card: CardResponse }) {
   );
 }
 
-/** A small tracked heading led by its star, for the parts around the card. */
-function Rubric({ id, children }: { id: string; children: ReactNode }) {
+/** A pen, the mark of the edit action. */
+function PenGlyph() {
   return (
-    <h2 id={id} className={styles.rubric}>
-      <StarGlyph size={8} className={styles.rubricStar} />
-      {children}
-    </h2>
+    <svg className={styles.pen} width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+      <path
+        d="M9.6 1.9 12.1 4.4 5 11.5 1.8 12.2 2.5 9Z M8.3 3.2 10.8 5.7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
+}
+
+/** What the last change saved, said in one line where the card text is, and read out as it appears. */
+function Outcome({ outcome }: { outcome: ChangeOutcome | null }) {
+  const tone = outcome === null || outcome.kind === "unchanged" ? null : outcome.version.status;
+  return (
+    <p className={styles.outcome} role="status" data-tone={tone ?? undefined}>
+      {outcome !== null && (
+        <>
+          {tone !== null ? (
+            <StatusIcon tone={tone === "approved" ? "success" : "danger"} className={styles.outcomeIcon} />
+          ) : (
+            <StarGlyph size={8} className={styles.outcomeStar} />
+          )}
+          <span>{outcomeMessage(outcome)}</span>
+        </>
+      )}
+    </p>
+  );
+}
+
+function outcomeMessage(outcome: ChangeOutcome): string {
+  if (outcome.kind === "unchanged") return copy.nothingChanged;
+  const { number, status, validation } = outcome.version;
+  const causes = validation.causes.length;
+  if (outcome.kind === "edited") return copy.edited(number, status, causes);
+  if (outcome.kind === "adjusted") return copy.adjusted(outcome.adjustment, number, status, causes);
+  return copy.restored(outcome.from, number, status, causes);
 }
 
 /** One ruled row of a section: its name in the margin, its text beside it. */
@@ -208,13 +348,22 @@ function Verdict({ version }: { version: CardVersion }) {
   );
 }
 
-/** The power indicator as one line: the three states with the assessed one lit, said in words, then the reason. */
+/**
+ * The power indicator as one line: the three states with the assessed one lit, said in words, then the reason; after
+ * an edit it carries the possibly-outdated mark until a quick adjustment assesses it again (spec RN-23, CA-55).
+ */
 function PowerLine({ version }: { version: CardVersion }) {
   const id = useId();
   const indicator = version.power_indicator;
+  const outdated = version.power_outdated;
   return (
-    <section className={styles.power} aria-labelledby={id}>
+    <section className={styles.power} aria-labelledby={id} data-outdated={outdated ? "true" : undefined}>
       <Rubric id={id}>{copy.powerHeading}</Rubric>{" "}
+      {outdated && (
+        <>
+          <OutdatedMark hint={copy.powerOutdatedHint} />{" "}
+        </>
+      )}
       <p className={styles.scale}>
         <span className={styles.scaleSteps} aria-hidden="true">
           {POWER_SCALE.map((step) => (
@@ -265,19 +414,21 @@ function DesignNotes({ notes, outdated }: { notes: string; outdated: boolean }) 
     <div className={styles.row} data-outdated={outdated ? "true" : undefined}>
       <h3 className={styles.rowTitle}>{copy.notesHeading}</h3>{" "}
       <div className={styles.rowBody}>
-        {outdated && (
-          <p className={styles.outdated}>
-            <StatusIcon tone="notice" className={styles.outdatedIcon} />
-            {copy.notesOutdated}
-            <span className={styles.outdatedHint}>
-              {" "}
-              {copy.notesOutdatedHint}
-            </span>
-          </p>
-        )}{" "}
+        {outdated && <OutdatedMark hint={copy.notesOutdatedHint} />}{" "}
         <p className={cx(styles.prose, styles.notes)}>{notes}</p>
       </div>
     </div>
+  );
+}
+
+/** The mark of something an edit may have left behind: the notice tone as a small tracked word, then its reason. */
+function OutdatedMark({ hint }: { hint: string }) {
+  return (
+    <p className={styles.outdated}>
+      <StatusIcon tone="notice" className={styles.outdatedIcon} />
+      {copy.outdated}
+      <span className={styles.outdatedHint}> {hint}</span>
+    </p>
   );
 }
 

@@ -68,6 +68,8 @@ REVEAL_ALLOWED = {
 }
 
 SKIPPED_DIRECTORIES = {"tests", ".venv", "venv", "node_modules", "__pycache__", "data", "runtime", "dist"}
+# The release build's output (git-ignored): copies of the application files, which are scanned where they live.
+RELEASE_BUILD_OUTPUT = ("release", "build")
 
 
 def _factory():
@@ -560,7 +562,7 @@ def _application_sources():
             continue
         for path in sorted(root.rglob("*.py")):
             relative = path.relative_to(REPOSITORY_ROOT)
-            if SKIPPED_DIRECTORIES.intersection(relative.parts[:-1]):
+            if SKIPPED_DIRECTORIES.intersection(relative.parts[:-1]) or relative.parts[:2] == RELEASE_BUILD_OUTPUT:
                 continue
             if relative.name == "conftest.py" or relative.name.startswith("test_"):
                 continue

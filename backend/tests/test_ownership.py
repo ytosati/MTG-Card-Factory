@@ -17,6 +17,7 @@ Names assumed (plan section 16.2):
 Cards, accounts and providers are fictional.
 """
 
+import sqlite3
 import uuid
 
 import pytest
@@ -277,6 +278,22 @@ def test_t188_rn63_the_local_user_made_by_the_upgrade_can_never_sign_in(upgrade_
     connections.close_all()
     [(password,)] = _query(upgrade_home.database, "SELECT password FROM auth_user")
     assert password.startswith("!")
+
+
+def test_t55_rn42_upgraded_versions_keep_the_date_of_their_card(upgrade_home):
+    """RN-42: versions saved before the version date existed take their card's creation time, not the upgrade's."""
+    from core.startup import upgrade_database
+
+    _build_pre_owner_database(upgrade_home)
+    with sqlite3.connect(upgrade_home.database) as connection:
+        connection.execute("UPDATE cards_card SET created_at = '2026-01-02 03:04:05'")
+    connection.close()
+
+    upgrade_database()
+
+    connections.close_all()
+    dates = _query(upgrade_home.database, "SELECT created_at FROM cards_cardversion")
+    assert [row[0] for row in dates] == ["2026-01-02 03:04:05"] * 2
 
 
 def test_t188_rn63_upgrading_twice_creates_no_second_user(upgrade_home):

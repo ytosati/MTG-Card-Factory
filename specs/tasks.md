@@ -262,7 +262,7 @@ them.
 - [x] T57: Quick adjustment endpoint
 - [ ] T69: Adjustments and versions screen
 - [x] T70: Library screen
-- [ ] T121: Milestone 6 end-to-end flow test
+- [x] T121: Milestone 6 end-to-end flow test
 - [ ] T97: Milestone 6 review
 
 ### Milestone 7 — Art

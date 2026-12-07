@@ -23,7 +23,7 @@ from providers.schema import validate_json
 
 ENDPOINT = "https://api.openai.com/v1/chat/completions"
 SCHEMA_NAME = "card_factory_response"
-MODEL_SETTING = "LLM_MODEL"
+DEFAULT_MODEL_SETTING = "LLM_MODEL"
 PROVIDER = "openai"
 
 # Reasoning models, by model-name prefix; only they accept `reasoning_effort` (plan section 9.2).
@@ -47,11 +47,13 @@ class OpenAITextAdapter:
         self,
         api_key: str,
         model: str,
+        model_setting: str = DEFAULT_MODEL_SETTING,
         send: transport.Sender | None = None,
         clock: Callable[[], float] | None = None,
     ):
         self._api_key = api_key
         self._model = model
+        self._model_setting = model_setting
         self._send = send
         self._clock = clock
 
@@ -107,10 +109,10 @@ class OpenAITextAdapter:
             headers={"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"},
             body=json.dumps(payload).encode("utf-8"),
             read_timeout=transport.TEXT_READ_TIMEOUT,
-            model_setting=MODEL_SETTING,
+            model_setting=self._model_setting,
             is_quota_error=_is_quota_error,
             send=self._send,
-            classify_error=_classify_error,
+            classify_error=lambda response: _classify_error(response, self._model_setting),
             clock=self._clock,
         )
         return _read_completion(response, schema)
@@ -222,16 +224,14 @@ def _is_quota_error(response: transport.HttpResponse) -> bool:
     return "insufficient_quota" in _error_fields(response)
 
 
-def _classify_error(response: transport.HttpResponse) -> ProviderError | None:
+def _classify_error(response: transport.HttpResponse, model_setting: str) -> ProviderError | None:
     """Errors OpenAI reports with a status other than the usual one; None keeps the default mapping."""
     if response.status not in (400, 403):
         return None
     code, _ = _error_fields(response)
     # A 403 with this code means the project has no access to the model, not a rejected key.
     if code == _WIRE_MODEL_NOT_FOUND:
-        return ModelNotFound(
-            f"The provider does not know the model set in {MODEL_SETTING}.", setting=MODEL_SETTING
-        )
+        return ModelNotFound(f"The provider does not know the model set in {model_setting}.", setting=model_setting)
     if response.status == 400 and code == _WIRE_INVALID_API_KEY:
         return AuthError("The provider rejected the API key.")
     return None

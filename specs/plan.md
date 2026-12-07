@@ -168,7 +168,8 @@ Fields listed are the ones the spec needs; types are left to the tasks.
 | catalog.selectors | `is_ready()`, `list_sources()`, `search_cards(query, filters)`, `search_rules(keywords)`, `get_lexicon(lang)`, `find_base_cards(name, single_face=False)`, `list_printings(oracle_id)` |
 | providers.factory | `text_adapter()`, `image_adapter()`, `art_availability()` |
 | validators | `validate(card, lexicon, request) -> ValidationResult` composed of color identity, mana cost, type line, keywords, limits; `request` gives the requested identity (possibly colorless) and the idea text. No check looks at the card's name (RN-51) |
-| generation.text | `generate_card(request)`, `revise(draft, causes)`, `quick_adjust(card, kind)` |
+| generation.text | `generate_card(request)`, `revise(draft, causes)` |
+| generation.adjust | `quick_adjust(owner, card_id, kind, based_on) -> Card` |
 | generation.text | (also) `rarity_for(power_level)`: casual common, medium rare, strong mythic; the pipeline sets the rarity, the model does not return it |
 | generation.art | `generate_art(card, description)`, `fetch_base_image(printing, face)`, `set_symbol(rarity)` (the PNG bytes from `generation/assets/`) |
 | cards.services | `create_custom_art_version(printing, art)` (copies the fields once, RN-60), `save_version()`, `edit_fields()`, `restore_version()`, `set_favorite()`, `delete_card()`, `attach_image()`, `upload_image()`, `record_usage()` |
@@ -238,6 +239,22 @@ power_indicator, power_justification, origin, status, validation,
 revision_failure}, usage: {text:
 [records]}}`; an unknown or malformed id answers 404 `not_found`.
 
+**Library, edits and versions.** `GET /api/cards?favorite=true|false` returns
+`{cards: [{id, name, mana_cost, type_line, rarity, status, favorite,
+power_level, version, created_at, updated_at}]}`, newest first, where `version`
+is the current version's number and `updated_at` its save time. `PATCH
+/api/cards/{id}` takes `{favorite}` alone (no version) or editable fields
+(name, mana_cost, type_line, rules_text, power, toughness, starting_loyalty)
+with `based_on`; any other field is a `validation` error. An edit saves one
+version with origin `edited`, revalidated with no provider call (a malformed
+cost is saved as `rejected`, not refused), and sets `power_outdated` and, with
+design notes, `design_notes_outdated`. `GET /api/cards/{id}/versions` returns
+`{versions: [...]}` newest first; `POST .../versions/{n}/restore` takes
+`{based_on}` and answers 201 with the card. Edit, restore and quick adjustment
+send `based_on`, the number they start from; `save_version(..., based_on=n)`
+refuses with 409 `card_changed` when the current version is not n, saving
+nothing. `DELETE /api/cards/{id}` answers 204.
+
 **Readiness gate.** A default DRF permission requires a ready catalog; the
 views that work without it (status, connection test, setup, jobs, instance,
 heartbeat) opt out explicitly, and a test walks the URL configuration.
@@ -264,7 +281,7 @@ serializers and the client types with no new dependency.
 | GET `cards?favorite=` / GET `cards/{id}` | library / card with current version | 26 |
 | PATCH `cards/{id}` | edit fields (new version) or favorite (no version) | 23, 25, 26 |
 | DELETE `cards/{id}` | delete card and image files | 26, 33 |
-| POST `cards/{id}/adjustments` | quick adjustment → job | 24 |
+| POST `cards/{id}/adjustments` | body `{kind, based_on}`; quick adjustment → 202 job, result `{card}` | 24 |
 | GET `cards/{id}/versions` / POST `…/versions/{n}/restore` | versions / restore | 25 |
 | POST `cards/{id}/art` | generate art → job | 31–32, 38 |
 | POST `cards/{id}/art/upload` | multipart upload; an image chosen in the request is uploaded here after the generation job saves the card | 43 |

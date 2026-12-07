@@ -26,6 +26,7 @@ import pytest
 from generation.schemas import CARD_SCHEMA, CARD_WITH_NOTES_SCHEMA
 from providers.base import Usage
 from providers.errors import ContentRefused
+from tests.cards_helpers import local_owner
 from tests.config_files import FAKE_TEXT_KEY, full_text_settings, write_settings
 from tests.job_helpers import inline_runner
 from tests.project_environment import is_project_variable
@@ -113,7 +114,7 @@ OUT_OF_ORDER = {"mana_cost": "{G}{W}{2}"}
 def _run(request=REQUEST, report=None):
     from generation import text
 
-    return text.run_generation(request, report)
+    return text.run_generation(local_owner(), request, report)
 
 
 def _version(outcome):

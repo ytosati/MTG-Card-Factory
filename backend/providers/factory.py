@@ -44,6 +44,9 @@ def text_adapter(fast: bool = False) -> AdapterResult:
             return AdapterResult(adapter=None, code=CODE_CONFIG_INVALID, setting=issue.setting, message=issue.message)
     # The loader accepts only the providers that have an adapter here (spec RN-05, RN-08).
     adapter_class = _TEXT_ADAPTERS[config.llm_provider]
-    model = (config.llm_model_fast or config.llm_model) if fast else config.llm_model
-    adapter = adapter_class(api_key=config.llm_api_key.reveal(), model=model)
+    # A provider error from the fast model names the fast model's setting (spec RN-08).
+    use_fast = fast and bool(config.llm_model_fast)
+    model = config.llm_model_fast if use_fast else config.llm_model
+    setting = "LLM_MODEL_FAST" if use_fast else "LLM_MODEL"
+    adapter = adapter_class(api_key=config.llm_api_key.reveal(), model=model, model_setting=setting)
     return AdapterResult(adapter=adapter, provider=config.llm_provider, model=model)

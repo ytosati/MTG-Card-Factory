@@ -43,7 +43,7 @@ import uuid
 import pytest
 
 from providers.errors import AuthError, MESSAGES, ModelNotFound, ProviderUnavailable, QuotaError
-from tests.cards_helpers import REJECTED_VALIDATION, new_card, save_version, version_fields
+from tests.cards_helpers import REJECTED_VALIDATION, local_owner, new_card, save_version, version_fields
 from tests.config_files import FAKE_TEXT_KEY, full_text_settings
 from tests.configured_api import assert_error_envelope, configured_api  # noqa: F401 (fixture)
 from tests.generation_api_helpers import (
@@ -493,6 +493,23 @@ def test_t49_rn08_unknown_model_fails_the_job_naming_the_model_setting(api, fake
     assert _models().Card.objects.count() == 0
 
 
+def test_t57_rn08_an_unknown_fast_model_in_the_design_call_names_llm_model_fast(api, rows, monkeypatch):
+    """RN-08: the design call runs on the fast model, so a model the provider rejects names LLM_MODEL_FAST."""
+    from providers import factory
+    from providers.openai_text import OpenAITextAdapter
+    from tests.test_provider_openai_text import UNKNOWN_MODEL, FakeSend, _http
+
+    api.configure(full_text_settings(provider=PROVIDER, model=MODEL) | {"LLM_MODEL_FAST": MODEL + "-quick"})
+    send = FakeSend(_http(404, UNKNOWN_MODEL))
+    monkeypatch.setitem(factory._TEXT_ADAPTERS, "openai", lambda **kwargs: OpenAITextAdapter(send=send, **kwargs))
+
+    job = _generate(api)
+
+    inner = envelope_error(job["error"])
+    assert (inner["code"], inner["setting"]) == ("model_not_found", "LLM_MODEL_FAST")
+    assert _models().Card.objects.count() == 0
+
+
 # --- The job and its runner (CA-70, RN-50) ----------------------------------------------------------
 
 
@@ -720,9 +737,9 @@ def test_t49_rn14_rejected_card_shows_its_causes_and_only_its_own_usage(api):
     services.save_version(card, **version_fields(status="rejected", validation=REJECTED_VALIDATION))
     other = new_card(idea="Another fictional idea about lighthouse spirits.")
     services.save_version(other, **version_fields(name="Harborlight Wisp"))
-    services.record_usage(provider=PROVIDER, model=MODEL, input_tokens=11, output_tokens=7, outcome="ok", card=card)
-    services.record_usage(provider=PROVIDER, model=MODEL, input_tokens=99, output_tokens=9, outcome="ok", card=other)
-    services.record_usage(provider=PROVIDER, model=MODEL, input_tokens=55, output_tokens=5, outcome="failed")
+    services.record_usage(local_owner(), provider=PROVIDER, model=MODEL, input_tokens=11, output_tokens=7, outcome="ok", card=card)
+    services.record_usage(local_owner(), provider=PROVIDER, model=MODEL, input_tokens=99, output_tokens=9, outcome="ok", card=other)
+    services.record_usage(local_owner(), provider=PROVIDER, model=MODEL, input_tokens=55, output_tokens=5, outcome="failed")
 
     body = _card(api, card.pk)
 

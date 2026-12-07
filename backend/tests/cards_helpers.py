@@ -62,6 +62,13 @@ def version_fields(**overrides):
     return values
 
 
+def local_owner():
+    """The single local user, the owner of every card the tests save (plan section 16.2)."""
+    from core.owners import ensure_local_user
+
+    return ensure_local_user()
+
+
 def models():
     from cards import models as cards_models
 
@@ -70,7 +77,7 @@ def models():
 
 def new_card(**overrides):
     """A saved card holding only its request, with no version yet."""
-    values = dict(REQUEST)
+    values = dict(REQUEST, owner=local_owner())
     values.update(overrides)
     return models().Card.objects.create(**values)
 

@@ -31,6 +31,9 @@ CODE_BAD_REQUEST = "bad_request"
 CODE_INTERNAL = "internal"
 
 INTERNAL_MESSAGE = "Something went wrong in Card Factory. Try again."
+CARD_NOT_FOUND_MESSAGE = "The card does not exist."
+VERSION_NOT_FOUND_MESSAGE = "The version does not exist."
+CARD_CHANGED_MESSAGE = "The card changed since you opened it. Its current version is shown again."
 DATABASE_BUSY_MESSAGE = "The database is busy with another task. Wait a moment and try again."
 
 

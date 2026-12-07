@@ -24,7 +24,7 @@ from providers.errors import (
 from providers.schema import validate_json
 
 ENDPOINT_TEMPLATE = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-MODEL_SETTING = "LLM_MODEL"
+DEFAULT_MODEL_SETTING = "LLM_MODEL"
 PROVIDER = "google"
 
 # The model goes into the URL path, so only plain name characters: no slash, query or fragment.
@@ -58,11 +58,13 @@ class GoogleTextAdapter:
         self,
         api_key: str,
         model: str,
+        model_setting: str = DEFAULT_MODEL_SETTING,
         send: transport.Sender | None = None,
         clock: Callable[[], float] | None = None,
     ):
         self._api_key = api_key
         self._model = model
+        self._model_setting = model_setting
         self._send = send
         self._clock = clock
 
@@ -97,7 +99,9 @@ class GoogleTextAdapter:
         max_output_tokens: int | None,
     ) -> tuple[Any, Usage]:
         if not _MODEL_NAME.fullmatch(self._model):
-            raise ModelNotFound(f"The provider does not know the model set in {MODEL_SETTING}.", setting=MODEL_SETTING)
+            raise ModelNotFound(
+                f"The provider does not know the model set in {self._model_setting}.", setting=self._model_setting
+            )
         generation_config: dict[str, Any] = {
             "responseMimeType": "application/json",
             # The JSON Schema field keeps the key order, which is the order the model writes in.
@@ -120,7 +124,7 @@ class GoogleTextAdapter:
             headers={"x-goog-api-key": self._api_key, "Content-Type": "application/json"},
             body=json.dumps(payload).encode("utf-8"),
             read_timeout=transport.TEXT_READ_TIMEOUT,
-            model_setting=MODEL_SETTING,
+            model_setting=self._model_setting,
             is_quota_error=_is_quota_error,
             send=self._send,
             classify_error=_classify_error,

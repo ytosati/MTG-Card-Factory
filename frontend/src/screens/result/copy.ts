@@ -1,5 +1,32 @@
-// UI text of the Result screen (spec "Screens", Result).
-import type { PowerIndicator } from "../../api/types";
+// UI text of the Result screen (spec "Screens", Result and Adjustments and versions).
+import type { AdjustmentKind, PowerIndicator } from "../../api/types";
+
+const ORIGIN_WORDS: Record<string, string> = {
+  generated: "Generated",
+  revised: "Revised",
+  edited: "Edited",
+  adjusted: "Adjusted",
+  restored: "Restored",
+};
+
+const ADJUSTMENT_NAMES: Record<AdjustmentKind, string> = {
+  stronger: "Stronger",
+  weaker: "Weaker",
+  cheaper: "Cheaper",
+  more_expensive: "More expensive",
+  simplify_text: "Simplify text",
+};
+
+/** How a version came to be, in words; an origin this screen does not know is shown capitalized. */
+function originWord(origin: string): string {
+  return ORIGIN_WORDS[origin] ?? origin.charAt(0).toUpperCase() + origin.slice(1);
+}
+
+/** How a saved version is judged, said after a change. */
+function verdictOf(status: "approved" | "rejected", causes: number): string {
+  if (status === "approved") return "Approved: it passes every check.";
+  return `Rejected: ${causes === 1 ? "1 cause" : `${causes} causes`}, listed under Validation.`;
+}
 
 export const resultCopy = {
   title: "Result",
@@ -39,7 +66,7 @@ export const resultCopy = {
   rationaleHeading: "Rationale",
   noRationale: "No rationale was recorded.",
   notesHeading: "Design notes",
-  notesOutdated: "Possibly outdated",
+  outdated: "Possibly outdated",
   notesOutdatedHint: "The card was edited after these notes were written.",
   comparablesHeading: "Comparables",
   noComparables: "No comparables are recorded for this card.",
@@ -54,4 +81,81 @@ export const resultCopy = {
   usageShort: { call: "Call", model: "Model", input: "In", output: "Out", seconds: "Sec" },
   usageFailed: "Failed",
   usageTotal: "Total",
+
+  // The version shown and how it came to be.
+  versionLine: (number: number, origin: string): string =>
+    origin === "" ? `Version ${number}` : `Version ${number} · ${originWord(origin)}`,
+  originWord,
+
+  // Editing the card text (spec RN-23).
+  edit: "Edit text",
+  editingHeading: (number: number): string => `Editing version ${number}`,
+  editLabels: {
+    name: "Name",
+    mana_cost: "Mana cost",
+    type_line: "Type line",
+    rules_text: "Rules text",
+    power: "Power",
+    toughness: "Toughness",
+    starting_loyalty: "Starting loyalty",
+  },
+  costHint: "Symbols in braces, such as {2}{G}{W}. Leave empty for no cost.",
+  costPreviewLabel: "As drawn",
+  costNotDrawn: "Not read as mana symbols",
+  costEmpty: "No cost",
+  rulesHint: "One ability per line.",
+  loyaltyHint: "Planeswalkers only.",
+  loyaltyInvalid: "Enter a whole number, or leave it empty.",
+  saveHint:
+    "Saving checks the card again at once, with no provider call. The power indicator and the design notes are kept and marked possibly outdated.",
+  save: (number: number): string => `Save as version ${number}`,
+  saving: "Saving…",
+  cancel: "Cancel",
+  livePreview: "The card shows your changes as you type.",
+  nothingChanged: "Nothing was changed, so no version was saved.",
+  editFailedTitle: "The edit was not saved.",
+
+  // What the last change saved, shown and read out.
+  edited: (number: number, status: "approved" | "rejected", causes: number): string =>
+    `Saved as version ${number}. ${verdictOf(status, causes)}`,
+  adjusted: (kind: AdjustmentKind, number: number, status: "approved" | "rejected", causes: number): string =>
+    `${ADJUSTMENT_NAMES[kind]}: saved as version ${number}. ${verdictOf(status, causes)}`,
+  restored: (from: number, number: number, status: "approved" | "rejected", causes: number): string =>
+    `Version ${from} restored as version ${number}. ${verdictOf(status, causes)}`,
+  changedTitle: "The card changed.",
+
+  // The power indicator after an edit (spec RN-23, CA-55).
+  powerOutdatedHint: "The card was edited after this assessment. A quick adjustment assesses it again.",
+
+  // Quick adjustments (spec RN-24, RN-50).
+  adjustHeading: "Quick adjustments",
+  adjustAxes: { power: "Power", cost: "Cost", text: "Text" },
+  adjustmentName: (kind: AdjustmentKind): string => ADJUSTMENT_NAMES[kind],
+  adjustHint: "Each asks the text model for a new version, checks it and assesses its power again.",
+  adjustBusyEditing: "Save or cancel the edit first.",
+  adjusting: (kind: AdjustmentKind): string => `Adjusting: ${ADJUSTMENT_NAMES[kind].toLowerCase()}`,
+  adjustingDetail: "The text model is writing a new version. Other changes wait until it ends.",
+  adjustFailedTitle: "The adjustment did not complete. The card is unchanged.",
+  adjustFailed: "The adjustment failed.",
+  adjustLost: "The adjustment could no longer be followed. The card is shown as it is now.",
+  settingLabel: "Setting to fix:",
+  checkOnStatusBefore: ". Check it on",
+  statusLink: "Status",
+  checkOnStatusAfter: ".",
+
+  // The version history (spec RN-25).
+  versionsHeading: "Versions",
+  versionsLoading: "Loading the versions…",
+  versionsUnreadable: "Card Factory sent versions that could not be read. Try again.",
+  versionsFailed: "The versions could not be loaded. Try again.",
+  versionCount: (count: number): string => `${count} ${count === 1 ? "version" : "versions"}, newest first`,
+  versionsHint: "Restoring an earlier version saves it again as the newest one; no version is lost.",
+  versionName: (number: number): string => `Version ${number}`,
+  current: "Current",
+  restore: "Restore",
+  restoring: "Restoring…",
+  restoreFailedTitle: "The version was not restored.",
+  noCost: "No mana cost",
+  statusWords: { approved: "Approved", rejected: "Rejected" },
+  savedAt: "Saved",
 };

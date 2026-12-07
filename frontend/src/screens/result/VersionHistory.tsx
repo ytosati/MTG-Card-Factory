@@ -1,6 +1,6 @@
-// The versions of a card as ruled rows, newest first: its number, name and type line, cost, verdict and origin, when
-// it was saved, the current one marked and a restore on each earlier one. Details: specs/spec.md, RN-25, CA-13;
-// frontend/DESIGN.md, "Lists and tables".
+// The versions of a card as ruled rows, newest first: its number, what changed from the version before it, its cost,
+// verdict and origin, when it was saved, the current one marked and a restore on each earlier one. Details:
+// specs/spec.md, RN-25, CA-13; frontend/DESIGN.md, "Lists and tables".
 import type { CSSProperties } from "react";
 
 import type { CardVersion } from "../../api/types";
@@ -9,7 +9,8 @@ import { Orbit, StarGlyph } from "../../components/Marks";
 import { Notice } from "../../components/Notice";
 import { StatusIcon } from "../../components/StatusIcon";
 import { VisuallyHidden } from "../../components/VisuallyHidden";
-import type { Activity, ChangeProblem, VersionsState } from "./changes";
+import { sameAsOf, versionChangesOf } from "./changes";
+import type { Activity, ChangeOutcome, ChangeProblem, VersionChange, VersionsState } from "./changes";
 import { resultCopy as copy } from "./copy";
 import { ProblemNotice } from "./parts";
 import styles from "./VersionHistory.module.css";
@@ -20,6 +21,8 @@ interface VersionHistoryProps {
   currentNumber: number;
   versions: VersionsState;
   activity: Activity;
+  /** The restore just saved, said under the list. */
+  outcome: Extract<ChangeOutcome, { kind: "restored" }> | null;
   problem: ChangeProblem | null;
   onRestore: (number: number) => void;
   onReload: () => void;
@@ -35,7 +38,7 @@ function savedAt(value: string): string {
 
 /** The version list; while any change is under way the restores wait (spec RN-50). */
 export function VersionHistory(props: VersionHistoryProps) {
-  const { labelledBy, currentNumber, versions, activity, problem, onRestore, onReload } = props;
+  const { labelledBy, currentNumber, versions, activity, outcome, problem, onRestore, onReload } = props;
   if (versions.kind === "loading") {
     return (
       <p className={styles.loading} role="status">
@@ -68,6 +71,8 @@ export function VersionHistory(props: VersionHistoryProps) {
           <VersionRow
             key={version.number}
             version={version}
+            previous={list[index + 1] ?? null}
+            sameAs={version.origin === "restored" ? sameAsOf(version, list) : null}
             index={index}
             current={version.number === currentNumber}
             waiting={activity.kind !== "idle"}
@@ -76,14 +81,31 @@ export function VersionHistory(props: VersionHistoryProps) {
           />
         ))}
       </ul>{" "}
-      {list.length > 1 && <p className={styles.hint}>{copy.versionsHint}</p>}
+      {/* Read out once, by the outcome over the card text; here it is shown where the person pressed. */}
+      {outcome !== null && <RestoredLine outcome={outcome} />}
       {problem !== null && <ProblemNotice problem={problem} />}
+      {list.length > 1 && <p className={styles.hint}>{copy.versionsHint}</p>}
     </>
+  );
+}
+
+/** What the restore saved, in the tone of its verdict. */
+function RestoredLine({ outcome }: { outcome: Extract<ChangeOutcome, { kind: "restored" }> }) {
+  const { number, status, validation } = outcome.version;
+  return (
+    <p className={styles.saved} data-tone={status}>
+      <StatusIcon tone={status === "approved" ? "success" : "danger"} />
+      <span>{copy.restoredHere(outcome.from, number, status, validation.causes.length)}</span>
+    </p>
   );
 }
 
 interface VersionRowProps {
   version: CardVersion;
+  /** The version saved before this one, or null for the first. */
+  previous: CardVersion | null;
+  /** For a restored version, the earlier version it repeats. */
+  sameAs: number | null;
   index: number;
   current: boolean;
   waiting: boolean;
@@ -91,24 +113,43 @@ interface VersionRowProps {
   onRestore: (number: number) => void;
 }
 
-// The spaces between blocks keep words apart when the list is copied or read as one string.
-function VersionRow({ version, index, current, waiting, restoring, onRestore }: VersionRowProps) {
+// The first version names the card; each later one says what changed from the one before it, and shows the name
+// only when the name changed. The spaces between blocks keep words apart when the list is copied or read as one
+// string.
+function VersionRow({ version, previous, sameAs, index, current, waiting, restoring, onRestore }: VersionRowProps) {
   const number = version.number;
+  const changes = previous === null ? null : versionChangesOf(version, previous);
+  const showName = changes === null || changes.some((change) => change.field === "name");
   return (
     <li
       className={styles.row}
       data-current={current ? "true" : undefined}
       style={{ "--row-index": Math.min(index, 8) } as CSSProperties}
     >
-      <span className={styles.numeral} aria-hidden="true">
-        {String(number).padStart(2, "0")}
-      </span>
+      <span className={styles.numeral}>
+        <span aria-hidden="true">{copy.plateNumber(number)}</span>
+        <VisuallyHidden>{copy.versionName(number)}</VisuallyHidden>
+      </span>{" "}
       <div className={styles.identity}>
-        <p className={styles.name}>
-          <VisuallyHidden>{copy.versionName(number)}: </VisuallyHidden>
-          {version.name}
-        </p>{" "}
-        <p className={styles.typeLine}>{version.type_line}</p>
+        {showName && <p className={styles.name}>{version.name}</p>}{" "}
+        {changes === null ? (
+          <p className={styles.typeLine}>{version.type_line}</p>
+        ) : (
+          // Lines, not a nested list: each row of the version list stays one list item.
+          <div className={styles.changes}>
+            {sameAs !== null && (
+              <p className={styles.sameAs}>
+                <span aria-hidden="true">{copy.sameAs(sameAs)}</span>
+                <VisuallyHidden>{copy.sameAsSpoken(sameAs)}</VisuallyHidden>{" "}
+              </p>
+            )}
+            {changes.length === 0 ? (
+              <p className={styles.change}>{copy.noTextChange} </p>
+            ) : (
+              changes.map((change) => <ChangeLine key={change.field} change={change} />)
+            )}
+          </div>
+        )}
       </div>{" "}
       <div className={styles.cost}>
         {version.mana_cost !== null ? (
@@ -143,9 +184,35 @@ function VersionRow({ version, index, current, waiting, restoring, onRestore }: 
             onClick={waiting ? undefined : () => onRestore(number)}
           >
             {restoring ? copy.restoring : copy.restore} <VisuallyHidden>{copy.versionName(number).toLowerCase()}</VisuallyHidden>
+            {restoring && "…"}
           </button>
         )}
       </div>
     </li>
+  );
+}
+
+/** One change from the version before: the part of the card, then its old and new value, or that it changed. */
+function ChangeLine({ change }: { change: VersionChange }) {
+  const name = copy.changeNames[change.field];
+  if (!("from" in change)) {
+    return (
+      <p className={styles.change}>
+        <span className={styles.changeName}>{name}</span> {copy.changed}{" "}
+      </p>
+    );
+  }
+  const cost = (value: string | null) =>
+    value === null ? copy.noValue : <ManaCost cost={value} size="var(--mana-symbol-size-compact)" />;
+  return (
+    <p className={styles.change}>
+      <span className={styles.changeName}>{name}</span>{" "}
+      <span className={styles.changeValue}>{change.field === "mana_cost" ? cost(change.from) : change.from}</span>{" "}
+      <span className={styles.arrow} aria-hidden="true">
+        →
+      </span>
+      <VisuallyHidden>{copy.changeTo}</VisuallyHidden>{" "}
+      <span className={styles.changeValue}>{change.field === "mana_cost" ? cost(change.to) : change.to}</span>{" "}
+    </p>
   );
 }

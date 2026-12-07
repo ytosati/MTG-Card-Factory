@@ -1,23 +1,38 @@
-/* The quick adjustments as three ruled axes under the strong rule; on each, the lowering move at the left and the
-   raising one at the right, like the power indicator's line. Hairline boxes: the secondary actions of the screen. */
+/* The quick adjustments as three ruled axes under the strong rule. On each, the lowering move at the left, the raising
+   one at the right and where the card stands now on the line between them, like a scale. Hairline boxes: the
+   secondary actions of the screen. */
 .adjust {
   min-width: 0;
+  max-width: var(--measure-prose);
   margin-top: var(--space-10);
 }
 
+/* The axes fold by their own width, so they read the same beside the card and under it. */
 .axes {
+  container: adjust-axes / inline-size;
   border-top: 1px solid var(--color-rule-strong);
 }
 
-/* Each axis names itself over its moves, so both moves keep the column's width for their words. */
 .axis {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name name name"
+    "lower value raise";
+  align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) 0 var(--space-4);
   border-bottom: 1px solid var(--color-border);
 }
 
+.axis[data-single="true"] {
+  grid-template-areas:
+    "name name name"
+    "lower . .";
+}
+
 .axisName {
+  grid-area: name;
   font-size: var(--font-size-rubric);
   font-weight: var(--font-weight-strong);
   letter-spacing: var(--letter-spacing-rubric);
@@ -26,14 +41,69 @@
   color: var(--color-text-faint);
 }
 
-.moves {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+/* Where the card stands now: on the line between the two moves. */
+.value {
+  grid-area: value;
+  display: flex;
+  align-items: center;
   gap: var(--space-2);
+  min-width: 0;
 }
 
-.moves[data-single="true"] .move {
-  grid-column: 1 / -1;
+.value::before,
+.value::after,
+.track {
+  content: "";
+  flex: 1 1 var(--space-3);
+  min-width: var(--space-3);
+  height: 1px;
+  background: var(--color-rule-strong);
+}
+
+.valueText {
+  flex: none;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-place);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+/* An assessment an edit may have left behind reads muted, as on the power indicator. */
+.value[data-outdated="true"] .valueText {
+  color: var(--color-text-muted);
+}
+
+/* The cost keeps its natural width (the lines beside it give way); only a cost wider than the axis wraps. */
+.valueCost {
+  flex: 0 0 auto;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* The line between the moves when the value has moved up beside the axis name. */
+.track {
+  grid-area: track;
+  display: none;
+}
+
+/* The way the power indicator points: the line on that side brightens and ends in a small arrowhead at the move. */
+.axis[data-suggested="raise"] .value::after,
+.axis[data-suggested="raise"] .track {
+  height: 7px;
+  background: var(--color-text-muted);
+  clip-path: polygon(0 3px, calc(100% - 6px) 3px, calc(100% - 6px) 0, 100% 3.5px, calc(100% - 6px) 7px, calc(100% - 6px) 4px, 0 4px);
+}
+
+.axis[data-suggested="lower"] .value::before,
+.axis[data-suggested="lower"] .track {
+  height: 7px;
+  background: var(--color-text-muted);
+  clip-path: polygon(100% 3px, 6px 3px, 6px 0, 0 3.5px, 6px 7px, 6px 4px, 100% 4px);
 }
 
 .move {
@@ -50,17 +120,20 @@
 }
 
 .move[data-side="lower"] {
-  justify-content: flex-start;
+  grid-area: lower;
+  justify-self: start;
 }
 
 /* The raising move reads outward to the right: its words first, its mark at the end. */
 .move[data-side="raise"] {
+  grid-area: raise;
+  justify-self: end;
   flex-direction: row-reverse;
-  justify-content: flex-start;
 }
 
-.move[data-side="single"] {
-  justify-content: center;
+/* The move the indicator points to keeps a brighter edge, at the end of the arrow. */
+.move[data-suggested="true"] {
+  border-color: var(--color-text-muted);
 }
 
 .glyph {
@@ -83,6 +156,7 @@
 /* Waiting for another change: still readable, the edge dashed, nothing to press. */
 .move[aria-disabled="true"] {
   border-style: dashed;
+  border-color: var(--color-border-control);
   color: var(--color-text-muted);
   cursor: not-allowed;
 }
@@ -100,6 +174,28 @@
   border-color: var(--color-accent);
   color: var(--color-accent-ink);
   cursor: progress;
+}
+
+/* A narrow column: where the card stands moves up beside the axis name, and a plain line joins the two moves. */
+@container adjust-axes (max-width: 22.5rem) {
+  .axis {
+    grid-template-areas:
+      "name value value"
+      "lower track raise";
+  }
+
+  .value {
+    justify-self: end;
+  }
+
+  .value::before,
+  .value::after {
+    display: none;
+  }
+
+  .track {
+    display: block;
+  }
 }
 
 @keyframes twinkle {
@@ -162,6 +258,24 @@
   color: var(--color-text-muted);
 }
 
+/* What the adjustment saved, under the moves that asked for it, in the tone of its verdict. */
+.saved {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  font-size: var(--font-size-small);
+  animation: rise var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.saved[data-tone="approved"] {
+  color: var(--color-success-text);
+}
+
+.saved[data-tone="rejected"] {
+  color: var(--color-danger-text);
+}
+
 .hint {
   max-width: var(--measure-prose);
   margin: var(--space-3) 0 0;
@@ -176,7 +290,12 @@
 @media (prefers-reduced-motion: reduce) {
   .runningStar,
   .workingStar,
-  .working {
+  .working,
+  .saved {
     animation: none;
+  }
+
+  .glyph {
+    transition: none;
   }
 }

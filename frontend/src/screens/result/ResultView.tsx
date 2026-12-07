@@ -58,13 +58,21 @@ export function ResultView({ state, headingRef, onReload, changes }: ResultViewP
     if (focus === null) return;
     document.querySelector<HTMLElement>(`[data-focus="${focus.target}"]`)?.focus();
   }, [focus]);
+  const shown = state.kind === "loaded" ? state.card.current_version : null;
 
   return (
     <Screen>
+      {/* Every card shown here is saved in the Library, so the way up leads there. */}
+      <a className={styles.back} href="#/library">
+        <span className={styles.backArrow} aria-hidden="true">
+          ←
+        </span>
+        {copy.backToLibrary}
+      </a>{" "}
       <h1 ref={headingRef} tabIndex={-1}>
         {copy.title}
       </h1>{" "}
-      <p className={screenStyles.summary}>{copy.summary}</p>{" "}
+      <p className={screenStyles.summary}>{copy.summary(shown?.number ?? null, shown?.origin ?? "")}</p>{" "}
       {state.kind === "loading" && <p role="status">{copy.loading}</p>}
       {state.kind === "failed" && (
         <div className={screenStyles.errorPanel}>
@@ -109,6 +117,8 @@ function CardResult({ card, changes }: { card: CardResponse; changes: ResultChan
   return (
     <CardStage
       phase={adjusting ? "generating" : "result"}
+      holdCard
+      draft={editing !== null}
       card={
         adjusting ? (
           <div className={cx(styles.figure, styles.forging)} role="img" aria-label={`${copy.cardLabel}: ${version.name}`}>
@@ -117,8 +127,16 @@ function CardResult({ card, changes }: { card: CardResponse; changes: ResultChan
         ) : (
           // Keyed by the version, so a new version settles into the slot. The face repeats the words beside it, so
           // only the text is read aloud.
-          <div key={version.number} className={styles.figure} role="img" aria-label={`${copy.cardLabel}: ${shown.name}`}>
-            <ChartCard version={shown} image={null} textHidden className={cx(styles.face, editing !== null && styles.editingFace)} />
+          <div key={version.number} className={styles.figure}>
+            {editing !== null && (
+              <p className={styles.draftRubric}>
+                <StarGlyph size={8} className={styles.draftStar} />
+                {copy.draftPreview}
+              </p>
+            )}
+            <div role="img" aria-label={`${copy.cardLabel}: ${shown.name}`}>
+              <ChartCard version={shown} image={null} textHidden className={styles.face} />
+            </div>
           </div>
         )
       }
@@ -166,7 +184,9 @@ function CardResult({ card, changes }: { card: CardResponse; changes: ResultChan
             </dl>
           )}{" "}
           <QuickAdjustments
+            version={version}
             activity={activity}
+            outcome={changes.outcome?.kind === "adjusted" ? changes.outcome : null}
             problem={problem?.area === "adjust" ? problem : null}
             onAdjust={changes.onAdjust}
           />
@@ -190,6 +210,7 @@ function CardResult({ card, changes }: { card: CardResponse; changes: ResultChan
                 currentNumber={version.number}
                 versions={changes.versions}
                 activity={activity}
+                outcome={changes.outcome?.kind === "restored" ? changes.outcome : null}
                 problem={problem?.area === "restore" ? problem : null}
                 onRestore={changes.onRestore}
                 onReload={changes.onReloadVersions}

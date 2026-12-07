@@ -23,8 +23,43 @@
   margin-bottom: 0;
 }
 
+/* The way up to the Library: a quiet place name over the title, in the screen's top margin. */
+.back {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  margin: calc(-1 * var(--space-10)) 0 var(--space-4) calc(-1 * var(--space-1));
+  padding: 0 var(--space-1);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-place);
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--color-text-muted);
+  transition: color var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+.backArrow {
+  font-size: var(--font-size-body);
+  letter-spacing: 0;
+  transition: transform var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .back:hover {
+    color: var(--color-text);
+  }
+
+  .back:hover .backArrow {
+    transform: translateX(calc(-1 * var(--motion-enter-offset)));
+  }
+}
+
 /* The finished card settles into the slot the card to come held on Request. */
 .figure {
+  position: relative;
   min-width: 0;
   animation: settle calc(var(--motion-duration-screen) * 2) var(--motion-easing-out) both;
 }
@@ -48,10 +83,28 @@
   box-shadow: var(--glow-card);
 }
 
-/* While the text is edited the face follows the fields; a dashed violet line round it says it is a draft, not saved. */
-.editingFace {
-  outline: 1px dashed var(--color-accent-ink);
-  outline-offset: var(--space-2);
+/* While the text is edited the face follows the fields: a small rubric over its top-right corner says it is a draft,
+   while the stage's corner marks turn violet. */
+.draftRubric {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-3));
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-accent-ink);
+  animation: rise var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.draftStar {
+  flex: none;
 }
 
 .text {
@@ -662,6 +715,10 @@
 /* A phone: each row of a section stacks its name over its text; the usage table takes short column names (the full
    ones stay for assistive technology) and stacks provider over model, so it fits 360px with no sideways scroll. */
 @container (max-width: 37.5rem) {
+  .back {
+    margin-top: calc(-1 * var(--space-6));
+  }
+
   .row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -695,11 +752,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .figure,
+  .draftRubric,
   .outcome:not(:empty) {
     animation: none;
   }
 
-  .pen {
+  .pen,
+  .back,
+  .backArrow {
     transition: none;
   }
 }

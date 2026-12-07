@@ -63,11 +63,35 @@ function state(id: string, name: string, fixture: Fixture): PreviewState {
 
 const editingDraft = { ...draftOf(cardGenerated.current_version), mana_cost: "{1}{G}{W}" };
 
+/** A draft whose cost is read as symbols but typed out of printed order. */
+const unorderedDraft = { ...draftOf(cardGenerated.current_version), mana_cost: "{G}{W}{2}" };
+
+/** The edited card after "Cheaper": version 3, assessed again. */
+const adjusted: CardResponse = {
+  ...cardGenerated,
+  current_version: { ...cardGenerated.current_version, number: 3, origin: "adjusted", mana_cost: "{1}{G}{W}", mana_value: 3 },
+};
+const afterAdjust: VersionsState = { kind: "loaded", versions: [adjusted.current_version, editedVersion!, firstVersion!] };
+
+/** A card the text model assessed as too weak, so the stronger move is the one suggested. */
+const tooWeak: CardResponse = {
+  ...cardGenerated,
+  current_version: {
+    ...cardGenerated.current_version,
+    power_indicator: "too_weak",
+    power_justification: "Weaker than Lanternroot Shaman at one mana more.",
+  },
+};
+
 export const resultStates: PreviewState[] = [
   state("card", "Approved card, first version", { card: cardGenerated }),
   state("editing", "Editing the text", {
     card: cardGenerated,
     activity: { kind: "editing", draft: editingDraft, saving: false, errors: {} },
+  }),
+  state("editing-order", "Editing: cost out of printed order", {
+    card: cardGenerated,
+    activity: { kind: "editing", draft: unorderedDraft, saving: false, errors: {} },
   }),
   state("edit-rejected", "Edit saved, rejected", {
     card: edited,
@@ -84,6 +108,12 @@ export const resultStates: PreviewState[] = [
     versions: afterEdit,
     activity: { kind: "adjusting", adjustment: "cheaper" },
   }),
+  state("adjusted", "Adjustment saved", {
+    card: adjusted,
+    versions: afterAdjust,
+    outcome: { kind: "adjusted", version: adjusted.current_version, adjustment: "cheaper" },
+  }),
+  state("too-weak", "Too weak: stronger suggested", { card: tooWeak }),
   state("adjustment-failed", "Adjustment failed", {
     card: edited,
     versions: afterEdit,

@@ -32,6 +32,8 @@ export const libraryCopy = {
   noFavoritesAction: "Show all cards",
   rarityWord: (rarity: string): string => RARITY_WORDS[rarity] ?? rarity.charAt(0).toUpperCase() + rarity.slice(1),
   statusWords: { approved: "Approved", rejected: "Rejected" } as Record<CardStatus, string>,
+  /** The power level a card was requested at, in the words of the Request screen; not an assessment. */
+  powerAsked: "Asked",
   powerLabel: "Power level",
   powerWords: { casual: "Casual", medium: "Medium", strong: "Strong" } as Record<PowerLevel, string>,
   noCost: "No mana cost",

@@ -32,6 +32,8 @@ interface ScreenEntry {
   route: string;
   label: string;
   render: (shell: ShellActions) => ReactNode;
+  /** The place in the navigation a screen outside it belongs to, lit while the screen is shown. */
+  place?: string;
 }
 
 const SETUP: ScreenEntry = {
@@ -50,7 +52,10 @@ const LIBRARY: ScreenEntry = { route: "#/library", label: "Library", render: () 
 const RESULT_PREFIX = "#/result/";
 const CARD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The Result screen of one card; its address carries the card id, so a reload shows the card again. */
+/**
+ * The Result screen of one card; its address carries the card id, so a reload shows the card again. Every card it
+ * shows is saved in the Library, so the Library is its place in the navigation.
+ */
 function resultEntry(hash: string): ScreenEntry | null {
   if (!hash.startsWith(RESULT_PREFIX)) return null;
   const cardId = hash.slice(RESULT_PREFIX.length);
@@ -59,6 +64,7 @@ function resultEntry(hash: string): ScreenEntry | null {
     route: hash,
     label: "Result",
     render: () => <ResultScreen cardId={cardId} />,
+    place: LIBRARY.route,
   };
 }
 
@@ -73,6 +79,7 @@ function requestFromCardEntry(hash: string): ScreenEntry | null {
     route: hash,
     label: "Request",
     render: ({ onGenerated }) => <RequestFromCardScreen cardId={cardId} onGenerated={onGenerated} />,
+    place: REQUEST.route,
   };
 }
 
@@ -280,7 +287,7 @@ function Shell() {
             <ul className={styles.nav}>
               {screens.map((entry) => (
                 <li key={entry.route}>
-                  <a href={entry.route} aria-current={entry === current ? "page" : undefined}>
+                  <a href={entry.route} aria-current={currentOf(entry, current)}>
                     <PlaceStar />
                     {entry.label}
                   </a>
@@ -306,6 +313,12 @@ function Shell() {
       </div>
     </div>
   );
+}
+
+/** How a navigation entry is current: the screen shown, the place the screen shown belongs to, or neither. */
+function currentOf(entry: ScreenEntry, current: ScreenEntry | null): "page" | "true" | undefined {
+  if (entry === current) return "page";
+  return current?.place === entry.route ? "true" : undefined;
 }
 
 /** The four-pointed star that marks the current place in the navigation. */

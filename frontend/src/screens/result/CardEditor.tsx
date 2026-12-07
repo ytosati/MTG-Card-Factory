@@ -1,7 +1,7 @@
 // The card text edited in place: the editable fields set as the rows of the card text (title, type line, text box,
 // foot), the cost drawn as it is typed, then Save or Cancel. Details: specs/spec.md, RN-23, RN-49;
 // frontend/DESIGN.md, "Forms".
-import { useId } from "react";
+import { useId, useRef } from "react";
 import type { FormEvent, ReactNode } from "react";
 
 import type { CardVersion } from "../../api/types";
@@ -10,6 +10,7 @@ import { ManaCostSymbols } from "../../components/mana/ManaSymbol";
 import { parseManaCost } from "../../components/mana/manaSymbols";
 import { StarGlyph } from "../../components/Marks";
 import { StatusIcon, toneStyles } from "../../components/StatusIcon";
+import { printedOrderOf, statsOfType } from "./changes";
 import type { Activity, EditField } from "./changes";
 import { resultCopy as copy } from "./copy";
 import styles from "./CardEditor.module.css";
@@ -27,7 +28,17 @@ interface CardEditorProps {
 /** The edit form of the version shown; while it saves every value stays readable and nothing can be changed. */
 export function CardEditor({ version, editing, onChange, onSave, onCancel }: CardEditorProps) {
   const ids = useId();
+  const costRef = useRef<HTMLInputElement>(null);
   const { draft, saving, errors } = editing;
+  const printed = saving ? null : printedOrderOf(draft.mana_cost);
+  // A field the type line does not call for is left out, unless the card or the draft holds a value in it: nothing is
+  // hidden silently, and a field being cleared does not vanish under the cursor.
+  const named = statsOfType(draft.type_line);
+  const heldStats = [version.power, version.toughness, draft.power, draft.toughness].some((value) => value !== null && value !== "");
+  const showStats = named.powerToughness || heldStats || errors.power !== undefined || errors.toughness !== undefined;
+  const showLoyalty =
+    named.loyalty || version.starting_loyalty !== null || draft.starting_loyalty !== "" || errors.starting_loyalty !== undefined;
+  const statsHint = showStats && !named.powerToughness ? `${ids}-stats-hint` : null;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -35,8 +46,8 @@ export function CardEditor({ version, editing, onChange, onSave, onCancel }: Car
   };
 
   /** The props every field shares: its id, its focus name, its value, its error and what describes it. */
-  const fieldProps = (field: EditField, hint: boolean) => {
-    const described = [hint ? `${ids}-${field}-hint` : null, errors[field] !== undefined ? `${ids}-${field}-error` : null]
+  const fieldProps = (field: EditField, hint: boolean, extra: string | null = null) => {
+    const described = [hint ? `${ids}-${field}-hint` : null, extra, errors[field] !== undefined ? `${ids}-${field}-error` : null]
       .filter((value) => value !== null)
       .join(" ");
     return {
@@ -65,14 +76,32 @@ export function CardEditor({ version, editing, onChange, onSave, onCancel }: Car
       <Field ids={ids} field="mana_cost" hint={copy.costHint} error={errors.mana_cost}>
         <div className={styles.costLine}>
           <input
+            ref={costRef}
             className={cx(styles.input, styles.cost)}
             type="text"
             autoComplete="off"
             spellCheck={false}
-            {...fieldProps("mana_cost", true)}
+            {...fieldProps("mana_cost", true, printed !== null ? `${ids}-printed` : null)}
           />{" "}
           <CostPreview cost={draft.mana_cost} />
         </div>
+        {printed !== null && (
+          <p id={`${ids}-printed`} className={styles.printed}>
+            <span className={styles.previewLabel}>{copy.printedOrderLabel}</span>{" "}
+            <ManaCostSymbols cost={printed} size="1.125rem" keepText />{" "}
+            <button
+              type="button"
+              className={styles.reorder}
+              onClick={() => {
+                onChange("mana_cost", printed);
+                // The button leaves with the suggestion, so focus goes back to the field it rewrote.
+                costRef.current?.focus();
+              }}
+            >
+              {copy.usePrintedOrder}
+            </button>
+          </p>
+        )}
       </Field>{" "}
       <Field ids={ids} field="type_line" error={errors.type_line}>
         <input className={cx(styles.input, styles.type)} type="text" autoComplete="off" {...fieldProps("type_line", false)} />
@@ -80,26 +109,45 @@ export function CardEditor({ version, editing, onChange, onSave, onCancel }: Car
       <Field ids={ids} field="rules_text" hint={copy.rulesHint} error={errors.rules_text}>
         <textarea className={cx(styles.input, styles.rules)} rows={5} {...fieldProps("rules_text", true)} />
       </Field>{" "}
-      <div className={styles.foot}>
-        <Field ids={ids} field="power" error={errors.power}>
-          <input className={cx(styles.input, styles.stat)} type="text" autoComplete="off" {...fieldProps("power", false)} />
-        </Field>{" "}
-        <span className={styles.slash} aria-hidden="true">
-          /
-        </span>{" "}
-        <Field ids={ids} field="toughness" error={errors.toughness}>
-          <input className={cx(styles.input, styles.stat)} type="text" autoComplete="off" {...fieldProps("toughness", false)} />
-        </Field>{" "}
-        <Field ids={ids} field="starting_loyalty" hint={copy.loyaltyHint} error={errors.starting_loyalty} className={styles.loyalty}>
-          <input
-            className={cx(styles.input, styles.stat)}
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            {...fieldProps("starting_loyalty", true)}
-          />
-        </Field>
-      </div>{" "}
+      {(showStats || showLoyalty) && (
+        <div className={styles.foot}>
+          {showStats && (
+            <>
+              <Field ids={ids} field="power" error={errors.power}>
+                <input className={cx(styles.input, styles.stat)} type="text" autoComplete="off" {...fieldProps("power", false, statsHint)} />
+              </Field>{" "}
+              <span className={styles.slash} aria-hidden="true">
+                /
+              </span>{" "}
+              <Field ids={ids} field="toughness" error={errors.toughness}>
+                <input className={cx(styles.input, styles.stat)} type="text" autoComplete="off" {...fieldProps("toughness", false, statsHint)} />
+              </Field>{" "}
+            </>
+          )}
+          {showLoyalty && (
+            <Field
+              ids={ids}
+              field="starting_loyalty"
+              hint={named.loyalty ? undefined : copy.loyaltyHint}
+              error={errors.starting_loyalty}
+              className={styles.loyalty}
+            >
+              <input
+                className={cx(styles.input, styles.stat)}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                {...fieldProps("starting_loyalty", !named.loyalty)}
+              />
+            </Field>
+          )}
+          {statsHint !== null && (
+            <p id={statsHint} className={styles.footHint}>
+              {copy.statsHint}
+            </p>
+          )}
+        </div>
+      )}{" "}
       <p className={styles.saveHint}>{copy.saveHint}</p>
       {errors.form !== undefined && (
         <div className={cx(styles.formError, toneStyles.tone)} role="alert">

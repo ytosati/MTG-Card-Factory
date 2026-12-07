@@ -4,9 +4,11 @@
 import { useEffect, useId } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 
-import type { LibraryCard, PowerLevel } from "../../api/types";
+import type { LibraryCard } from "../../api/types";
+import { seeded } from "../../components/card/Forging";
+import { colorsOfCost, frameOf } from "../../components/card/NightCard";
 import { cx } from "../../components/classNames";
-import { EmptyCard, colorsOfCost } from "../../components/EmptyCard";
+import { EmptyCard } from "../../components/EmptyCard";
 import { ManaCost } from "../../components/ManaCost";
 import { Orbit, StarGlyph } from "../../components/Marks";
 import { Notice } from "../../components/Notice";
@@ -56,8 +58,6 @@ interface LibraryViewProps {
 }
 
 const FILTERS: LibraryFilter[] = ["all", "favorites"];
-
-const POWER_STEPS: Record<PowerLevel, number> = { casual: 1, medium: 2, strong: 3 };
 
 // dateStyle and timeStyle keep the date and time short and in the reader's own time zone.
 const CHANGED_FORMAT = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
@@ -215,7 +215,7 @@ interface CardRowProps {
 // spaces between blocks keep words apart when the list is copied or read as one string.
 function CardRow({ card, index, deletion, onToggleFavorite, onAskDelete, onCancelDelete, onConfirmDelete }: CardRowProps) {
   const rarity = card.rarity.toLowerCase();
-  const colors = colorsOfCost(card.mana_cost);
+  const rejected = card.status === "rejected";
   return (
     <li
       className={styles.row}
@@ -223,6 +223,7 @@ function CardRow({ card, index, deletion, onToggleFavorite, onAskDelete, onCance
       data-confirming={deletion !== null ? "true" : undefined}
       style={{ "--row-index": Math.min(index, 8) } as CSSProperties}
     >
+      <CardMark id={card.id} cost={card.mana_cost} />{" "}
       <div className={styles.identity}>
         <a className={styles.name} href={`#/result/${card.id}`} data-focus={`open-${card.id}`}>
           <StarGlyph size={9} className={styles.nameStar} />
@@ -237,18 +238,24 @@ function CardRow({ card, index, deletion, onToggleFavorite, onAskDelete, onCance
           <VisuallyHidden>{copy.noCost}</VisuallyHidden>
         )}
       </div>{" "}
+      {/* Only a rejected card wears its verdict, so it stands out; an approved one says so to assistive technology. */}
       <ul className={styles.facts}>
+        {rejected ? (
+          <li className={styles.fact} data-status="rejected">
+            <StatusIcon tone="danger" className={styles.factIcon} />
+            {copy.statusWords.rejected}
+          </li>
+        ) : (
+          <li className={styles.srOnly}>{copy.statusWords.approved}</li>
+        )}{" "}
         <li className={styles.fact}>
           <span className={styles.rarityMark} data-rarity={rarity} aria-hidden="true" />
           {copy.rarityWord(rarity)}
         </li>{" "}
-        <li className={styles.fact} data-status={card.status}>
-          <StatusIcon tone={card.status === "approved" ? "success" : "danger"} className={styles.factIcon} />
-          {copy.statusWords[card.status]}
-        </li>{" "}
         <li className={styles.fact}>
-          <PowerMeter level={card.power_level} />
-          <VisuallyHidden>{copy.powerLabel}: </VisuallyHidden>
+          <span className={styles.factTerm}>
+            {copy.powerAsked} <VisuallyHidden>{copy.powerLabel.toLowerCase()}:</VisuallyHidden>
+          </span>{" "}
           {copy.powerWords[card.power_level]}
         </li>
       </ul>{" "}
@@ -283,12 +290,6 @@ function CardRow({ card, index, deletion, onToggleFavorite, onAskDelete, onCance
           {copy.delete} <VisuallyHidden>{card.name}</VisuallyHidden>
         </button>
       </div>
-      {/* The colors of the cost as a thin band where the row's rule begins, like the spine of a card on a shelf. */}
-      <span className={styles.spine} aria-hidden="true">
-        {(colors.length > 0 ? colors : ["C"]).map((color) => (
-          <span key={color} data-color={color} />
-        ))}
-      </span>
       {deletion !== null && (
         <ConfirmDeletion card={card} deletion={deletion} onCancel={onCancelDelete} onConfirm={onConfirmDelete} />
       )}
@@ -296,14 +297,27 @@ function CardRow({ card, index, deletion, onToggleFavorite, onAskDelete, onCance
   );
 }
 
-/** The requested power level as three ticks, one to three lit; the word beside it carries the meaning. */
-function PowerMeter({ level }: { level: PowerLevel }) {
-  const lit = POWER_STEPS[level];
+/** Three stars of a miniature's art window, placed by the card's id, so each card keeps its own small sky. */
+function skyOf(id: string): Record<`--${string}`, string> {
+  let seed = 0;
+  for (const char of id) seed = (Math.imul(seed, 31) + char.charCodeAt(0)) >>> 0;
+  const random = seeded(seed);
+  const at = () => `${Math.round(12 + random() * 76)}% ${Math.round(14 + random() * 72)}%`;
+  return { "--star-1": at(), "--star-2": at(), "--star-3": at() };
+}
+
+/**
+ * A night card in miniature, standing in for the art until a card has one: its face inside a band of the colors of
+ * its cost, an art window lit faintly in them with a few stars, and the lines of a text box. Drawn only.
+ */
+function CardMark({ id, cost }: { id: string; cost: string }) {
+  const style = { "--frame": frameOf(colorsOfCost(cost === "" ? null : cost)), ...skyOf(id) } as CSSProperties;
   return (
-    <span className={styles.meter} aria-hidden="true">
-      {[1, 2, 3].map((step) => (
-        <span key={step} data-on={step <= lit ? "true" : "false"} />
-      ))}
+    <span className={styles.thumb} style={style} aria-hidden="true">
+      <span className={styles.thumbFace}>
+        <span className={styles.thumbArt} />
+        <span className={styles.thumbText} />
+      </span>
     </span>
   );
 }

@@ -146,6 +146,36 @@
   color: var(--color-text-faint);
 }
 
+/* A cost read as symbols but typed out of printed order: the order a printed card uses, and the action that
+   rewrites the field in it. */
+.printed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 0;
+}
+
+.reorder {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+  background: transparent;
+  border-color: transparent;
+  font-size: var(--font-size-small);
+  color: var(--color-accent-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.25em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .reorder:hover {
+    background: transparent;
+    border-color: transparent;
+    color: var(--color-text);
+  }
+}
+
 .type {
   font-weight: var(--font-weight-strong);
   letter-spacing: 0.01em;
@@ -196,6 +226,14 @@
 
 .loyalty .stat {
   width: 6.5rem;
+}
+
+/* Why power and toughness are shown on a card whose type line does not call for them. */
+.footHint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-faint);
 }
 
 .hint {

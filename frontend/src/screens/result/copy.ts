@@ -28,9 +28,28 @@ function verdictOf(status: "approved" | "rejected", causes: number): string {
   return `Rejected: ${causes === 1 ? "1 cause" : `${causes} causes`}, listed under Validation.`;
 }
 
+/** A version number as the version list writes it: 01, 02, ... */
+function plateNumber(number: number): string {
+  return String(number).padStart(2, "0");
+}
+
+/** The verdict of a saved change in a few words, said beside the control that asked for it. */
+function shortVerdict(status: "approved" | "rejected", causes: number): string {
+  if (status === "approved") return "Approved";
+  return `Rejected, ${causes === 1 ? "1 cause" : `${causes} causes`}`;
+}
+
 export const resultCopy = {
   title: "Result",
-  summary: "The card as generated, with its checks, its power and how it was made.",
+  /** The summary under the title: what the version shown is (null while the card is read). */
+  summary: (number: number | null, origin: string): string => {
+    if (number === null) return "A saved card, with its checks, its power and how it was made.";
+    if (number === 1) return "The card as generated, with its checks, its power and how it was made.";
+    const how = origin === "" ? "" : `, ${originWord(origin).toLowerCase()}`;
+    return `Version ${number}${how}. Its checks, its power and how it was made.`;
+  },
+  backToLibrary: "Library",
+  draftPreview: "Unsaved preview",
   rarityLabel: "Rarity",
   newRequest: "Start a blank request",
   requestFromCard: "New request from this card",
@@ -103,8 +122,11 @@ export const resultCopy = {
   costPreviewLabel: "As drawn",
   costNotDrawn: "Not read as mana symbols",
   costEmpty: "No cost",
+  printedOrderLabel: "Printed order",
+  usePrintedOrder: "Use printed order",
   rulesHint: "One ability per line.",
   loyaltyHint: "Planeswalkers only.",
+  statsHint: "Creatures, Vehicles and Spacecraft only.",
   loyaltyInvalid: "Enter a whole number, or leave it empty.",
   saveHint:
     "Saving checks the card again at once, with no provider call. The power indicator and the design notes are kept and marked possibly outdated.",
@@ -122,6 +144,11 @@ export const resultCopy = {
     `${ADJUSTMENT_NAMES[kind]}: saved as version ${number}. ${verdictOf(status, causes)}`,
   restored: (from: number, number: number, status: "approved" | "rejected", causes: number): string =>
     `Version ${from} restored as version ${number}. ${verdictOf(status, causes)}`,
+  /** The same outcome in a few words, beside the adjustment or the version list. */
+  adjustedHere: (kind: AdjustmentKind, number: number, status: "approved" | "rejected", causes: number): string =>
+    `${ADJUSTMENT_NAMES[kind]}: version ${number} saved. ${shortVerdict(status, causes)}.`,
+  restoredHere: (from: number, number: number, status: "approved" | "rejected", causes: number): string =>
+    `Version ${from} restored as version ${number}. ${shortVerdict(status, causes)}.`,
   changedTitle: "The card changed.",
 
   // The power indicator after an edit (spec RN-23, CA-55).
@@ -132,6 +159,10 @@ export const resultCopy = {
   adjustAxes: { power: "Power", cost: "Cost", text: "Text" },
   adjustmentName: (kind: AdjustmentKind): string => ADJUSTMENT_NAMES[kind],
   adjustHint: "Each asks the text model for a new version, checks it and assesses its power again.",
+  /** Read before the power axis's value, which is the indicator's assessment. */
+  adjustAssessed: "Assessed as",
+  adjustOutdated: "possibly outdated",
+  adjustSuggested: (words: string): string => `Suggested: the card is assessed as ${words.toLowerCase()}.`,
   adjustBusyEditing: "Save or cancel the edit first.",
   adjusting: (kind: AdjustmentKind): string => `Adjusting: ${ADJUSTMENT_NAMES[kind].toLowerCase()}`,
   adjustingDetail: "The text model is writing a new version. Other changes wait until it ends.",
@@ -151,9 +182,25 @@ export const resultCopy = {
   versionCount: (count: number): string => `${count} ${count === 1 ? "version" : "versions"}, newest first`,
   versionsHint: "Restoring an earlier version saves it again as the newest one; no version is lost.",
   versionName: (number: number): string => `Version ${number}`,
+  plateNumber,
   current: "Current",
   restore: "Restore",
-  restoring: "Restoring…",
+  restoring: "Restoring",
+  sameAs: (number: number): string => `Same as ${plateNumber(number)}`,
+  sameAsSpoken: (number: number): string => `Same as version ${number}`,
+  noTextChange: "Card text unchanged",
+  changeNames: {
+    name: "Name",
+    mana_cost: "Mana cost",
+    type_line: "Type line",
+    rules_text: "Rules text",
+    stats: "Power and toughness",
+    starting_loyalty: "Loyalty",
+    rarity: "Rarity",
+  },
+  changed: "changed",
+  changeTo: "to",
+  noValue: "none",
   restoreFailedTitle: "The version was not restored.",
   noCost: "No mana cost",
   statusWords: { approved: "Approved", rejected: "Rejected" },

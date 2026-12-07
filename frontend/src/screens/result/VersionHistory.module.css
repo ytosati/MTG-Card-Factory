@@ -1,6 +1,6 @@
 /* The versions of a card as ruled rows under the strong rule, newest first, no box per version: a plate number in
-   the serif, joined to the next by a thin line, the name and type line, the cost, the verdict and origin in small
-   capitals, and the current one marked with the orbit (frontend/DESIGN.md, "Lists and tables"). */
+   the serif, joined to the next by a thin line, what changed from the version before, the cost, the verdict and
+   origin in small capitals, and the current one marked with the orbit (frontend/DESIGN.md, "Lists and tables"). */
 .count {
   display: flex;
   align-items: center;
@@ -94,8 +94,54 @@
   overflow-wrap: anywhere;
 }
 
-.typeLine {
+.name + .typeLine,
+.name + .changes {
   margin-top: var(--space-1);
+}
+
+/* What changed from the version before: one line per part of the card, its name muted, the values in starlight. */
+.changes {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-snug);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.changeName {
+  color: var(--color-text);
+}
+
+.changeValue {
+  display: inline-flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.arrow {
+  color: var(--color-text-faint);
+}
+
+/* A restore names the version it repeats, in the plate numbers of the list. */
+.sameAs {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-place);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.typeLine {
   font-size: var(--font-size-small);
   line-height: var(--line-height-snug);
   color: var(--color-text-muted);
@@ -232,6 +278,24 @@
   color: var(--color-text-faint);
 }
 
+/* What the restore saved, under the list that asked for it, in the tone of its verdict. */
+.saved {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  font-size: var(--font-size-small);
+  animation: rise var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.saved[data-tone="approved"] {
+  color: var(--color-success-text);
+}
+
+.saved[data-tone="rejected"] {
+  color: var(--color-danger-text);
+}
+
 /* Reading the versions: one muted line led by the waiting star. */
 @keyframes twinkle {
   50% {
@@ -325,6 +389,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .row,
+  .saved,
   .loading::before {
     animation: none;
   }

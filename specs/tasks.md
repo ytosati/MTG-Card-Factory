@@ -263,7 +263,7 @@ them.
 - [x] T69: Adjustments and versions screen
 - [x] T70: Library screen
 - [x] T121: Milestone 6 end-to-end flow test
-- [ ] T97: Milestone 6 review
+- [x] T97: Milestone 6 review
 
 ### Milestone 7 — Art
 

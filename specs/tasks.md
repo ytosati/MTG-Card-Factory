@@ -260,7 +260,7 @@ them.
 - [x] T56: Versions and restore API
 - [x] T52: Quick adjustment service
 - [x] T57: Quick adjustment endpoint
-- [ ] T69: Adjustments and versions screen
+- [x] T69: Adjustments and versions screen
 - [x] T70: Library screen
 - [x] T121: Milestone 6 end-to-end flow test
 - [ ] T97: Milestone 6 review

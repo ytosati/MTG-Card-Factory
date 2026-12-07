@@ -253,8 +253,20 @@ export type CardPatchRequest =
       starting_loyalty?: number | null;
     };
 
+/** PATCH /api/cards/{id} with edited text fields: only the fields that changed, and the version they start from. */
+export type CardEditRequest = Extract<CardPatchRequest, { based_on: number }>;
+
 /** POST /api/cards/{id}/versions/{n}/restore: `based_on` is the version the person is looking at. */
 export interface RestoreRequest {
+  based_on: number;
+}
+
+/** The quick adjustments of a card (spec RN-24). */
+export type AdjustmentKind = "stronger" | "weaker" | "cheaper" | "more_expensive" | "simplify_text";
+
+/** Body of POST /api/cards/{id}/adjustments: the adjustment and the version it starts from. */
+export interface AdjustmentRequest {
+  kind: AdjustmentKind;
   based_on: number;
 }
 

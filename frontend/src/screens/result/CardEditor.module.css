@@ -1,0 +1,295 @@
+/* The card text edited in place: the same rows as the card text (title, type line, text box, foot), each field a
+   single underline that turns violet on focus, with no box (frontend/DESIGN.md, "Forms"). */
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-enter-offset));
+  }
+}
+
+.editor {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  margin-bottom: var(--space-8);
+  animation: open var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-rule-strong);
+}
+
+/* The form's name in small capitals; its violet star says the card is in the person's hands. */
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.headingStar {
+  flex: none;
+  color: var(--color-accent-ink);
+}
+
+.live {
+  margin: 0;
+  font-size: var(--font-size-small);
+  font-style: italic;
+  color: var(--color-text-faint);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-place);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.input {
+  display: block;
+  width: 100%;
+  min-height: var(--control-height);
+  margin: 0;
+  padding: var(--space-2) 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--color-rule-strong);
+  border-radius: 0;
+  color: var(--color-text);
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-easing-out),
+    box-shadow var(--motion-duration-fast) var(--motion-easing-out);
+}
+
+.input:focus,
+.input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--color-accent);
+  box-shadow: 0 1px 0 var(--color-accent);
+}
+
+.field[data-invalid="true"] .input {
+  border-bottom-color: var(--color-danger-border);
+}
+
+/* While the edit saves, every value stays readable and the lines turn dashed: nothing can change. */
+.editor[aria-busy="true"] .input {
+  border-bottom-style: dashed;
+  color: var(--color-text-muted);
+}
+
+/* The name is written as on the card: the serif, large and bold. */
+.name {
+  font-family: var(--font-card);
+  font-size: var(--font-size-card-name);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--letter-spacing-display);
+}
+
+.costLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-5);
+}
+
+.cost {
+  flex: 1 1 9rem;
+  max-width: 14rem;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-body);
+  letter-spacing: 0.02em;
+}
+
+/* The cost as it will be drawn, on the field's line: the symbols, or a quiet word when there are none to draw. */
+.preview {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+}
+
+.previewLabel {
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.previewNote {
+  font-size: var(--font-size-small);
+  font-style: italic;
+  color: var(--color-text-faint);
+}
+
+.type {
+  font-weight: var(--font-weight-strong);
+  letter-spacing: 0.01em;
+}
+
+/* The rules text in the card's serif, growing with what is written. */
+.rules {
+  min-height: var(--textarea-min-height);
+  resize: vertical;
+  field-sizing: content;
+  font-family: var(--font-card);
+  font-size: var(--font-size-card-text);
+  line-height: 1.5;
+}
+
+/* The foot of the card: power over toughness with the slash between them, the loyalty at the end. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4) var(--space-3);
+}
+
+.foot .field {
+  flex: none;
+}
+
+.stat {
+  width: 5rem;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-lead);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.slash {
+  align-self: flex-start;
+  margin-top: calc(var(--font-size-rubric) * var(--line-height-snug) + var(--space-1) + var(--space-2));
+  font-family: var(--font-card);
+  font-size: var(--font-size-h2);
+  line-height: 1;
+  color: var(--color-text-faint);
+}
+
+.loyalty {
+  margin-left: auto;
+}
+
+.loyalty .stat {
+  width: 6.5rem;
+}
+
+.hint {
+  max-width: var(--measure-prose);
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-faint);
+}
+
+.error {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-danger-text);
+}
+
+.saveHint {
+  max-width: var(--measure-prose);
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+.formError {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-danger-surface);
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-small);
+  animation: open var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.formError p {
+  margin: 0;
+}
+
+.formErrorTitle {
+  font-weight: var(--font-weight-bold);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Save: the one filled violet button of the form. */
+.save {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-6);
+}
+
+.saveStar {
+  flex: none;
+  transition: transform var(--motion-duration-medium) var(--motion-easing-out);
+}
+
+.cancel {
+  background: transparent;
+  border-color: var(--color-border-control);
+  color: var(--color-text);
+}
+
+.save[aria-disabled="true"],
+.cancel[aria-disabled="true"] {
+  cursor: progress;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .save:not([aria-disabled="true"]):hover .saveStar {
+    transform: rotate(45deg);
+  }
+
+  .save[aria-disabled="true"]:hover {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+
+  .cancel:hover,
+  .cancel[aria-disabled="true"]:hover {
+    background: transparent;
+    border-color: var(--color-text);
+  }
+}
+
+/* A phone: the loyalty takes its own line under power and toughness. */
+@container (max-width: 37.5rem) {
+  .loyalty {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}

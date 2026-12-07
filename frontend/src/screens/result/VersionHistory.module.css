@@ -1,0 +1,331 @@
+/* The versions of a card as ruled rows under the strong rule, newest first, no box per version: a plate number in
+   the serif, joined to the next by a thin line, the name and type line, the cost, the verdict and origin in small
+   capitals, and the current one marked with the orbit (frontend/DESIGN.md, "Lists and tables"). */
+.count {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-rubric);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-rubric);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.countStar {
+  flex: none;
+  color: var(--color-highlight);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-rule-strong);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-enter-offset));
+  }
+}
+
+.row {
+  --numeral-size: var(--font-size-figure);
+  --name-line: calc(1.25rem * var(--line-height-tight));
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) var(--card-list-cost-width) var(--card-list-facts-width) 8.5rem;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "numeral identity cost facts action"
+    "numeral when cost facts action";
+  column-gap: var(--space-6);
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--color-border);
+  animation: rise var(--motion-duration-medium) var(--motion-easing-out) both;
+  animation-delay: calc(var(--row-index, 0) * var(--motion-duration-fast) / 4);
+}
+
+/* The thread from one version down to the one it followed. */
+.row:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--space-5) + var(--numeral-size) + var(--space-2));
+  bottom: calc(-1 * (var(--space-5) - var(--space-2)));
+  left: 1.25rem;
+  width: 1px;
+  background: var(--color-border);
+}
+
+.row p {
+  margin: 0;
+}
+
+.numeral {
+  grid-area: numeral;
+  justify-self: start;
+  width: 2.5rem;
+  font-family: var(--font-display);
+  font-size: var(--numeral-size);
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1;
+  text-align: center;
+  color: var(--color-text-faint);
+}
+
+.row[data-current="true"] .numeral {
+  color: var(--color-text);
+}
+
+.identity {
+  grid-area: identity;
+  min-width: 0;
+}
+
+.name {
+  font-family: var(--font-card);
+  font-size: 1.25rem;
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--letter-spacing-display);
+  overflow-wrap: anywhere;
+}
+
+.typeLine {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-snug);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.cost {
+  grid-area: cost;
+  display: flex;
+  align-items: center;
+  align-self: start;
+  min-height: var(--name-line);
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  grid-area: facts;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+}
+
+.fact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-place);
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+.fact[data-status="approved"] {
+  color: var(--color-success-text);
+}
+
+.fact[data-status="rejected"] {
+  color: var(--color-danger-text);
+}
+
+.factIcon {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  margin-top: 0;
+}
+
+.when {
+  grid-area: when;
+  align-self: end;
+  padding-top: var(--space-3);
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-snug);
+  color: var(--color-text-faint);
+}
+
+.action {
+  grid-area: action;
+  display: flex;
+  align-self: start;
+  justify-content: flex-end;
+  margin-top: calc((var(--name-line) - var(--control-height)) / 2);
+}
+
+/* The current version wears the orbit of a choice: the one the card shows now. */
+.current {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-place);
+  text-transform: uppercase;
+  color: var(--color-accent-ink);
+}
+
+.orbit {
+  flex: none;
+  overflow: visible;
+  color: var(--color-accent-ink);
+}
+
+.restore {
+  padding: 0 var(--space-4);
+  background: transparent;
+  border-color: var(--color-border-control);
+  font-size: var(--font-size-small);
+  color: var(--color-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .restore:hover {
+    background: transparent;
+    border-color: var(--color-text);
+  }
+
+  .row:hover {
+    border-bottom-color: var(--color-rule-strong);
+  }
+}
+
+.restore[aria-disabled="true"] {
+  border-style: dashed;
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.restore[data-restoring="true"] {
+  border-style: solid;
+  border-color: var(--color-accent);
+  color: var(--color-accent-ink);
+  cursor: progress;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .restore[aria-disabled="true"]:hover {
+    border-color: var(--color-border-control);
+  }
+
+  .restore[data-restoring="true"]:hover {
+    border-color: var(--color-accent);
+  }
+}
+
+.hint {
+  max-width: var(--measure-prose);
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-faint);
+}
+
+/* Reading the versions: one muted line led by the waiting star. */
+@keyframes twinkle {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7) rotate(45deg);
+  }
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.loading::before {
+  content: "";
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  background: var(--color-highlight);
+  clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%);
+  animation: twinkle calc(var(--motion-duration-screen) * 5) var(--motion-easing-in-out) infinite;
+}
+
+.failed {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  max-width: var(--measure-column);
+}
+
+.failed > :first-child {
+  width: 100%;
+}
+
+.quiet {
+  background: transparent;
+  border-color: var(--color-border-control);
+  color: var(--color-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quiet:hover {
+    background: transparent;
+    border-color: var(--color-text);
+  }
+}
+
+/* A narrower window: the verdict and origin fold into one line under the name, the restore beside the date. */
+@container (max-width: 52rem) {
+  .row {
+    --numeral-size: 1.5rem;
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+    grid-template-rows: none;
+    grid-template-areas:
+      "numeral identity cost"
+      "numeral facts facts"
+      "numeral when action";
+    column-gap: var(--space-4);
+    padding: var(--space-4) 0;
+  }
+
+  .row:not(:last-child)::before {
+    top: calc(var(--space-4) + var(--numeral-size) + var(--space-2));
+    bottom: calc(-1 * (var(--space-4) - var(--space-2)));
+    left: 1rem;
+  }
+
+  .numeral {
+    width: 2rem;
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-5);
+    padding-top: var(--space-3);
+  }
+
+  .when {
+    align-self: center;
+  }
+
+  .action {
+    align-self: center;
+    margin-top: var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .loading::before {
+    animation: none;
+  }
+}

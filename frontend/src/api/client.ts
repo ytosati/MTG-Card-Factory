@@ -1,6 +1,9 @@
 // Typed API client base: every request goes to the local application under /api/.
 // Details: specs/plan.md, section 6.
 import type {
+  AdjustmentJobResponse,
+  AdjustmentRequest,
+  CardEditRequest,
   CardPatchRequest,
   ConnectionTestResponse,
   ErrorEnvelope,
@@ -8,6 +11,7 @@ import type {
   GenerationRequest,
   HeartbeatRequest,
   JobResponse,
+  RestoreRequest,
   SetupResponse,
   StatusResponse,
 } from "./types";
@@ -147,6 +151,29 @@ export function listCards(favorite?: boolean): Promise<unknown> {
 export function setFavorite(id: string, favorite: boolean): Promise<unknown> {
   const body: CardPatchRequest = { favorite };
   return requestJson<unknown>(`/api/cards/${encodeURIComponent(id)}`, "PATCH", body);
+}
+
+/**
+ * PATCH /api/cards/{id} with edited text fields: saves one new version, revalidated with no provider call (spec RN-23).
+ * Answers the card as sent; a change saved since `based_on` rejects with ApiError `card_changed` (RN-25).
+ */
+export function editCard(id: string, edit: CardEditRequest): Promise<unknown> {
+  return requestJson<unknown>(`/api/cards/${encodeURIComponent(id)}`, "PATCH", edit);
+}
+
+/** GET /api/cards/{id}/versions: every version of the card, newest first, as sent (spec RN-25). */
+export function listVersions(id: string): Promise<unknown> {
+  return getJson<unknown>(`/api/cards/${encodeURIComponent(id)}/versions`);
+}
+
+/** POST /api/cards/{id}/versions/{n}/restore: saves version n again as a new version and answers the card (spec RN-25). */
+export function restoreVersion(id: string, number: number, request: RestoreRequest): Promise<unknown> {
+  return postJson<unknown>(`/api/cards/${encodeURIComponent(id)}/versions/${number}/restore`, request);
+}
+
+/** POST /api/cards/{id}/adjustments: starts a quick adjustment job (spec RN-24, RN-50). */
+export function startAdjustment(id: string, request: AdjustmentRequest): Promise<AdjustmentJobResponse> {
+  return postJson<AdjustmentJobResponse>(`/api/cards/${encodeURIComponent(id)}/adjustments`, request);
 }
 
 /** DELETE /api/cards/{id}: removes the card and its versions (spec RN-26). */

@@ -2195,8 +2195,9 @@ Later: the base card template (M8).
 Add the image adapter protocol (`generate_image`, `capabilities`) and the
 scriptable fake image adapter (plan section 9.2). Extend `providers.factory`
 with `image_adapter()` and `art_availability()`
-(reason and setting that enables art); it is the only module that branches on
-`IMAGE_PROVIDER`.
+(reason and setting that enables art, and whether the image model accepts
+images as input, from a list of model names kept per provider; an unknown name
+does not); it is the only module that branches on `IMAGE_PROVIDER`.
 Extend `GET /api/status` with art availability and its reason.
 Decided: an invalid `IMAGE_PROVIDER` is stored as empty, while the image key and model set with it stay in the configuration; art availability reads the settings to fix, so an invalid image provider makes art unavailable and never falls back to the text provider with the image key (RN-08, Milestone 0 review).
 Covers: RN-05, RN-07, RN-08, CA-32, CA-33, CA-67, CA-68, CA-74
@@ -2208,17 +2209,20 @@ Done when: tests pass for Anthropic with no image provider (art unavailable, set
 Image generation without a template, adding multipart support to the shared
 transport (T39). It requests the portrait size closest to
 the card proportions, at least 745 × 1040 when the model allows it.
-Content-policy refusals map to the error set. Template requests are added by
-T104.
-Covers: RN-31, RN-32, RN-44, CA-50
+Content-policy refusals map to the error set. Requests that carry input
+images (a reference image, or uploaded art to frame) are sent to models that
+accept them, and the adapter says whether its model does (read by T90).
+Template requests are added by T104.
+Covers: RN-31, RN-32, RN-43, RN-44, CA-50, CA-135, CA-136
 Agent: llm-engineer
 Depends on: T97
 Done when: tests pass for the size choice, a refusal and a model name the provider does not know.
 
 ### T44: Google image adapter
-Image generation for Google image models, without a template. Size choice and
-error mapping are the same as in T43. Template requests are added by T104.
-Covers: RN-31, RN-32, RN-44, CA-50
+Image generation for Google image models, without a template. Size choice,
+error mapping and input images are the same as in T43. Template requests are
+added by T104.
+Covers: RN-31, RN-32, RN-43, RN-44, CA-50, CA-135, CA-136
 Agent: llm-engineer
 Depends on: T97
 Done when: the T43 test set passes against the Google adapter.
@@ -2240,8 +2244,12 @@ first version by the same generation job; later art creates a new version that
 keeps the text fields. Editing, quick adjustments and restoring keep or bring
 back the art of the version (RN-34). A failure leaves no file. Deleting a card
 removes the image files of every version.
-TODO: define in RN-32 and RN-43 how an image uploaded in the request reaches version 1 (same job, not the later upload endpoint), what happens when the tab closes before the upload, and whether retrying failed request art creates a new version; then align the upload row of plan section 6 (T97).
-Covers: RN-09, RN-25, RN-32, RN-33, RN-34, RN-43, CA-31, CA-35, CA-39, CA-69
+An image chosen in the request (uploaded art or reference image) is stored
+when chosen through `POST /api/uploads` and attached by the generation job;
+unused uploads are deleted at the next start; a reference image is kept with
+the card for retries; retrying failed request art completes version 1 while
+it is current and has no art (RN-32, RN-43, plan section 6).
+Covers: RN-09, RN-25, RN-32, RN-33, RN-34, RN-43, CA-31, CA-35, CA-39, CA-69, CA-137, CA-138
 Agent: backend-dev
 Depends on: T97
 Done when: tests in a temporary data folder pass for the stored file, art attached to the first version (CA-69), a new version for later art, art kept on edit and adjustment and restored with its version (CA-39), cleanup after a failed write, deletion of every image (CA-31), and image usage kept separate from text usage (CA-35).
@@ -2249,12 +2257,15 @@ Done when: tests in a temporary data folder pass for the stored file, art attach
 ### T115: Generation request: art option
 Extend the request serializer of `POST /api/generations` with the art option
 (art requested with an optional description, or an uploaded image), checked
-against art availability before any provider call, following the decision of
-the T50 TODO. The art description is limited to 500 characters (CA-80).
-Covers: RN-07, RN-11, RN-43, CA-80
+against art availability before any provider call, following the decision
+recorded in T50: `POST /api/uploads` stores a chosen image and
+the request refers to it by id (uploaded art, or a reference image with
+generated art, refused with the reason when the image model does not accept
+images). The art description is limited to 500 characters (CA-80).
+Covers: RN-07, RN-11, RN-31, RN-43, CA-80, CA-135, CA-137
 Agent: backend-dev
 Depends on: T50, T90
-Done when: tests pass for art requested while unavailable (refused with the reason and the setting, no image request, CA-32), art requested while available, and the uploaded-image case decided in T50.
+Done when: tests pass for art requested while unavailable (refused with the reason and the setting, no image request, CA-32), art requested while available, a reference image refused when the image model does not accept images, a request naming an upload that is gone refused naming the field, and an uploaded image attached by the job (CA-137).
 
 ### T51: Art pipeline
 `generate_art(card, description)` runs after the card is saved, for approved and
@@ -2264,17 +2275,21 @@ identity, the design intent, the optional art description and the artist credit
 refused call with zero images), and on failure keeps the card unchanged with
 the cause. A generation job with art requested chains this step and attaches
 the art to the first version.
-TODO: align CA-36 with RN-31: it omits the design intent and the art description from what the image model receives.
-Covers: RN-09, RN-31, RN-32, RN-44, RN-48, CA-33, CA-35, CA-36, CA-37, CA-58, CA-69
+With art requested, the draft and the revision also return an art direction
+(RN-31), sent to the image model with the card, the design intent, the art
+description unchanged, the artist credit and the reference image when given
+(CA-36, CA-135). An uploaded image is framed by an image model that accepts
+images (CA-136), or used as is.
+Covers: RN-09, RN-31, RN-32, RN-43, RN-44, RN-48, CA-33, CA-35, CA-36, CA-37, CA-58, CA-69, CA-135, CA-136
 Agent: llm-engineer
 Depends on: T43, T44, T50, T90, T115
-Done when: tests with the fake adapter pass for CA-36 (no image request without art; card fields, color identity and artist credit sent), CA-37, image usage recorded including a refusal with zero images (CA-35), the artist credit requested (CA-58), and a request with art that ends with one version holding text and art (CA-69).
+Done when: tests with the fake adapter pass for CA-36 (no image request and no art direction without art; card fields, color identity, design intent, art direction, art description and artist credit sent), CA-135 (reference image sent, or unavailable), CA-136 (uploaded image framed), CA-37, image usage recorded including a refusal with zero images (CA-35), the artist credit requested (CA-58), and a request with art that ends with one version holding text and art (CA-69).
 
 ### T58: Art generation endpoint and image serving
 `POST /api/cards/{id}/art` starts art generation as a job through
 `core.jobs.submit` (CA-70) when art is available, or refuses with the reason and the setting. `GET /api/images/{id}`
 returns the stored file unchanged, with its content type.
-Covers: RN-07, RN-31, RN-32, RN-33, RN-44, CA-32, CA-37, CA-38, CA-50
+Covers: RN-07, RN-31, RN-32, RN-33, RN-44, CA-32, CA-37, CA-38, CA-50, CA-138
 Agent: backend-dev
 Depends on: T51
 Done when: tests pass for an unavailable art option with no image request (CA-32), retrying art alone (CA-37), and byte-identical image serving (CA-50).
@@ -2284,10 +2299,15 @@ Done when: tests pass for an unavailable art option with no image request (CA-32
 checked by content. It reads the dimensions from the file headers with the
 standard library, adds the low print-quality notice below 745 × 1040, and makes
 no provider call and no usage record.
-TODO: follow the decision recorded in T50 about request images and version 1.
-Covers: RN-43, RN-44, CA-49, CA-50
+An image chosen in the request does not use this endpoint: it goes through
+`POST /api/uploads` (T50, T115). With framing on and an image model that
+accepts images, the upload starts an art job that frames it (T51) and answers
+202; otherwise it is saved as is (201) with no provider call and no usage. A
+failed framing keeps the image as is with the cause; `POST
+/api/cards/{id}/art/frame` retries it.
+Covers: RN-35, RN-43, RN-44, RN-50, RN-55, CA-49, CA-50, CA-136, CA-138
 Agent: backend-dev
-Depends on: T50
+Depends on: T50, T51
 Done when: tests pass for CA-49 (PNG accepted as a new version; a renamed text file and an oversized file refused with the reason) and for a 400 × 560 image accepted with the notice (CA-50).
 
 ### T101: Status screen: art availability
@@ -2300,12 +2320,16 @@ Depends on: T90, T91
 Done when: Vitest tests pass for unavailable art with its reason (CA-32), an invalid image key named by the connection test (CA-34), and the image cases of CA-74.
 
 ### T98: Request screen: art option
-Optional art in the request: generated (with a description and the billing
-notice) or uploaded, shown as unavailable with the reason when art is not
-available. An image chosen in the request is checked when chosen (PNG, JPEG or
+Optional art in the request: generated (with a description given as
+additional instructions, an optional reference image and the billing notice)
+or uploaded (with a frame switch, on by default, and a line saying whether a
+frame will be drawn), shown as unavailable with the reason when art is not
+available; the reference image and framing are unavailable with the reason
+when the image model does not accept images. An image chosen in the request is checked when chosen (PNG, JPEG or
 WebP by content, up to 10 MB); when no card is saved, it is not kept and the
 person is told (RN-43).
-TODO: follow the decision recorded in T50 about sending the request image with the request.
+An image chosen in the request (uploaded art or reference image) is sent to
+`POST /api/uploads` when chosen, and the request carries its id (T50).
 Built directly in the visual identity of Milestone 3d (`frontend/DESIGN.md`), with the contract samples as its types.
 Covers: RN-07, RN-35, RN-43, RN-49, CA-32, CA-40, CA-61
 Agent: frontend-dev
@@ -2323,9 +2347,11 @@ Depends on: T58
 Done when: Vitest tests pass for a card with and without an image, the fitted display, and image sources limited to local paths (CA-38).
 
 ### T68: Result screen: art actions, notices and usage
-Generate, retry or upload art (with the billing notice); open the image at full
+Generate (with an optional reference image), retry, upload (with the frame
+switch) or retry framing (with the billing notice); open the image at full
 resolution; the outdated-text notice after an edit or adjustment; the
-print-quality notice for a small uploaded image; usage with text and art
+print-quality notice for a small uploaded image; the notice that no frame was
+added; usage with text and art
 shown separately; and an art refusal shown as a refusal, with the options to
 edit the art description or upload an image (RN-56).
 Built directly in the visual identity of Milestone 3d (`frontend/DESIGN.md`), with the contract samples as its types.

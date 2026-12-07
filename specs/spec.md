@@ -116,7 +116,9 @@ repository stays the download page, the user guide and the source code.
   printing unless the art description asks for others.
 - Art: the image of a card. A generated image is a full card image: illustration
   and frame, with the card's name, mana cost, type line, set symbol, rules text
-  and power and toughness drawn inside. An uploaded image is used as is.
+  and power and toughness drawn inside. An uploaded image is the illustration:
+  Card Factory draws the frame and text around it when it can (RN-43);
+  otherwise it is used as is.
 - Image-capable provider: a provider that offers image generation. OpenAI and
   Google are image-capable; Anthropic is not.
 - Data folder: in local mode, the folder that holds the database, the card
@@ -178,7 +180,7 @@ repository stays the download page, the user guide and the source code.
 - Source record: origin and date of each data source used in the build.
 - Request: kind (new card or custom art version), idea or theme, color identity (one or more colors, or colorless),
   power level, generation effort and, optionally, advanced options, card language (English or Portuguese), base card (with the chosen printing and face), art requested (yes
-  or no), art description and uploaded image. A request for a custom art
+  or no), art description, reference image and uploaded image. A request for a custom art
   version has only the kind, the base card (printing) and the art (RN-59).
 - Card: the request it came from (kind, idea, requested color identity, power level,
   generation effort and advanced options; only the kind and the base card for
@@ -186,7 +188,9 @@ repository stays the download page, the user guide and the source code.
   line, rules text, power and toughness (when applicable), starting loyalty
   (planeswalkers only), rarity, language, design intent, design rationale,
   design notes (high effort only), comparables used, base card (when chosen), power indicator with its
-  justification, art (when present) with its origin (generated or uploaded),
+  justification, art (when present) with its origin (generated, uploaded and
+  framed, or uploaded as is), the art description, art direction and reference
+  image of the art requested (when any),
   artist credit, validation result (none for a custom art version), skipped checks (when any) and favorite
   mark. A custom art version has no design intent, rationale, design notes,
   comparables or power indicator.
@@ -242,7 +246,11 @@ repository stays the download page, the user guide and the source code.
   otherwise the text provider when it is image-capable. Art also requires an
   image model setting. When art is not available, the art
   option is shown as unavailable, with the reason and the setting that enables
-  it.
+  it. Whether an image model accepts images as input is known from a list of
+  model names kept by the application for each image provider; a model name not
+  in the list is treated as not accepting them. When a provider refuses an input
+  image at call time, the art is generated without it (an upload is kept as is)
+  and the person is told.
 - RN-08: At startup and before generating, the system checks the configuration
   without calling any provider. If a provider value is unknown, or a required key
   or model is missing, it names the setting to fix and creates no card. Keys are
@@ -295,8 +303,9 @@ repository stays the download page, the user guide and the source code.
 ### Generation
 - RN-11: A request contains an idea or theme, a color identity, a power level
   and a generation effort and, optionally, advanced options, a card language, a
-  base card, and either a request for art with an optional art description or
-  an uploaded image. The generated card may be of any card type and supertype
+  base card, and either a request for art with an optional art description and
+  an optional reference image (RN-31), or an uploaded image (RN-43). The
+  generated card may be of any card type and supertype
   allowed by Generated card, and has one face.
   The idea is at most 1,000 characters and the art description at most 500,
   counted as Unicode characters. A request for a custom art version follows
@@ -349,7 +358,7 @@ repository stays the download page, the user guide and the source code.
   mana value above 0), is refused naming the field, before any provider call.
 - RN-55: While a generation runs, the person sees which step is running:
   design intent, search for related cards, draft, validation, revision and,
-  when art was requested, art.
+  when art was requested, art (generating it, or framing an uploaded image).
 - RN-56: A card may be based on an existing character named in the idea. A
   provider refusal of the text or of
   the art is shown as a refusal (RN-10, RN-32), with the options to edit the
@@ -357,8 +366,8 @@ repository stays the download page, the user guide and the source code.
   the idea and the art description as the person wrote them and never rewrites
   them to get around a refusal.
 
-- RN-50: A card generation, an art generation or a quick adjustment runs one
-  at a time. While one runs, starting another is refused with a message that
+- RN-50: A card generation, an art generation (including framing an uploaded
+  image) or a quick adjustment runs one at a time. While one runs, starting another is refused with a message that
   says one is already running. A running generation cannot be cancelled.
   In hosted mode the limit is per account: each account runs one at a time,
   and the running step shows again after a reload or on another device. The
@@ -426,9 +435,25 @@ repository stays the download page, the user guide and the source code.
 
 ### Art
 - RN-31: Art is generated only when the person asks for it, in the request or
-  later for an existing card. It is generated after the card text, from the
+  later for an existing card. When art is requested in the request, the text
+  model knows from the start that the card will have art: its draft and its
+  revision also return an art direction, a short description of the image
+  that follows the idea, the card and the art description. The art description
+  adds to the idea: left empty, the art follows the art direction; filled, it
+  is sent unchanged after the art direction as additional instructions that
+  prevail where they differ. The art direction is written once, by the draft
+  or the revision. Art is generated after the card text, from the
   card (name, mana cost, type line, rules text, power and toughness or starting
-  loyalty, color identity, design intent and the artist credit) and the optional art description written by the person. Without
+  loyalty, color identity, design intent and the artist credit), the art
+  direction when there is one, and the art description as the person wrote it.
+  An optional reference image can be given with generated art: the image model
+  is asked to use its elements in the art (for example a face or an object
+  placed in the scene the description asks for; whether it does is a manual
+  check). A reference image needs an image model that
+  accepts images as input; with any other, the option is shown as unavailable
+  with the reason. Art generated later for an existing card, other than a
+  retry of failed request art (RN-32), has no art direction and may have a new
+  art description and reference image. Without
   a base card, the image model chooses a frame that fits the card's color
   identity and type. The card text shown beside the image is the card's authoritative text;
   the text drawn inside the image is not validated.
@@ -439,7 +464,11 @@ repository stays the download page, the user guide and the source code.
   later creates a new version. If it fails (outage, usage limit,
   content-policy refusal, invalid response, timeout), the card stays saved
   without art, the person sees the cause,
-  and can retry art generation alone. No partial image is saved.
+  and can retry art generation alone. No partial image is saved. A retry of
+  failed request art reuses its art direction, art description and reference
+  image. Art generated or uploaded while the first version is still the
+  current version and has no art completes the first version; any other new
+  art creates a new version.
 - RN-33: Generated images are received by the application and stored in the
   data folder with the card. The browser loads images of custom cards and own
   art only from the application. Images of existing printings and extras, in
@@ -450,24 +479,47 @@ repository stays the download page, the user guide and the source code.
   from the application. The browser loads no font, script or
   style sheet from outside the application; fonts installed on the
   computer may be used, and links the person follows are not loads.
-  Deleting a card deletes the images of all its versions.
+  Deleting a card deletes the images of all its versions, its reference
+  images and the uploaded originals kept beside framed results.
 - RN-34: Editing fields and quick adjustments keep the current art and never
   call the image provider. After such a change, the Result screen notes that the
   image may show outdated text until new art is generated. Generating new art
   for an existing card creates a new version, and restoring a version restores
   the art it had.
-- RN-35: Before art is generated, the interface states that art is billed by
-  the image provider, separately from text.
+- RN-35: Before art is generated or an uploaded image is framed, the
+  interface states that it is billed by the image provider, separately from
+  text.
 - RN-43: The person can upload their own image as the art of a card, in the
-  request or later. Uploading needs no image provider, calls no provider and
-  records no usage. Only PNG, JPEG and WebP files up to 10 MB are accepted,
-  checked by content and not only by extension; any other or unreadable file is
-  refused with the reason. An image chosen in the request is checked when it is
-  chosen, before the request is sent. If no card is saved, the image is not kept
-  and the person is told; if the card is saved but the image cannot be stored,
-  the card stays without art and the person sees the cause. An uploaded image
-  is used as is and is stored like generated art (RN-33); in the request it
-  belongs to the first version, and later it creates a new version (RN-32).
+  request or later. The uploaded image becomes the illustration, and Card
+  Factory adds the card around it: when an image model that accepts images as
+  input is available (RN-07), it is asked to draw the card's frame and text
+  around the uploaded image and to keep the image as the illustration (whether
+  it does is a manual check). The frame is chosen as in RN-31, or follows the
+  base card template (RN-38); for a custom art version, the frame and text of
+  the chosen printing (RN-61). Framing runs as an art generation (RN-50, RN-55)
+  and records art usage (RN-09). The person can turn framing off, for example
+  for an image that is already a finished card. With framing off or with no
+  such image model, the image is used as is, with no provider call and no
+  usage, and the person is told that no frame was added. If framing fails
+  (outage, usage limit, content-policy refusal, invalid response, timeout),
+  the uploaded image is saved as is as the art, the failed call is recorded,
+  the person sees the cause and can retry framing. Only PNG,
+  JPEG and WebP files up to 10 MB are accepted, as uploaded art and as a
+  reference image (RN-31), checked by content and not only by extension; any
+  other or unreadable file is refused with the reason. An image chosen in the
+  request is checked and sent to the application when it is chosen, before the
+  request is sent; the request refers to it and the generation job attaches
+  it, so closing the tab after sending the request does not lose it. A chosen
+  image that no request used is deleted after 24 hours or at the next start;
+  until then it belongs to the person (RN-65). A request that refers to an
+  image no longer kept is refused naming the field. If no card is
+  saved, the image is not kept and the person is told; if the card is saved
+  but the image cannot be stored, the card stays without art and the person
+  sees the cause. The framed result is the art shown, printed and opened at
+  full resolution; the uploaded original is kept beside it so that framing can
+  be retried. Both, and a reference image, are stored with the card like
+  generated art (RN-33); in the request the art belongs to the first version,
+  and later it follows RN-32.
 - RN-44: Generated images are requested in the smallest portrait size the
   provider offers with at least 745 × 1040 pixels and, among those, the one
   closest to the proportions of a card (63 × 88 mm); when no size reaches
@@ -505,7 +557,7 @@ repository stays the download page, the user guide and the source code.
 - RN-59: The person can ask for a custom art version instead of a new card.
   The request has the base card, chosen as in RN-36 except that only cards
   with one face are offered, and art: generated, with an optional art
-  description, or uploaded (RN-43). Art is required: a request without it is
+  description and no reference image, or uploaded (RN-43). Art is required: a request without it is
   refused naming the field, before any provider call. The idea, color
   identity, power level, generation effort, advanced options and card
   language are not asked; the card language is English. When art cannot be
@@ -537,7 +589,8 @@ repository stays the download page, the user guide and the source code.
   silver for uncommon, gold for rare and orange-red for mythic. The image
   model receives the symbol as an image. When the image model does not accept
   images as input, the art is generated with the symbol described in text and
-  the person is told. Uploaded images are used as is (RN-43).
+  the person is told. A framed upload shows the symbol like a generated
+  image; an upload used as is has none (RN-43).
 
 ### Use and editing
 - RN-23: The person can edit the text fields of the card: name, mana cost, type
@@ -1061,9 +1114,11 @@ file, the zip, the start file or the port apply to local mode.
 - CA-35 (RN-09): Each art generation records and shows provider, model, number
   of images and image size, separately from the text tokens. A refused art call
   is recorded with zero images.
-- CA-36 (RN-31): Given a request without art, no image request is made. Given a
-  request with art and no base card, the image provider receives the card's name,
-  mana cost, type line, rules text, power and toughness, color identity and the
+- CA-36 (RN-31): Given a request without art, no image request is made and the
+  draft has no art direction. Given a request with art and no base card, the
+  draft returns an art direction, and the image provider receives the card's
+  name, mana cost, type line, rules text, power and toughness, color identity,
+  design intent, the art direction, the art description unchanged and the
   artist credit.
 - CA-37 (RN-32): When art generation fails or is refused by content policy, the
   card stays saved without art, no image file is left, the cause is shown, and
@@ -1103,10 +1158,11 @@ file, the zip, the start file or the port apply to local mode.
   file of an older version lists every saved card, version and image. An older
   version started with the data folder of a newer one refuses to start, and the
   data is unchanged.
-- CA-49 (RN-43): Uploading a PNG image as art with no image provider set saves
-  it as the card's art in a new version, with no provider call and no usage
-  recorded. Uploading a text file renamed to ".png", or an image over 10 MB, is
-  refused with the reason.
+- CA-49 (RN-43): Uploading a PNG image as art with art unavailable, with an
+  image model that does not accept images as input, or with framing turned off
+  saves it as is as the card's art in a new version, with no provider call, no usage
+  recorded and the notice that no frame was added. Uploading a text file
+  renamed to ".png", or an image over 10 MB, is refused with the reason.
 - CA-50 (RN-44): A generated or uploaded image is shown inside the card-shaped
   area with its whole content visible and its proportions kept, and opening it
   at full resolution returns the stored file unchanged. The size requested from
@@ -1419,6 +1475,24 @@ file, the zip, the start file or the port apply to local mode.
   one decimal. A call that fails with no usage reported is recorded with
   zero tokens and its seconds, and a call repeated after a refused
   connection yields two records.
+- CA-135 (RN-31): Given generated art with a reference image and an image
+  model that accepts images as input, the image request carries the reference
+  image with the card and the art description. With an image model that does
+  not accept images as input, the reference image option is unavailable with
+  the reason, and generated art without it still works.
+- CA-136 (RN-43): Given an image model that accepts images as input, an
+  uploaded image is sent to it with the card's text, the framed result is
+  saved as the card's art, and art usage is recorded.
+- CA-137 (RN-43, RN-32): An image chosen in the request is stored before the
+  request is sent; with the tab closed right after sending, the generation
+  still ends with the image in the first version. A chosen image that no
+  request used is gone after the next start.
+- CA-138 (RN-32): When the art requested in the request fails, retrying it
+  while the first version is current and has no art completes the first
+  version and sends the same art direction and reference image; after an
+  edit, the retried art creates a new version. When framing an uploaded image
+  fails, the image is saved as is with the cause, and retrying framing
+  replaces it with the framed result.
 ## Screens
 - First-run setup: the expected download size and free disk space needed, the
   action that starts the build, the build with progress, the cause of a failure with a retry, a notice and a link
@@ -1450,8 +1524,10 @@ file, the zip, the start file or the port apply to local mode.
   generation effort (low, medium or high), advanced options hidden until
   requested (card types, supertypes, subtypes, mana value, power and toughness,
   starting loyalty; all optional), card language (English or Portuguese), optional base card (search by name,
-  printing and face), and optional art: generated, with an art description and
-  the billing notice, or uploaded (checked when chosen); while a generation
+  printing and face), and optional art: generated, with an art description
+  (additional instructions to the idea), an optional reference image and the
+  billing notice, or uploaded, saying whether a frame will be drawn around it
+  (images checked and stored when chosen); while a generation
   runs, the running step; a choice between a new card and a custom art version,
   which asks only for the card (search among cards with one face), the
   printing and the art (generated with art description and billing notice, or
@@ -1466,7 +1542,7 @@ file, the zip, the start file or the port apply to local mode.
   justification (and the possibly-outdated mark after an edit), skipped checks,
   usage (text and art separately), the outdated-text notice, the print-quality
   notice for a small uploaded image, the notice when an uploaded image was not
-  kept, the notice when art was generated without the base card template, the options to generate, retry or upload art, the option to start a new request from this card (RN-58), and to open the image at
+  kept, the notice that no frame was added to an uploaded image, the notice when art was generated without the base card template, the options to generate (with an optional reference image), retry, upload or frame art, the option to start a new request from this card (RN-58), and to open the image at
   full resolution. Beside the card, the Result screen also holds its changes:
   editing, quick adjustments, new or uploaded art, and the list of versions
   with restoration. For a custom art version, the mark that names its base

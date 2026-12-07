@@ -138,8 +138,14 @@ Fields listed are the ones the spec needs; types are left to the tasks.
   art requested in the request is attached to version 1 by the generation job
   that created it (RN-32). The artist credit "Card Factory" is a constant, not
   a stored field (RN-48).
-- `CardImage`: `id` (UUID4), card, origin (generated, uploaded), relative file
-  path, mime, width, height, created_at.
+- `CardImage`: `id` (UUID4), card, origin (generated, framed, uploaded),
+  relative file path, mime, width, height, created_at, and for a framed image
+  the uploaded original it was made from (RN-43).
+- `PendingUpload`: `id` (UUID4), owner, kind (art, reference), relative file
+  path, mime, width, height, created_at; deleted after 24 hours or at the next
+  start when no request used it (RN-43).
+- The card's request keeps the art description, the art direction and the
+  reference image of the art requested, so a retry reuses them (RN-32).
 - `BaseCardImage`: printing id (primary key), face, relative file path,
   downloaded_at (RN-39).
 - `UsageRecord`: card (nullable), kind (text, image), provider, model,
@@ -283,8 +289,9 @@ serializers and the client types with no new dependency.
 | DELETE `cards/{id}` | delete card and image files | 26, 33 |
 | POST `cards/{id}/adjustments` | body `{kind, based_on}`; quick adjustment → 202 job, result `{card}` | 24 |
 | GET `cards/{id}/versions` / POST `…/versions/{n}/restore` | versions / restore | 25 |
-| POST `cards/{id}/art` | generate art → job | 31–32, 38 |
-| POST `cards/{id}/art/upload` | multipart upload; an image chosen in the request is uploaded here after the generation job saves the card | 43 |
+| POST `uploads` | multipart; stores an image chosen in the request (uploaded art or reference image) when it is chosen, checked by content, and returns its id; the generation request refers to it and the job attaches it; unused uploads are deleted after 24 hours or at the next start; a request naming a gone upload is refused naming the field | 31, 43 |
+| POST `cards/{id}/art` | generate art → job; body `{description, reference_upload, based_on}`; a retry of failed request art completes version 1 while it is current and has no art | 31–32, 38 |
+| POST `cards/{id}/art/upload` | multipart upload of art for an existing card, with `frame` (default on); framed → 202 art job (RN-50, RN-55); framing off or no image model that accepts images → 201, saved as is; a failed framing keeps the image as is with the cause, and `POST cards/{id}/art/frame` retries it | 43 |
 | GET `images/{id}` | serves the stored file unchanged | 33, 44 |
 | GET `usage?card=` | `{card, text: [{provider, model, input_tokens, output_tokens, outcome, created_at}]}`, oldest first, only records linked to the card; a missing or malformed `card` answers `validation`, an unknown card `not_found` | 09 |
 | POST `heartbeat` / GET `instance` | tab liveness / identifies Card Factory on the port | 41, 47 |
@@ -305,8 +312,9 @@ the built frontend (section 9.5).
 data/
   cardfactory.sqlite3      reference tables and user tables
   secret_key               Django secret key, generated on first start
-  images/cards/{card_id}/{image_id}.{png|jpg|webp}
+  images/cards/{card_id}/{image_id}.{png|jpg|webp}   art, originals of framed uploads, reference images
   images/base/{printing_id}-{face}.png
+  uploads/{upload_id}.{png|jpg|webp}       images chosen in a request, until a job attaches them
   downloads/               source files during a build, deleted after import
   backups/                 copy of the database before pending migrations
                            (only the last backup is kept)
@@ -542,8 +550,10 @@ search by part of a name (RN-36) uses a case-insensitive `LIKE`, not FTS.
 
 **Chosen: one adapter protocol, direct HTTP with the standard library.**
 - Two protocols: `TextAdapter.complete_json(system, messages, schema) -> (data,
-  usage)`, and `ImageAdapter.generate_image(prompt, template_image | None,
-  size) -> (bytes, mime, usage)` with `capabilities` (image_template). The text
+  usage)`, and `ImageAdapter.generate_image(prompt, input_images, template_image | None,
+  size) -> (bytes, mime, usage)` with `capabilities` (image_template,
+  image_input). `image_input` comes from a list of model names kept per
+  provider; a name not in the list does not accept images (RN-07). The text
   side and its fake come first (Milestone 3); the image side and its fake come
   with art (Milestone 7). Anthropic has no image adapter.
 - `providers.factory` is the only place that reads `LLM_PROVIDER` and

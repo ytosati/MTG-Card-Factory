@@ -1,40 +1,27 @@
 # Tasks: Card Factory
 
-Tasks derived from `specs/spec.md` (source of truth) and `specs/plan.md`.
-Commits cite the task ID in a footer (for example `Refs: T29`), as described in
-`specs/git-standards.md`.
+Detail of the work, derived from `specs/spec.md` (source of truth) and
+`specs/plan.md`. What comes next, and what was delivered, is in
+`spekko/product.md`.
 
-## Delivery method: vertical slices, kept light
+## Delivery method
 
-Milestones are vertical slices. Each one ends with a capability that can be
-demonstrated in the running application, crossing the layers it needs. The
-goal is a working card generator as early as possible; process exists only
-where it prevents real defects.
+The order of the work is the list of deliveries of `spekko/product.md`; the
+milestones below group its detail. A delivery is a vertical slice: it ends with
+something a person can see working in the application, and builds only what its
+demo needs.
 
-- **Goal and demo.** Each milestone states its goal and its demo (steps run by
-  hand in the application). Build only what the demo needs.
-- **Features, not states.** A unit of work is a feature that can be seen
-  working (for example "Result screen shows art actions"), not one visual
-  state or one edge case. Tasks of a milestone that touch the same feature
-  are done together in one run and may share one commit that cites each ID.
-  Task texts below are a description of the feature, not a checklist that
-  must be exhausted.
-- **Detail only the next milestone.** Milestones after the next one stay as a
-  list of task titles. Their text is refined when they start, and is allowed
-  to shrink.
-- **Rules delivered in parts.** A rule (RN) may be delivered across several
-  milestones. Behavior that is not delivered yet is absent, never faked.
-- **Closed milestones stay closed.** A finding about a merged milestone
-  becomes a task in the current or next milestone.
-- **Inputs and stored formats.** Inputs that cannot be rebuilt later (such as
-  the request of a card) are stored by the first milestone that receives them,
-  and stored JSON formats only gain keys (plan section 7).
-- **Migrations during development.** Data folders made by development builds
-  are disposable. Before the first public release, the migrations are replaced
-  by one initial migration per app (T125).
-- **Screen previews.** The preview gallery of Milestone 3c stays as a
-  development tool for design work, but screens are no longer previewed ahead
-  of their endpoints: each screen is built for real by the task that wires it.
+- A task text describes a feature, not a checklist that must be exhausted, and
+  a delivery takes the parts of the tasks its demo needs.
+- A rule (RN) may be delivered in parts. Behavior that is not delivered yet is
+  absent, never faked.
+- Inputs that cannot be rebuilt later (such as the request of a card) are
+  stored by the first delivery that receives them.
+- The "Agent" line of a task names the area that owns it
+  (`spekko/config.yaml`, `areas`). Review tasks are covered by the review of
+  each delivery; their demo and manual checks still close the group.
+- The preview gallery stays as a development tool for design work; screens are
+  built for real by the delivery that needs them.
 
 ## Testing policy
 
@@ -45,82 +32,30 @@ overrides the "Done when" lines of individual tasks wherever they ask for more.
   returned or sent to the browser); ownership of saved data; catalog import
   and the all-or-nothing build; parsing of provider responses; the generation
   pipeline's main path and its revision step.
-- **One end-to-end test per milestone:** the demo's happy path through the API
+- **One end-to-end test per delivery:** the demo's happy path through the API
   with the fake provider (`backend/tests/e2e/`). Earlier flows keep passing.
 - **Screens:** `npx tsc -b` plus at most a smoke test per screen (it renders and
   its main action calls the API). No test per visual state, no tests of copy.
   The screen is checked by looking at it in the running application.
 - **Edge cases:** tested only when they come from a real bug, a validator rule,
   or a security rule. Rare input combinations are not enumerated.
-- **Who writes them:** the implementing agent writes the tests together with
-  the code. A separate `qa` step runs only for validators, security and
-  ownership work.
+- **Who writes them:** whoever writes the code writes its tests. They come
+  before the code, from another agent, for the critical areas of
+  `spekko/config.yaml`.
 - Tests never touch the network or a real provider; they use the fake provider
   and fictional cards written by hand.
-
-## Milestone cycle: build, see, adjust
-
-Every milestone runs the same short cycle, so a whole milestone costs the
-maintainer little effort and every result can be seen:
-
-1. **Build.** The pending tasks run in one go, grouped by feature, with no
-   stop except a decision that belongs to the maintainer.
-2. **See it working.** Before handing over, the application is started and the
-   demo is walked in a browser; each new or changed screen is checked at
-   desktop and phone widths against `frontend/DESIGN.md`, and what looks
-   broken, plain or generic is fixed then.
-3. **Visual test guide.** The maintainer receives a short guide: how to start
-   the application, then numbered steps, each with what to do, what should be
-   seen and a screenshot, and a list of what is new.
-4. **Adjust.** The maintainer's notes are applied as a batch, directly, with
-   no new task IDs (commits cite the milestone's review task), and the guide
-   steps they touch are shown again. This repeats until the maintainer is
-   satisfied.
-5. **Close.** Suites pass, one review of the milestone diff, merge into
-   `main`.
-
-Every milestone is visual: its demo runs in the application's screens, never
-only through the API or the logs. A milestone whose work is mostly backend
-(providers, validation, data) shows its result on a screen it already has or
-adds the smallest screen part that shows it.
 
 ## Design bar
 
 The interface is a showcase, not a form: distinctive, striking and crafted,
-in the identity of `frontend/DESIGN.md` (Milestone 3d). A screen that works
+in the identity of `frontend/DESIGN.md`. A screen that works
 but looks plain, template-like or generic is not done. Screens are judged by
 looking at them in the running application, not by tests.
 
-## Process
-
-- Milestone order: 3d, 3b, 4, 6, 7, 5, 8, 9, 10, then 10b to 17. Art and the
-  library come before the remaining validators so the application becomes
-  visual early; nothing is cut.
-- One milestone at a time, on its own branch created from `main`
-  (`milestone/<id>-<name>`). Tasks have no branches of their own.
-- Small changes (a few files, no security rule involved) are made directly,
-  without a subagent. Larger features use one implementing agent per feature.
-- Review: one `reviewer` pass per milestone, on the milestone diff. Work that
-  touches keys, accounts or ownership gets its own review when it is done.
-- The design audit and critique of changed screens run once per milestone,
-  in step 2 of the cycle, before the guide.
-- Spec changes: a change of rule updates `specs/spec.md` in the same commit as
-  the code, with a short line; `/spec-change` is for changes that affect
-  several rules or milestones.
-- The card generator is the main delivery: Milestones 3d to 10 end with its
-  public release; Milestones 10b to 17 follow.
-- Every feature is specified in the spec and built in this stack, under
-  these standards and in English, whatever inspired it. No code, asset or
-  data is copied from another project, except pixel-art effects from
-  pixelfx (MIT), kept under `frontend/src/vendor/pixelfx/` with their license
-  and notice.
-- No new dependency without approval.
-
 ## Progress
 
-A task is checked when its commits are on its milestone branch. A
-milestone is complete when its review task is checked and its branch is
-merged into `main`.
+The state of the tasks when the work moved to deliveries. From then on, the
+ticks of `spekko/product.md` are the state.
 
 ### Milestone 0 — Foundation
 
@@ -2805,7 +2740,7 @@ empty and marked as set, the comments of the file kept, and a card generated
 without a restart.
 Later: the settings kept in the browser in hosted mode (Milestone 11).
 This milestone and the following ones start after the public release of the
-generator (Process).
+generator.
 
 ### T181: Previews: Settings, Home, accounts and the footer
 Gallery states for Settings in local and hosted mode (empty, key set, a field
@@ -3234,7 +3169,7 @@ Gallery states for Print (queue, options, presets, the hosted notice of
 RN-88), Extras, Import and export (the import report, backup, restore) and
 the art selection. This task proposes the values still marked [DECIDE] in
 RN-87, RN-89 and RN-90 (presets and option values, markers, printing
-filters) for the maintainer to settle through /spec-change.
+filters) for the maintainer to settle.
 Covers: RN-82, RN-85, RN-86, RN-87, RN-88, RN-89, RN-90, RN-91, RN-96
 Agent: frontend-dev
 Depends on: T180, T226

@@ -1,0 +1,146 @@
+# Spekko configuration, shared by everyone who works on the project.
+# Personal values go in spekko/config.local.yaml, which is not committed.
+# Keep lists in the simple "- item" form: the guard hook reads them line by line.
+
+spekko: 2
+spekko_version: 0.2.1+unreleased    # plugin version that set up or last upgraded this project; +unreleased: from a copy ahead of it
+
+project:
+  name: "Card Factory"
+  kind: brownfield            # greenfield | brownfield
+
+# How Spekko works with whoever has not chosen in config.local.yaml.
+# code: files, contracts, pull requests; merging is yours. result: everyday
+# words, Git done for you; choose it in config.local.yaml, since it is personal.
+mode: code
+
+# Work that touches one of these has its rules written, its tests before the
+# code, and the closest review.
+critical_areas:
+  - api-keys                  # specs/spec.md RN-05, RN-06, RN-08, RN-71, RN-72
+  - accounts-and-ownership    # specs/spec.md RN-64 to RN-67, RN-92, RN-93
+  - card-validators           # specs/spec.md RN-16 to RN-20, RN-57
+
+# Never read or written by the agent. Enforced by the guard hook. An entry is a
+# file (.env), a folder (data/), or a name with * (*.pem).
+protected_paths:
+  - .env
+  - .env.local
+  - data/
+  - runtime/
+
+# Optional modules, each with its own rules and checks: ai, security, data,
+# delivery (reference/packs/ in the Spekko plugin).
+packs:
+  - ai
+  - security
+  - data
+  - delivery
+
+language:
+  conversation: en
+  artifacts: en        # everything written into the repository
+
+# Leave a list empty when it does not apply. Commands run from the repository
+# root; CLAUDE.md, "Commands", says how to create backend/.venv.
+commands:
+  # Fast gate: before every commit, first only the tests of what changed.
+  test:                     # all together, within limits.fast_gate_minutes
+    - cd backend && .venv/Scripts/python.exe -m pytest -q tests/test_validators_*.py tests/test_ownership.py tests/test_log_redaction.py tests/test_*key_whitespace.py tests/test_generation_schemas.py tests/test_generation_prompts.py tests/test_generation_design_step.py tests/test_catalog_roles.py tests/test_catalog_search_ranking.py tests/test_cards_save_version.py tests/test_cards_usage.py tests/test_provider_transport.py tests/test_provider_errors.py
+    - cd frontend && npm run test
+  typecheck:
+    - cd frontend && npx tsc -b
+  lint:
+    - backend/.venv/Scripts/python.exe release/check_repo_content.py
+  migrations:               # data pack: models and migrations agree
+    - cd backend && .venv/Scripts/python.exe manage.py makemigrations --check --dry-run
+  # Slow gate: after the review, before the result is saved.
+  test_full:                # the whole suite: left to the CI, which runs it on every push
+    - cd backend && .venv/Scripts/python.exe -m pytest -q
+    - backend/.venv/Scripts/python.exe -m pytest -q launcher release
+    - cd frontend && npm run test
+  e2e: []                   # backend/tests/e2e/ already runs with the whole backend suite
+  eval: []                  # the search quality evaluation is marked by a person (specs/plan.md, section 9.1)
+  audit:                    # security pack: dependency and secret scanners
+    - cd frontend && npm audit --audit-level=high
+  build:                    # delivery pack: the release build
+    - cd frontend && npm run build
+  smoke: []                 # delivery pack: the built artifact starts and answers
+  # How to start the system for the demo.
+  run:
+    - cd backend && .venv/Scripts/python.exe manage.py runserver 127.0.0.1:47821
+    - cd frontend && npm run dev
+
+demo:
+  kind: ui       # ui | api | cli | library | service | model
+  url: "http://127.0.0.1:5173"
+  viewports:
+    - 1280
+    - 375
+  extra_checks: []          # commands, or skills to run on the changed parts
+
+# Which agent changes which paths, for work in several areas at once:
+# spekko:implementer, or a project agent in .claude/agents/.
+areas:
+  backend:
+    paths: [backend/api/, backend/cardfactory/, backend/cards/, backend/catalog/, backend/core/, backend/validators/, backend/tests/, .env.example]
+    agent: backend-dev
+  llm:
+    paths: [backend/providers/, backend/generation/]
+    agent: llm-engineer
+  frontend:
+    paths: [frontend/]
+    agent: frontend-dev
+  release:
+    paths: [launcher/, release/, .github/workflows/, VERSION, .gitattributes]
+    agent: release-dev
+
+git:
+  main_branch: main
+  ai_attribution: false
+
+limits:
+  fast_gate_minutes: 2      # what does not fit goes to commands.test_full
+  fix_rounds: 3             # attempts to make a failing gate pass
+  eval_rounds: 2            # attempts to bring a metric back over its threshold
+  adjust_rounds: 2          # rounds of notes after a demo
+  max_changed_lines: 600    # reviewable lines in one delivery
+  size_exclude:             # not counted: lockfiles, snapshots, generated code
+    - "**/package-lock.json"
+    - "**/*.snap"
+    - "**/generated/**"
+    - "frontend/src/api/contract/**"
+  spec_max_lines: 300
+
+# The spec from before Spekko. spekko-lint lists the rules in it that no test or
+# manual check cites, those not built yet included.
+existing_spec:
+  files:
+    - specs/spec.md
+  manual_checks:
+    - specs/manual-checks.md
+
+# ai pack
+evals:
+  paths:
+    - backend/generation/evaluation/
+  report: ""                # no automated evaluation yet
+  show_examples: true       # false when examples would expose sensitive data
+tracked:                    # files whose change is a change of behavior
+  datasets:
+    - id: search-requests
+      path: backend/generation/evaluation/requests.json
+      version: "sha256:b6456adf4ee70628eabcdf4ba16a2766046be2433a86a7af9321595bee94cafb"
+  prompts:
+    - id: design
+      path: backend/generation/prompts/design.txt
+      version: "sha256:a9e5a26796bfe2840bee4a333bb8c42e5c37c6d57cc93cc3df0f967ad2c4d3c9"
+    - id: card
+      path: backend/generation/prompts/card.txt
+      version: "sha256:cb71dafbde7d1aead17721019538a3ef9523d150f0efc0f298bc2b11cec55f09"
+    - id: revision
+      path: backend/generation/prompts/revision.txt
+      version: "sha256:87e13a6538726b35350c96e6990e8d355318ba49fb5602846fb87cca44d4ad19"
+    - id: adjust
+      path: backend/generation/prompts/adjust.txt
+      version: "sha256:9440bcbb04b0d9c3b56ab16e08aa22a74cec1f6eda7ba19a985d1a0313179e35"

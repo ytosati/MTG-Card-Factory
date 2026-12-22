@@ -40,8 +40,8 @@ when its goal and demo there are met, with its manual checks recorded.
 
 ### Before the art: dependency findings
 
-- [ ] The frontend dependency audit passes again, with `vite` 7.3.8 and
-      `parse5` 8.1.1 or later (`spekko/context.md`, "Already failing")
+- [x] The frontend dependency audit passes again, with `vite` 7.3.8 and
+      `parse5` 8.1.1 or later
 
 ### v1: art (Milestone 7)
 

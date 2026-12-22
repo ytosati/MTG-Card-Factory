@@ -39,7 +39,7 @@ with `tests/test_validators_*.py`.
 | Whole suite | `commands.test_full`: backend 3447, launcher and release 223, frontend 449 | yes, in the CI | 3 min there, 20 here |
 | Types, repository content, migrations | `commands.typecheck`, `lint` and `migrations` | yes | 15 s, 6 s, 1 min |
 | Build | `npm run build`, which also refuses outside addresses | yes | 40 s |
-| Audit | `npm audit --audit-level=high` | no, see below | 5 s |
+| Audit | `npm audit --audit-level=high` | yes | 5 s |
 | Application | `commands.run`, on port 5173 with the API behind it | yes | |
 
 The whole suite in the CI: `tests.yml`, on every push; it is not run here.
@@ -52,8 +52,6 @@ From before Spekko. A fixed one leaves; a new one needs the maintainer's yes.
 |---|---|---|
 | `test_t6_ca75_startup_reads_the_port_once_and_never_blocks[invalid]` | the application takes more than its 60 s limit to start | only the setup computer |
 | `test_rn40_checks_import_no_django_and_no_network` | a `sitecustomize` of that Python loads network modules first | only the setup computer |
-| audit: `vite` 7.3.7, critical | a development server open to the network runs remote code; fixed in 7.3.8 | everywhere |
-| audit: `parse5`, high | denial of service, through `jsdom` in the tests; fixed in 8.1.1 | everywhere |
 
 ## Conventions to follow
 

@@ -1,4 +1,8 @@
 {
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
   "permissions": {
     "allow": [
       "Read",
@@ -12,13 +16,42 @@
       "Bash(pytest *)",
       "Bash(npm run test *)",
       "Bash(npm run build*)",
-      "Bash(npx tsc -b*)"
-    ],
-    "ask": [
+      "Bash(npx tsc -b*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git fetch*)",
+      "Bash(git merge-base*)",
+      "Bash(git branch --show-current)",
+      "Bash(git branch --no-merged*)",
+      "Bash(git branch --list*)",
+      "Bash(git branch -m *)",
+      "Bash(git remote)",
+      "Bash(git remote -v)",
+      "Bash(git merge --no-edit *)",
+      "Bash(git merge --abort)",
+      "Bash(git revert --no-edit *)",
+      "Bash(git rev-parse*)",
+      "Bash(bash spekko/bin/spekko-lint.sh*)",
+      "Bash(cd backend && .venv/Scripts/python.exe -m pytest*)",
+      "Bash(backend/.venv/Scripts/python.exe -m pytest*)",
+      "Bash(backend/.venv/Scripts/python.exe release/check_repo_content.py)",
+      "Bash(cd backend && .venv/Scripts/python.exe manage.py makemigrations --check --dry-run)",
+      "Bash(cd backend && .venv/Scripts/python.exe manage.py runserver 127.0.0.1:47821)",
+      "Bash(cd frontend && npm run test*)",
+      "Bash(cd frontend && npx tsc -b*)",
+      "Bash(cd frontend && npm run build*)",
+      "Bash(cd frontend && npm run dev)",
+      "Bash(cd frontend && npm audit --audit-level=high)",
       "Bash(git add *)",
       "Bash(git commit *)",
       "Bash(git push *)",
       "Bash(git switch *)",
+      "Bash(git pull --ff-only*)",
+      "Bash(gh pr checks*)"
+    ],
+    "ask": [
       "Bash(git checkout *)",
       "Bash(git merge *)",
       "Bash(git branch *)",
@@ -61,20 +94,10 @@
       "Bash(git stash clear*)",
       "Bash(rm -rf*)",
       "Bash(rm -fr*)",
-      "Bash(rm -r *)"
-    ]
-  },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_command.py\""
-          }
-        ]
-      }
+      "Bash(rm -r *)",
+      "Edit(./.env.local)",
+      "Edit(./data/**)",
+      "Edit(./runtime/**)"
     ]
   }
 }

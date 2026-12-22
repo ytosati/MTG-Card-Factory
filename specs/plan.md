@@ -14,7 +14,7 @@ art selection (RN-63 to RN-96).
 The repository holds only the specification, the standards and an empty
 `backend/` and `frontend/`. This plan defines the Django apps, models, services,
 selectors, endpoints, the data directory, the distribution, and the folders each
-agent may change, so that `specs/tasks.md` can be cut into reviewable tasks.
+area holds, so that the work can be cut into small deliveries.
 
 ## 2. Repository layout
 
@@ -888,37 +888,13 @@ Cross-site requests are refused by an origin check (section 8), tested on
 every non-GET endpoint. Tests block outgoing connections globally (a fixture that fails any socket
 connection), so CA-19 and the "tests never touch the network" rule hold.
 
-## 12. Agents and folders they may change
+## 12. Areas and folders
 
-| Agent | May change | Never changes |
-|---|---|---|
-| backend-dev | `backend/**` except `providers/` and `generation/`; `.env.example` | `frontend/`, `specs/`, `launcher/`, `release/` |
-| llm-engineer | `backend/providers/**`, `backend/generation/**` (adapters, factory, prompts, retrieval for the text model, generation pipelines, the search evaluation script) | models, catalog, validators, cards, api |
-| qa (validators, security, ownership; any implementing agent also writes the tests of its own work) | test files: `backend/**/tests/**`, `backend/**/conftest.py`, `backend/pytest.ini`, `frontend/**/*.test.ts(x)`, `frontend/src/api/contract/**` (generated contract samples), `launcher/tests/**`, `release/tests/**`, test fixtures and helpers | production code |
-| frontend-dev | `frontend/**`, including its tests | `backend/`, `specs/` |
-| release-dev | `launcher/**`, `release/**`, `start.cmd`, `VERSION`, `.github/workflows/**`, `.gitignore`, `.gitattributes` | `backend/`, `frontend/` |
-| docs-writer | `README.md`, `docs/**`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/ISSUE_TEMPLATE/**`, `specs/manual-checks.md` | code, other `specs/` files |
-| reviewer, spec-reviewer, architect | nothing (read only) | everything |
-
-`specs/` (except `specs/manual-checks.md`) and `CLAUDE.md` change only with the
-maintainer's approval. Any implementing agent may append rows to
-`docs/DECISIONS.md`. Each agent reads `CLAUDE.md`, the spec and this plan; a
-task names exactly one agent.
-
-**Models and cost.** Each agent runs on the model its work needs: Opus for
-llm-engineer (prompts and the generation flow) and frontend-dev (interface
-design); Sonnet for the other agents. Work that touches keys, accounts or
-ownership gets its review on Opus. To keep runs fast and cheap
-(`specs/tasks.md`, "Process" and "Testing policy"):
-- small changes are made directly, without a subagent;
-- one fresh agent per feature, with a brief that quotes the task and the RN
-  it covers; agents search `specs/` by ID instead of reading files whole;
-- the implementing agent writes the tests with the code; `qa` runs first
-  only for validators, security and ownership work;
-- agents run the tests of their feature; the full suites run once before
-  each commit batch;
-- reports stay short (files, results, open questions);
-- one review and one interface audit per milestone.
+`spekko/config.yaml` (`areas`) says which folders belong to each area and which
+agent changes them. `backend/providers/**` and `backend/generation/**`
+(adapters, factory, prompts, retrieval for the text model, generation
+pipelines) are an area of their own: the rest of the backend uses them through
+their interface.
 
 ## 13. Dependencies
 
@@ -1205,8 +1181,8 @@ delivers the rule; until then the earlier text describes the code.
   `specs/code-standards.md`: Django services and selectors, the SQLite
   databases, React views and containers, English interface text, tests
   first. Another project may inspire a feature; none of its code, assets
-  or data is copied, and a later feature enters the same way, through
-  /spec-change.
+  or data is copied, and a later feature enters the same way, as a delivery
+  of `spekko/product.md`.
 - New Django apps: `collection` (entries), `decks` (decks, entries, tags,
   checks, statistics), `printing` (queue) and `exchange` (import, export,
   backup). Each follows section 5: services for writes, selectors for reads.

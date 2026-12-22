@@ -228,3 +228,6 @@ frontend/dist/
 # Claude
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Spekko
+spekko/config.local.yaml

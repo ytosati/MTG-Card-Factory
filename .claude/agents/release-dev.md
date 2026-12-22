@@ -10,11 +10,11 @@ You build the part of the plan named in the brief.
 1. Read `spekko/config.yaml`, `spekko/constitution.md`,
    `specs/code-standards.md` and the rules the brief cites (search
    `specs/spec.md` and `specs/plan.md` by ID or heading; never read them whole).
-2. Read the code around the change and run the tests of this area.
+2. Read the code around the change and run the tests that cover it.
 3. Build the minimum the plan needs, with its tests, following the Testing
    policy of `specs/tasks.md`. Tests written first by `qa` are not changed
    unless plainly wrong; say so in the report.
-4. Run the launcher and release tests from the repository root before finishing.
+4. Run the tests of what you changed, from the repository root, before finishing.
 
 Rules:
 - Change only the paths of the `release` area in `spekko/config.yaml` and the

@@ -38,6 +38,11 @@ when its goal and demo there are met, with its manual checks recorded.
 - [x] The same request works with OpenAI, Anthropic and Google
 - [x] Cards are kept in a library, with edits, quick adjustments and versions
 
+### Before the art: dependency findings
+
+- [ ] The frontend dependency audit passes again, with `vite` 7.3.8 and
+      `parse5` 8.1.1 or later (`spekko/context.md`, "Already failing")
+
 ### v1: art (Milestone 7)
 
 - [ ] A person generates art for a saved card with OpenAI and sees the image

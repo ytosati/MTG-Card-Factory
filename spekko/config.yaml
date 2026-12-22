@@ -44,10 +44,9 @@ language:
 # Leave a list empty when it does not apply. Commands run from the repository
 # root; CLAUDE.md, "Commands", says how to create backend/.venv.
 commands:
-  # Fast gate: before every commit.
-  test:
-    - cd backend && .venv/Scripts/python.exe -m pytest -q
-    - backend/.venv/Scripts/python.exe -m pytest -q launcher release
+  # Fast gate: before every commit, first only the tests of what changed.
+  test:                     # all together, within limits.fast_gate_minutes
+    - cd backend && .venv/Scripts/python.exe -m pytest -q tests/test_validators_*.py tests/test_ownership.py tests/test_log_redaction.py tests/test_*key_whitespace.py tests/test_generation_schemas.py tests/test_generation_prompts.py tests/test_generation_design_step.py tests/test_catalog_roles.py tests/test_catalog_search_ranking.py tests/test_cards_save_version.py tests/test_cards_usage.py tests/test_provider_transport.py tests/test_provider_errors.py
     - cd frontend && npm run test
   typecheck:
     - cd frontend && npx tsc -b
@@ -55,8 +54,12 @@ commands:
     - backend/.venv/Scripts/python.exe release/check_repo_content.py
   migrations:               # data pack: models and migrations agree
     - cd backend && .venv/Scripts/python.exe manage.py makemigrations --check --dry-run
-  # Slow gate: once, before the result is shown.
-  e2e: []                   # backend/tests/e2e/ already runs with the backend tests
+  # Slow gate: after the review, before the result is saved.
+  test_full:                # the whole suite: left to the CI, which runs it on every push
+    - cd backend && .venv/Scripts/python.exe -m pytest -q
+    - backend/.venv/Scripts/python.exe -m pytest -q launcher release
+    - cd frontend && npm run test
+  e2e: []                   # backend/tests/e2e/ already runs with the whole backend suite
   eval: []                  # the search quality evaluation is marked by a person (specs/plan.md, section 9.1)
   audit:                    # security pack: dependency and secret scanners
     - cd frontend && npm audit --audit-level=high
@@ -97,6 +100,7 @@ git:
   ai_attribution: false
 
 limits:
+  fast_gate_minutes: 2      # what does not fit goes to commands.test_full
   fix_rounds: 3             # attempts to make a failing gate pass
   eval_rounds: 2            # attempts to bring a metric back over its threshold
   adjust_rounds: 2          # rounds of notes after a demo
@@ -107,6 +111,14 @@ limits:
     - "**/generated/**"
     - "frontend/src/api/contract/**"
   spec_max_lines: 300
+
+# The spec from before Spekko. spekko-lint lists the rules in it that no test or
+# manual check cites, those not built yet included.
+existing_spec:
+  files:
+    - specs/spec.md
+  manual_checks:
+    - specs/manual-checks.md
 
 # ai pack
 evals:

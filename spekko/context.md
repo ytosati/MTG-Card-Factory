@@ -37,22 +37,18 @@ with `tests/test_validators_*.py`.
 
 | Purpose | Command | Verified on 2026-12-22 |
 |---|---|---|
-| Frontend tests | `cd frontend && npm run test` | passes, 449 tests, 1 min |
-| Type check | `cd frontend && npx tsc -b` | passes, 15 s |
-| Frontend build | `cd frontend && npm run build` | passes, 40 s |
-| Backend tests | `cd backend && .venv/Scripts/python.exe -m pytest -q` | passes in CI; here 3446 of 3447, see below |
-| Launcher and release tests | `backend/.venv/Scripts/python.exe -m pytest -q launcher release` | passes in CI; here 222 of 223, see below |
+| Frontend tests, types, build | `npm run test`, `npx tsc -b`, `npm run build` (from `frontend/`) | pass, 449 tests, 2 min |
+| Backend tests | `cd backend && .venv/Scripts/python.exe -m pytest -q` | 3447 tests, pass in CI; see below |
+| Launcher and release tests | `backend/.venv/Scripts/python.exe -m pytest -q launcher release` | 223 tests, pass in CI; see below |
 | Repository content | `backend/.venv/Scripts/python.exe release/check_repo_content.py` | passes, 6 s |
 | Models and migrations | `cd backend && .venv/Scripts/python.exe manage.py makemigrations --check --dry-run` | passes, up to 1 min |
 | Dependency audit | `cd frontend && npm audit --audit-level=high` | fails: vite 7.3.7 (critical, only a development server open to the network) and parse5 (high) |
 | Application | `manage.py runserver 127.0.0.1:47821` and `npm run dev` | both answer, on port 5173 with the API behind it |
 
-CI (Windows, on every push) runs all the tests in under 3 minutes. On a
-computer where Python starts slowly, the backend suite takes 15 to 20 minutes
-even split in four groups, and two tests can fail without a defect:
-`test_t6_ca75_startup_reads_the_port_once_and_never_blocks` (its 60 s limit)
-and `test_rn40_checks_import_no_django_and_no_network` (a `sitecustomize` that
-loads network modules before the project's code).
+CI runs every test on each push, in under 3 minutes. Where Python starts slowly
+the backend takes 15 to 20 minutes, and two tests can fail with no defect:
+`test_t6_ca75_startup_reads_the_port_once...` (60 s limit) and
+`test_rn40_checks_import_no_django...` (modules loaded by a `sitecustomize`).
 
 ## Conventions to follow
 
@@ -70,16 +66,14 @@ loads network modules before the project's code).
   `ResultScreen.tsx`: a new field missing from one of them is lost (inferred).
 - **Upgrade of a person's database** (`core/startup.py`): after a failed restore,
   a later start can replace the backup (T132).
-- **Launcher sequence** (`launcher/launch.py`): sensitive to order, tested only
-  with replaced parts.
-- **Release build** (`release/build_release.py`): most of it has no test.
+- **Launcher** (`launcher/launch.py`): sensitive to order, tested with replaced
+  parts. Most of `release/build_release.py` has no test.
 - **Large, busy files:** `RequestView.tsx` (898 lines) and `ResultScreen.tsx`
   (538), where the art work lands.
 - **Art slot:** `NightCard.tsx` already accepts an image but crops to a wide
-  window, while generated art is a full card image (RN-44).
-- **Keys and art:** the key sweep has no image provider case yet.
-- **Jobs have no owner,** and a reloaded page stops following its job. It
-  matters for hosted mode.
+  window, while generated art is a full card image (RN-44). The key sweep has
+  no image provider case yet.
+- **Jobs have no owner,** and a reloaded page stops following its job.
 
 ## Unknown
 
